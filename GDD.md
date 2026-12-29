@@ -23,7 +23,7 @@ Todos los nombres propios son provisionales.
 
 ## 2. Historia
 
-**[D]** Historia larga, de muchas horas: no se puede terminar en una tarde. Se escribirá completa al acabar el prototipo.
+**[D]** Historia larga, lo más cerca posible de 40 horas.
 **[D]** Tono oscuro y cruel.
 **[P]** Trama completa en `docs/historia/01-trama.md` (contiene todos los secretos). Amplía lo que sigue y, si algo no coincide, manda ese documento.
 **[P]** El prototipo es el comienzo real: el campesino consigue la convocatoria y parte hacia la capital, y lo que hizo con el sello tiene consecuencias más adelante.
@@ -46,7 +46,7 @@ El rey sí tuvo descendencia. Alguien borró ese recuerdo de todo el reino, incl
 - Se puede terminar el juego sin descubrirlo. Quien preste atención desbloquea otros desenlaces.
 
 ### Los pretendientes [P]
-Avanzan por su cuenta: ganan galardones, cambian de bando y pueden morir sin que intervengas. A cada uno puedes vencerlo, humillarlo, perdonarlo, aliarte con él o traicionarlo, y lo recordará.
+Avanzan por su cuenta: ganan galardones y cambian de bando. Ninguno muere fuera de escena antes de que lo conozcas bien, y el heredero solo puede morir por una decisión tuya. A cada uno puedes vencerlo, humillarlo, perdonarlo, aliarte con él o traicionarlo, y lo recordará.
 
 | Pretendiente | Quién es | Qué lo mueve |
 |---|---|---|
@@ -61,12 +61,12 @@ Avanzan por su cuenta: ganan galardones, cambian de bando y pueden morir sin que
 |---|---|
 | Imperio del sur | Compra voluntades y financia a un pretendiente títere |
 | Clanes del norte | Ataque directo a los pretendientes |
-| Ciudad-estado costera | Asesinos y espías |
+| Ciudad de la Marea (parte de una región, no un reino) | Asesinos y espías |
 
 ### Estructura [P]
 1. **Prólogo:** tu aldea, tu vida de campesino y la convocatoria.
 2. **La llamada:** llegada a la capital, primeros rivales y primer galardón.
-3. **Los galardones:** mundo abierto. Hay siete y necesitas cinco, en el orden que quieras.
+3. **Los galardones:** mundo abierto. Hay siete regiones, tres grandes y cuatro medianas, y necesitas cinco galardones, en el orden que quieras.
 4. **La caza:** empiezan a aparecer pretendientes muertos y se destapa la conspiración.
 5. **El trono:** tus alianzas, enemigos y descubrimientos determinan el desenlace.
 
