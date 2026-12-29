@@ -85,6 +85,25 @@ func test_every_ending_can_happen_and_talks_always_finish() -> void:
 			"jimena_sabe", "jimena_mentira", "jimena_callas", "motivo_hambre", "motivo_vean", "motivo_salir", "motivo_perdida"]:
 		check(seen.has(flag), "alcanzable: " + flag)
 
+func test_jimena_remembers() -> void:
+	var cases := [
+		[["robo", "jimena_mentira"], "Fui yo", "a la cara", "ya sabes cómo acabó", "Creía que"],
+		[["robo"], "Fui yo", "Gracias por", "ya sabes cómo acabó", "Creía que"],
+		[["robo"], "Quédate", "buena gente", "Vuelve", "acostumbrar"],
+		[["pelea"], "Claro", "mal mientes", "Vuelve", "acostumbrar"],
+	]
+	for data: Array in cases:
+		var st := state(data[0])
+		var d := Dialogue.open("vispera", st, 1)
+		pick(d, data[1])
+		check(d.text().contains(data[2]), "respuesta: " + d.text())
+		while not d.text().contains("bolsillo"):
+			d.choose(0)
+		check(d.text().contains(data[3]), "despedida: " + d.text())
+		d.choose(0)
+		check(Dialogue.open("jimena", st, 1).text().contains(data[4]), "después")
+	check(Dialogue.open("vispera", state(["trato"]), 1).text().contains("mientes"), "cada camino tiene su cena")
+
 func test_failed_roll_cannot_be_repeated() -> void:
 	var st := state()
 	for s in 100:

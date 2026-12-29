@@ -17,3 +17,13 @@
 - Condesa llamada antes o después del robo.
 - La víspera con y sin robo, y que no se repita.
 - Que ninguna conversación deje la partida sin salida.
+
+## Revisión de las mesas (2026-12-30)
+Dos rondas: ocho agentes en la primera y cuatro en la segunda. Todos los fallos señalados para esta fase están corregidos. Falta la validación del autor.
+
+**Lo decide el autor**
+- Que el rey muriera hace «tres semanas» (antes, «tres días»). Ya está puesto.
+- Qué ocurre si alguien dice «Elia» en la cueva en una segunda partida. Hoy: «Nadie contesta.»
+
+**Para la región del Hambre**
+- `voices.json` necesita respuestas de frase exacta («Aquí vive el olvido» no debe contar como llamar a Olvido) y oyentes que sean objetos, como la puerta.

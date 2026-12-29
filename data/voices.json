@@ -1,10 +1,19 @@
 {
   "answers": [
     {"words": ["condesa"], "area": "aldea", "unless": ["condesa", "robo", "noche"], "text": "Se oye un cacareo ofendido. Condesa sale de entre los árboles y cruza la aldea hasta los pies de Jimena, sin mirarte.", "set": ["condesa"]},
-    {"words": ["condesa"], "area": "aldea", "if": "condesa", "text": "Condesa levanta la cabeza un momento. Ya te ha hecho caso una vez hoy."},
+    {"words": ["condesa"], "area": "aldea", "if": "condesa", "text": "Condesa levanta la cabeza un momento. Ya te hizo caso una vez."},
+    {"words": ["gallina"], "npc": "jimena", "unless": ["condesa", "robo", "noche"], "speaker": "Jimena", "text": "Así no viene. Se llama Condesa, y lo sabe."},
+    {"words": ["jimena"], "npc": "jimena", "if": "robo", "speaker": "Jimena", "text": "¿Qué quieres?"},
     {"words": ["jimena"], "npc": "jimena", "speaker": "Jimena", "text": "¿Qué? Estoy aquí mismo, no hace falta gritar."},
     {"words": ["tome", "abuelo"], "npc": "abuelo", "speaker": "Abuelo Tomé", "text": "¿Eh? ¿Quién me llama? Hacía mucho que nadie me llamaba."},
     {"words": ["remedios"], "npc": "remedios", "speaker": "Remedios", "text": "Ya va, ya va. Si es para pedir fiado, dilo más bajo."},
+    {"words": ["silla"], "npc": "remedios", "speaker": "Remedios", "text": "¿La del fuego? Es de Tomé."},
+    {"words": ["rey"], "npc": "heraldo", "speaker": "Heraldo", "text": "No hay. Por eso estoy yo aquí, dando voces."},
+    {"words": ["hola", "buenas"], "npc": "jimena", "unless": "robo", "speaker": "Jimena", "text": "Hola, {nombre}. Qué finura, a estas alturas."},
+    {"words": ["hola", "buenas"], "npc": "abuelo", "speaker": "Abuelo Tomé", "text": "Buenas, buenas. ¿Tú de quién eras?"},
+    {"words": ["hola", "buenas"], "npc": "remedios", "speaker": "Remedios", "text": "Hola. ¿Vas a tomar algo o solo venías a saludar?"},
+    {"words": ["hola", "buenas"], "npc": "heraldo", "speaker": "Heraldo", "text": "Buenas serán para ti."},
+    {"words": ["hola"], "area": "cueva", "unless": "raigon", "text": "Tu voz baja por el hueco. Algo deja de moverse."},
     {"words": ["{nombre}"], "text": "Dices tu nombre en voz alta. Suena raro cuando no lo dice otra persona."}
   ]
 }

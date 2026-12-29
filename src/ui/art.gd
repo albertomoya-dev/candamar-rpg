@@ -129,13 +129,20 @@ static func on_table(ci: CanvasItem, p: Vector2, kind: String) -> void:
 		ci.draw_rect(Rect2(p + Vector2(20, 14), Vector2(26, 14)), Color("8a5424"))
 		ci.draw_rect(Rect2(p + Vector2(22, 12), Vector2(22, 12)), Color("d09a50"))
 		return
-	var full: Array = {"plato": [false], "platos": [true, false], "cena": [true, true, false]}[kind]
-	for i in full.size():
-		var at := p + Vector2(32 + (i - (full.size() - 1) / 2.0) * (24 if full.size() == 2 else 18), 27)
-		ci.draw_circle(at, 9, Color("8f8778"))
-		ci.draw_circle(at, 7, Color("e9e2d6"))
-		if full[i]:
-			ci.draw_circle(at, 4, Color("b06a30"))
+	if kind == "cena":  # una vela, con colores por encima de 1 como las ventanas
+		for radius: float in [142.0, 124.0, 106.0, 88.0, 70.0, 52.0, 34.0]:
+			ci.draw_circle(p + Vector2(32, 20), radius, Color(1.9, 1.2, 0.5, 0.045))
+		table(ci, p)
+		ci.draw_rect(Rect2(p + Vector2(30, 6), Vector2(4, 10)), Color("e9e2d6"))
+		ci.draw_rect(Rect2(p + Vector2(30, 0), Vector2(4, 6)), Color(1.2, 1.25, 0.9))
+	# El último plato es siempre el vacío: más grande y hondo que los demás.
+	var places: Array = {"plato": [32], "platos": [18, 45], "cena": [14, 29, 48]}[kind]
+	for i in places.size():
+		var at := p + Vector2(places[i], 26)
+		var empty := i == places.size() - 1
+		ci.draw_circle(at, 10 if empty else 7, Color("8f8778"))
+		ci.draw_circle(at, 8 if empty else 5, (Color(1.15, 1.3, 1.6) if kind == "cena" else Color("f4eee2")) if empty else Color("e9e2d6"))
+		ci.draw_circle(at, 5 if empty else 3, Color("c9bfae") if empty else Color("b06a30"))
 
 static func flipped_table(ci: CanvasItem, p: Vector2) -> void:
 	ci.draw_rect(Rect2(p + Vector2(4, 8), Vector2(56, 48)), Color("7d5429"))
@@ -208,7 +215,8 @@ static func oak(ci: CanvasItem, p: Vector2) -> void:
 static func mark(ci: CanvasItem, p: Vector2, c: Vector2i, kind: String) -> void:
 	match kind:
 		"luz":  # colores por encima de 1: el tinte de la noche los oscurece
-			ci.draw_rect(Rect2(p + Vector2(8, 8), Vector2(48, 46)), Color(1.6, 1.1, 0.4, 0.35))
+			ci.draw_rect(Rect2(p + Vector2(2, 6), Vector2(60, 52)), Color(1.6, 1.1, 0.4, 0.15))
+			ci.draw_rect(Rect2(p + Vector2(12, 14), Vector2(40, 34)), Color(1.6, 1.1, 0.4, 0.3))
 			ci.draw_rect(Rect2(p + Vector2(22, 22), Vector2(20, 18)), Color(2.1, 1.7, 0.7))
 		"quemado":
 			ci.draw_rect(Rect2(p, Vector2(TILE, TILE)), Color(0.07, 0.05, 0.05, 0.78))
@@ -240,9 +248,10 @@ static func theme() -> Theme:
 	t.set_stylebox("normal", "Button", _box(Color("4a3324"), Color("7d5a3a")))
 	t.set_stylebox("hover", "Button", _box(Color("63452f"), Color("e8c872")))
 	t.set_stylebox("pressed", "Button", _box(Color("33231a"), Color("e8c872")))
+	t.set_stylebox("focus", "Button", _box(Color(0, 0, 0, 0), Color("e8c872")))
 	t.set_stylebox("disabled", "Button", _box(Color("2a2226"), Color("40343a")))
 	t.set_color("font_color", "Button", Color("f0e2c0"))
-	t.set_color("font_disabled_color", "Button", Color("7a6f6a"))
+	t.set_color("font_disabled_color", "Button", Color("9a8f88"))
 	t.set_stylebox("normal", "LineEdit", _box(Color("17110f"), Color("7d5a3a")))
 	t.set_stylebox("focus", "LineEdit", _box(Color("17110f"), Color("e8c872")))
 	t.set_color("font_color", "LineEdit", Color("f0e2c0"))
@@ -257,12 +266,13 @@ static func label(text: String, font_size: int, color := Color("e9e2d6")) -> Lab
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
-static func button(text: String, minimum: Vector2, action: Callable) -> Button:
+## focusable: se puede elegir con el teclado (menús). En el juego no, para no robar teclas.
+static func button(text: String, minimum: Vector2, action: Callable, focusable := false) -> Button:
 	var b := Button.new()
 	b.theme = theme()
 	b.text = text
 	b.custom_minimum_size = minimum
-	b.focus_mode = Control.FOCUS_NONE
+	b.focus_mode = Control.FOCUS_ALL if focusable else Control.FOCUS_NONE
 	b.pressed.connect(action)
 	return b
 

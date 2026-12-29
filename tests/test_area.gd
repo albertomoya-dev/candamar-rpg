@@ -24,8 +24,9 @@ func test_maps_are_consistent() -> void:
 			check(back, "se puede volver de %s a %s" % [exit.to, id])
 
 func test_everything_can_be_reached() -> void:
-	for id: String in GameData.table("areas"):
-		var everyone := state(["convencidos", "condesa"])
+	for i in GameData.table("areas").size() * 2:
+		var id: String = GameData.table("areas").keys()[i / 2]
+		var everyone := state(["convencidos", "condesa"] if i % 2 == 0 else ["condesa", "robo"])
 		everyone.events = GameState.EVENTS.duplicate()
 		var area := Area.open(id, everyone)
 		var start: Vector2i = area.exits[area.exits.keys()[0]].at

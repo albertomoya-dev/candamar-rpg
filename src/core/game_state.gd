@@ -10,7 +10,7 @@ const EVENT_CHANCE := 0.35
 const EVENT_PITY := 0.15
 
 const MAX_NAME := 14
-const NEIGHBOURS: Array[String] = ["jimena", "tome", "remedios", "condesa"]
+const NEIGHBOURS: Array[String] = ["jimena", "tome", "remedios", "condesa", "abuelo", "heraldo", "jefa", "buhonera"]
 
 var race: String
 var hero_name: String
@@ -47,8 +47,9 @@ static func name_problem(text: String) -> String:
 	for c in wanted:
 		if c != " " and c.to_lower() == c.to_upper():
 			return "Solo letras y espacios."
-	if NEIGHBOURS.has(Voice.normalize(wanted)):
-		return "En la aldea ya hay alguien que se llama así."
+	for word in Voice.normalize(wanted).split(" "):
+		if NEIGHBOURS.has(word):
+			return "En la aldea ya hay alguien que se llama así."
 	return ""
 
 ## Pone el nombre del jugador en un texto.
@@ -65,6 +66,12 @@ func enter(area: String, at: Vector2i) -> void:
 func sleep() -> void:
 	hp = max_hp
 	wounds.clear()
+
+func fall_night() -> void:
+	flags["noche"] = true
+
+func dawn() -> void:
+	flags.erase("noche")
 
 func skill(id: String) -> int:
 	var bonus := PATH_BONUS if path != "" and GameData.table("forge")[path].skill == id else 0
@@ -170,7 +177,7 @@ func objective() -> String:
 	if flags.has("noche"):
 		return "Habla con Jimena." if area_id == "casa" else "Vuelve a casa. Hay luz en la ventana."
 	if flags.has("fin"):
-		return "Prepárate para ir a la capital."
+		return "Fin de esta parte. Puedes seguir explorando la aldea."
 	if flags.has("sello"):
 		return "Lleva el sello al heraldo."
 	if flags.has("sello_falso"):

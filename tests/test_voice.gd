@@ -12,7 +12,7 @@ func test_hen_comes_once_and_never_after_the_fire() -> void:
 	check(Voice.speak(s, Area.open("aldea", s), "condesados").is_empty(), "palabra entera")
 	check(not Voice.speak(s, Area.open("aldea", s), "condesa, ven aquí").is_empty(), "viene")
 	var hens := Area.open("aldea", s).npcs.filter(func(n: Dictionary) -> bool: return n.look == "gallina")
-	equal([hens.size(), hens[0].cell], [1, Vector2i(8, 9)], "una sola, junto a Jimena")
+	equal([hens.size(), hens[0].cell], [1, Vector2i(5, 6)], "una sola, junto a Jimena")
 	s.flags = {"robo": true}
 	check(Voice.speak(s, Area.open("aldea", s), "Condesa").is_empty(), "tras el incendio nadie contesta")
 	s.flags = {}
@@ -27,8 +27,19 @@ func test_people_answer_only_if_near() -> void:
 	check(Voice.speak(s, Area.open("aldea", s), "Tomé").is_empty(), "lejos")
 	check(not Voice.speak(s, Area.open("aldea", s), "nora").is_empty(), "tu nombre")
 
+func test_hen_never_traps_the_player() -> void:
+	for start: Vector2 in [Vector2(5.5, 6.5), Vector2(5.2, 6.8), Vector2(6.1, 6.1)]:
+		var s := GameState.create("humano", "Nora")
+		s.enter("aldea", Vector2i(5, 6))
+		s.pos = start
+		Voice.speak(s, Area.open("aldea", s), "Condesa")
+		var village := Area.open("aldea", s)
+		s.pos = village.free_spot(s.pos)
+		check(village.move(s.pos, Vector2(0, 0.5)) != s.pos or village.move(s.pos, Vector2(0.5, 0)) != s.pos, "se mueve desde %s" % start)
+		check(s.pos.distance_to(start) < 1.6, "se aparta poco")
+
 func test_names() -> void:
-	for bad: String in ["", "   ", "J1m", "{nombre}", "Jimena", "tomé", "Abcdefghijklmnop"]:
+	for bad: String in ["", "   ", "J1m", "{nombre}", "Jimena", "tomé", "Abuelo Tomé", "Jimena Sol", "Jimëna", "Heraldo", "Abcdefghijklmnop"]:
 		check(GameState.name_problem(bad) != "", "no vale: '%s'" % bad)
 	for good: String in ["Ana", "Íñigo", "Ana Sol", "Ñ"]:
 		equal(GameState.name_problem(good), "", good)

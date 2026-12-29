@@ -1,6 +1,6 @@
 {
   "jimena": {
-    "start": [{"if": "despedida", "to": "despues"}, {"if": ["robo", "jimena_sabe"], "to": "sabe"}, {"if": ["robo", "jimena_mentira"], "to": "ceniza"}, {"if": "robo", "to": "quemada"}, {"if": "condesa", "unless": "condesa_gracias", "to": "gracias"}, {"if": "pelea", "to": "pelea"}, {"if": "convencidos", "to": "convencidos"}, {"if": "trato", "to": "trato"}, {"if": "pago", "to": "pago"}, {"if": "jimena_vista", "to": "otra_vez"}, {"to": "inicio"}],
+    "start": [{"if": "condesa", "unless": ["condesa_gracias", "robo"], "to": "gracias"}, {"if": "despedida", "to": "despues"}, {"if": ["robo", "jimena_sabe"], "to": "sabe"}, {"if": ["robo", "jimena_mentira"], "to": "ceniza"}, {"if": "robo", "to": "quemada"}, {"if": "pelea", "to": "pelea"}, {"if": "convencidos", "to": "convencidos"}, {"if": "trato", "to": "trato"}, {"if": "pago", "to": "pago"}, {"if": "jimena_vista", "to": "otra_vez"}, {"to": "inicio"}],
     "nodes": {
       "inicio": {"speaker": "Jimena", "text": "¡Condesa! ¡Condesaaa! Ah, {nombre}. Espera, no te muevas, que llevas la manga descosida otra vez. ¿Qué haces por las noches, pelearte con las zarzas?", "set": ["jimena_vista"], "options": [
         {"text": "Es mi camisa de la suerte.", "to": "camisa"},
@@ -8,23 +8,26 @@
       ]},
       "camisa": {"speaker": "Jimena", "text": "Pues la suerte se te sale por el codo. Ya está. No lo mires mucho, que no me ha quedado recto.", "options": [
         {"text": "¿A quién llamabas a gritos?", "to": "gallina"},
-        {"text": "¿Sabes algo de esos bandidos?", "to": "consejo"},
+        {"unless": ["encargo", "heraldo_visto"], "text": "¿Y esas voces de la calle?", "to": "voces"},
         {"text": "Gracias, Jimena.", "to": ""}
       ]},
-      "gallina": {"speaker": "Jimena", "text": "A mi gallina. Se ha ido hacia los árboles y a mí ya no me hace caso. Llámala tú por su nombre, a ver si contigo tiene más educación.", "options": [
-        {"text": "¿Sabes algo de los bandidos?", "to": "consejo"},
-        {"text": "Si la veo, la llamo.", "to": ""}
+      "gallina": {"speaker": "Jimena", "text": "¿Condesa? Mi gallina, que se ha ido hacia los árboles y a mí ya no me hace caso. Llámala tú por su nombre, a ver si contigo tiene más educación.", "options": [
+        {"unless": ["encargo", "heraldo_visto"], "text": "¿Y esas voces de la calle?", "to": "voces"},
+        {"if": "encargo", "text": "¿Sabes algo de los bandidos?", "to": "consejo"},
+        {"text": "Si la veo, la llamo.", "to": "pista"}
       ]},
-      "consejo": {"speaker": "Jimena", "text": "Que están en el molino y que su arquera tiene muy mala idea. Si te da por ir, vuelca una mesa y escóndete detrás. Y si no te da por ir, mejor."},
+      "voces": {"speaker": "Jimena", "text": "Un heraldo. De los de verdad, con la ropa cara y la cara larga. Está junto a la taberna, contándole sus penas a todo el que pasa. Ve tú, que yo estoy con lo de Condesa."},
+      "pista": {"speaker": "", "text": "Con la tecla Q puedes decir en voz alta lo que quieras. A veces alguien contesta."},
+      "consejo": {"speaker": "Jimena", "text": "Que están en el molino y que su arquera tiene muy mala idea. Si te da por ir, vuelca una mesa y escóndete detrás. Y si no te da por ir, mejor.", "variants": [{"if": "derrota", "text": "Que su arquera tiene muy mala idea, pero eso ya lo sabes. Si vuelves, vuelca una mesa y escóndete detrás. Y si no vuelves, mejor."}]},
       "otra_vez": {"speaker": "Jimena", "text": "¿Sigues de una pieza? Menos mal. No tengo más hilo.", "options": [
-        {"unless": "condesa", "text": "¿Y tu gallina?", "to": "gallina"},
-        {"text": "¿Sabes algo de los bandidos?", "to": "consejo"},
+        {"unless": "condesa", "text": "¿Y Condesa?", "to": "gallina"},
+        {"if": "encargo", "text": "¿Sabes algo de los bandidos?", "to": "consejo"},
         {"text": "Hasta luego.", "to": ""}
       ]},
       "gracias": {"speaker": "Jimena", "text": "Treinta veces la he llamado yo. Treinta. Y vas tú y viene a la primera. Toma, las tres monedas que te debía desde la feria. Creías que no me acordaba.", "gain": 3, "set": ["condesa_gracias", "jimena_vista"]},
       "pelea": {"speaker": "Jimena", "text": "¿Contra los tres? ¡Si ayer te vi perder contra una gallina! Déjame ver esa ceja. Quieta la cabeza."},
       "convencidos": {"speaker": "Jimena", "text": "Se han ido sin más. Dicen que solo hablaste con ellos. A mí me hablas todos los días y no me voy."},
-      "trato": {"speaker": "Jimena", "text": "Los bandidos se han marchado muy contentos. Demasiado, ¿no te parece?"},
+      "trato": {"speaker": "Jimena", "text": "Se han ido cantando. Cantando, {nombre}. ¿Qué les has dado?"},
       "pago": {"speaker": "Jimena", "text": "¿Has pagado a esa gente? Bueno. Al menos dormiremos tranquilos. Hoy."},
       "quemada": {"speaker": "Jimena", "text": "Entraron gritando que yo les había robado un sello. ¡Yo! Me lo han quemado todo. La cama, el telar. Los hilos. ¿Tú sabes algo de eso?", "options": [
         {"text": "Fui yo. El sello lo robé yo.", "set": ["jimena_sabe"], "to": "confiesas"},
@@ -32,22 +35,34 @@
       ]},
       "confiesas": {"speaker": "Jimena", "text": "Ah. No, no digas nada más. Ahora mismo no me caben más cosas dentro."},
       "mientes": {"speaker": "Jimena", "text": "Ya. ¿Cómo vas a saberlo tú? Perdona. Es que voy preguntando a todo el mundo."},
-      "ceniza": {"speaker": "Jimena", "text": "He encontrado el dedal. Estaba entero, fíjate. Todo lo demás no, pero el dedal sí."},
-      "sabe": {"speaker": "Jimena", "text": "Estoy buscando el dedal. No hace falta que me ayudes."},
-      "despues": {"speaker": "Jimena", "text": "¿Todavía por aquí? Vete ya, {nombre}, que si te quedas un día más me voy a acostumbrar."}
+      "ceniza": {"speaker": "Jimena", "text": "He encontrado el dedal. Estaba entero, fíjate. Todo lo demás no, pero el dedal sí.", "options": [
+        {"unless": "condesa", "text": "¿Y Condesa?", "to": "humo"},
+        {"text": "(Irte)", "to": ""}
+      ]},
+      "sabe": {"speaker": "Jimena", "text": "Estoy buscando el dedal. No hace falta que me ayudes.", "options": [
+        {"unless": "condesa", "text": "¿Y Condesa?", "to": "humo"},
+        {"text": "(Irte)", "to": ""}
+      ]},
+      "humo": {"speaker": "Jimena", "text": "No ha vuelto. Con ese humo, yo tampoco volvería."},
+      "despues": {"speaker": "Jimena", "text": "¿Todavía por aquí? Vete ya, {nombre}, que si te quedas un día más me voy a acostumbrar.", "variants": [{"if": ["robo", "jimena_sabe"], "text": "Creía que ya te habías ido."}]}
     }
   },
   "vispera": {
     "start": [{"if": ["robo", "jimena_sabe"], "to": "ceniza_sabe"}, {"if": "robo", "to": "ceniza"}, {"to": "inicio"}],
     "nodes": {
-      "inicio": {"speaker": "Jimena", "text": "He traído sopa, que tú solo sabes hacer pan duro. Siéntate. ¿Este plato de más es para mí?", "options": [
+      "inicio": {"speaker": "Jimena", "text": "He traído sopa, que tú solo sabes hacer pan duro. Siéntate. ¿Este plato de más es para mí?", "variants": [
+        {"if": "pelea", "text": "He traído sopa, que con esa ceja no ves ni la olla. Siéntate. ¿Este plato de más es para mí?"},
+        {"if": "convencidos", "text": "He traído sopa. Y no intentes convencerme de que no tienes hambre, que yo no soy un bandido. Siéntate. ¿Este plato de más es para mí?"},
+        {"if": "trato", "text": "He traído sopa. No me has contado qué les diste a esos tres. Come primero y luego me mientes. ¿Este plato de más es para mí?"},
+        {"if": "pago", "text": "He traído sopa, que después de pagar a esa gente no te quedará ni para pan. Siéntate. ¿Este plato de más es para mí?"}
+      ], "options": [
         {"text": "Es por el rey. La costumbre.", "to": "plato"},
         {"text": "Claro que es para ti.", "to": "plato_broma"}
       ]},
-      "plato": {"speaker": "Jimena", "text": "Ya lo sé. Mi abuela también lo ponía. Decía que era de mala educación no esperar a quien falta. Le pregunté mil veces quién faltaba.", "options": [
+      "plato": {"speaker": "Jimena", "text": "Ya lo sé. Mi abuela lo puso cuando murió el rey de antes y ya no lo quitó. Decía que era de mala educación no esperar a quien falta. Le pregunté mil veces quién faltaba.", "options": [
         {"text": "¿Y qué decía?", "to": "abuela"}
       ]},
-      "plato_broma": {"speaker": "Jimena", "text": "Qué mal mientes. Mi abuela también lo ponía. Decía que era de mala educación no esperar a quien falta. Le pregunté mil veces quién faltaba.", "options": [
+      "plato_broma": {"speaker": "Jimena", "text": "Qué mal mientes. Mi abuela lo puso cuando murió el rey de antes y ya no lo quitó. Decía que era de mala educación no esperar a quien falta. Le pregunté mil veces quién faltaba.", "options": [
         {"text": "¿Y qué decía?", "to": "abuela"}
       ]},
       "abuela": {"speaker": "Jimena", "text": "Nada. Se quedaba mirando el plato y luego se iba a dormir. Come, anda.", "options": [
@@ -57,7 +72,7 @@
         {"text": "Fui yo, Jimena. El sello lo robé yo.", "set": ["jimena_sabe"], "to": "confiesas"},
         {"text": "Quédate lo que haga falta.", "set": ["jimena_callas"], "to": "callas"}
       ]},
-      "confiesas": {"speaker": "Jimena", "text": "(Mira la sopa un buen rato.) Gracias por decírmelo. No me pidas que te perdone esta noche.", "options": [
+      "confiesas": {"speaker": "Jimena", "text": "(Mira la sopa un buen rato.) Gracias por decírmelo. No me pidas que te perdone esta noche.", "variants": [{"if": "jimena_mentira", "text": "(Mira la sopa un buen rato.) Te lo pregunté a la cara y me dijiste que no. No me pidas que te perdone esta noche."}], "options": [
         {"text": "(Comer en silencio)", "to": "pregunta"}
       ]},
       "callas": {"speaker": "Jimena", "text": "Siempre has sido buena gente, {nombre}. Se lo digo a todo el mundo.", "options": [
@@ -76,11 +91,14 @@
         {"text": "Para salir de aquí.", "set": ["motivo_salir"], "to": "salir"},
         {"text": "Por alguien a quien perdí.", "set": ["motivo_perdida"], "to": "perdida"}
       ]},
-      "hambre": {"speaker": "Jimena", "text": "Nadie es mucha gente. Empieza por ti, que se te enfría la sopa.", "options": [{"text": "Continuar", "to": "adios"}]},
+      "hambre": {"speaker": "Jimena", "text": "Nadie es mucha gente. Empieza por ti, que te has dejado media sopa.", "options": [{"text": "Continuar", "to": "adios"}]},
       "vean": {"speaker": "Jimena", "text": "Yo te veo todos los días. Ya. Ya sé que no es lo mismo.", "options": [{"text": "Continuar", "to": "adios"}]},
       "salir": {"speaker": "Jimena", "text": "Yo también lo pensé, una vez. Hasta hice el hatillo. Luego se puso a llover, hubo que recoger la ropa, y se me pasó.", "options": [{"text": "Continuar", "to": "adios"}]},
       "perdida": {"speaker": "Jimena", "text": "No me digas quién. Si me lo dices nos ponemos a llorar, y mañana madrugas.", "options": [{"text": "Continuar", "to": "adios"}]},
-      "adios": {"speaker": "Jimena", "text": "Te he cosido un bolsillo por dentro, para la convocatoria. Vuelve, ¿quieres? Aunque solo sea para presumir.", "options": [
+      "adios": {"speaker": "Jimena", "text": "Te he cosido un bolsillo por dentro, para la convocatoria. Vuelve, ¿quieres? Aunque solo sea para presumir.", "variants": [
+        {"if": ["robo", "jimena_sabe"], "text": "Te he cosido un bolsillo por dentro, para la convocatoria. El hilo es de Remedios. El mío ya sabes cómo acabó."},
+        {"if": "robo", "text": "Te he cosido un bolsillo por dentro, para la convocatoria. El hilo es de Remedios, no lo mires mucho. Vuelve, ¿quieres? Aunque solo sea para presumir."}
+      ], "options": [
         {"text": "Volveré.", "set": ["despedida"], "action": "end", "to": ""}
       ]}
     }
@@ -88,8 +106,8 @@
   "heraldo": {
     "start": [{"if": "fin", "to": "despedida"}, {"if": "sello", "to": "entrega"}, {"if": "sello_falso", "to": "entrega_falsa"}, {"if": "derrota", "to": "herido"}, {"if": "encargo", "to": "espera"}, {"to": "inicio"}],
     "nodes": {
-      "inicio": {"speaker": "Heraldo", "text": "¡Una desgracia! El rey ha muerto sin herederos y yo traía la convocatoria: cualquiera puede optar al trono. ¡Cualquiera! Pero tres bandidos me han robado el sello real, y sin sello no hay convocatoria.", "options": [
-        {"text": "¿Cualquiera? ¿Hasta un campesino?", "to": "cualquiera"},
+      "inicio": {"speaker": "Heraldo", "text": "¡Una desgracia! Ya oísteis las campanas: el rey ha muerto sin herederos. Yo traía la convocatoria: cualquiera puede optar al trono. ¡Cualquiera! Pero tres bandidos me han robado el sello real, y sin sello no hay convocatoria.", "set": ["heraldo_visto"], "options": [
+        {"text": "¿Cualquiera? ¿Hasta alguien como yo?", "to": "cualquiera"},
         {"text": "¿Dónde están esos bandidos?", "to": "donde"},
         {"text": "Yo recuperaré el sello.", "set": ["encargo"], "to": "gracias"}
       ]},
@@ -122,7 +140,7 @@
       ]},
       "falso_cuela": {"speaker": "Heraldo", "text": "La luz, sí. Llevo muchos días de viaje. Toma, tu convocatoria. Con este sello la firmo.", "set": ["fin", "engano"], "action": "night"},
       "falso_pillado": {"speaker": "Heraldo", "text": "La luz no le cambia la cara a un león. Te daré la convocatoria porque la ley me obliga, pero en la capital sabrán de esto.", "set": ["fin", "desconfia"], "action": "night"},
-      "falso_verdad": {"speaker": "Heraldo", "text": "Al menos eres sincero, que en este reino ya es algo. La ley me obliga a darte la convocatoria. Pero el auténtico sigue por ahí, y alguien lo usará.", "set": ["fin"], "action": "night"},
+      "falso_verdad": {"speaker": "Heraldo", "text": "Al menos dices la verdad, que en este reino ya es algo. La ley me obliga a darte la convocatoria. Pero el auténtico sigue por ahí, y alguien lo usará.", "set": ["fin"], "action": "night"},
       "despedida": {"speaker": "Heraldo", "text": "La capital está a varios días de camino. Descansa y despídete de los tuyos."}
     }
   },
@@ -138,12 +156,12 @@
       ]},
       "se_van": {"speaker": "Jefa", "text": "Soldados... Tiene sentido. Nadie manda un sello real sin que alguien lo busque. Toma. Me has ahorrado una soga, y yo no olvido esas cosas.", "set": ["convencidos", "sello", "molino_resuelto"], "enter": ["molino", 5, 3]},
       "se_asustan": {"speaker": "Jefa", "text": "Tranquilidad... Lo dices en serio, ¿verdad? Coged las cosas, nos vamos. Quédate el sello. Pero me he quedado con tu cara.", "set": ["convencidos", "amenaza", "sello", "molino_resuelto"], "enter": ["molino", 5, 3]},
-      "se_rien": {"speaker": "Jefa", "text": "¿Soldados? ¿Por un campesino? Ja. Mientras hablabas, los míos ya te han rodeado.", "set": ["alerta"], "options": [
+      "se_rien": {"speaker": "Jefa", "text": "¿Soldados? ¿Por esta aldea? Ja. Mientras hablabas, los míos ya te han rodeado.", "set": ["alerta"], "options": [
         {"text": "Pues acércate tú primero.", "check": {"skill": "intimidar", "dc": 16}, "success": "se_asustan", "fail": "se_ofenden", "forge": {"acero": 2}},
         {"text": "Espera, podemos hacer un trato.", "to": "trato_malo"},
         {"text": "Pelear. (Ellos actúan primero)", "to": "", "action": "ambush"}
       ]},
-      "se_ofenden": {"speaker": "Jefa", "text": "Qué mono. ¡A por él!", "set": ["alerta"], "options": [
+      "se_ofenden": {"speaker": "Jefa", "text": "Qué gracia. ¡A las armas!", "set": ["alerta"], "options": [
         {"text": "Pelear. (Ellos actúan primero)", "to": "", "action": "ambush"}
       ]},
       "alerta": {"speaker": "Jefa", "text": "¿Otra vez tú? Ya te oí la primera vez. O traes algo mejor que palabras o sacas el arma.", "options": [
@@ -171,7 +189,7 @@
         {"text": "Lo tomo.", "gain": 10, "to": "trato_hecho"},
         {"text": "Lo dejo. (Pelear)", "to": "", "action": "battle"}
       ]},
-      "trato_hecho": {"speaker": "Jefa", "text": "Sabía que eras de los listos. No nos hemos visto nunca.", "set": ["trato", "sello_falso", "molino_resuelto"], "enter": ["molino", 5, 3], "forge": {"acecho": 1}}
+      "trato_hecho": {"speaker": "Jefa", "text": "Sabía que tenías cabeza. No nos hemos visto nunca.", "set": ["trato", "sello_falso", "molino_resuelto"], "enter": ["molino", 5, 3], "forge": {"acecho": 1}}
     }
   },
   "ventana": {

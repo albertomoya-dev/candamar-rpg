@@ -5,7 +5,8 @@ extends RefCounted
 
 const HEARING := 4.0  # casillas a las que te oye un personaje
 const ARTICLES: Array[String] = ["el", "la", "los", "las"]
-const ACCENTS := {"á": "a", "é": "e", "í": "i", "ó": "o", "ú": "u", "ü": "u"}
+const ACCENTS := {"á": "a", "é": "e", "í": "i", "ó": "o", "ú": "u", "ü": "u",
+	"à": "a", "è": "e", "ì": "i", "ò": "o", "ù": "u", "ä": "a", "ë": "e", "ï": "i", "ö": "o", "â": "a", "ê": "e", "î": "i", "ô": "o", "û": "u"}
 
 ## Minúsculas, sin tildes ni signos, y sin artículos si queda algo más.
 static func normalize(text: String) -> String:

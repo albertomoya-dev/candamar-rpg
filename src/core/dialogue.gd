@@ -32,7 +32,11 @@ func options() -> Array:
 func chance(check: Dictionary) -> float:
 	return clampf((21 + state.skill(check.skill) - int(check.dc)) / 20.0, 0.05, 0.95)
 
+## Un nodo puede tener variants: gana la primera cuya condición se cumple.
 func text() -> String:
+	for variant: Dictionary in node.get("variants", []):
+		if state.matches(variant):
+			return state.fill(variant.text)
 	return state.fill(node.text)
 
 func label(option: Dictionary) -> String:

@@ -7,6 +7,7 @@ func open() -> Game:
 	game.battle_view.speed = 50.0
 	game.dialogue_view.speed = 50.0
 	game.new_game("humano")
+	game.state.flags["jimena_vista"] = true  # sin el saludo del primer día, que tiene su prueba
 	game.explore.speech.hide()
 	game.explore.pending.clear()
 	return game
@@ -69,16 +70,64 @@ func test_story_from_bed_to_seal() -> void:
 	check(game.dialogue_view.visible, "Jimena espera")
 	for text: String in ["costumbre", "decía", "Comer", "me vean", "Continuar", "Volveré"]:
 		await pick(game, text)
-	check(game.epilogue.visible and game.epilogue_text.text.contains("Venciste"), "final con resumen")
+	check(game.epilogue.visible and game.epilogue_first.text.contains("Venciste"), "final con resumen")
 	check(game.epilogue_text.text.contains("te vean"), "con tu motivo")
 	game.state.flags = {}
 	for flag: String in ["robo", "silencio", "jimena_callas", "motivo_perdida", "derrota", "medallon", "mensajero_robado"]:
 		game.state.flags[flag] = true
 	game.state.path = "acecho"
 	game._show_epilogue()
-	check(game.epilogue_text.get_line_count() >= 8 and game.epilogue_text.get_minimum_size().y <= 410, "el resumen largo cabe")
+	await tree.process_frame
+	check(game.epilogue_text.get_line_count() >= 7 and game.epilogue_first.size.y + game.epilogue_text.size.y <= 400, "el resumen largo cabe")
+	var before := game.state.pos
+	press(KEY_Q, 113)
+	check(not game.explore.voice_box.visible and game.explore.paused, "no se juega por debajo")
+	equal(game.state.pos, before, "quieto")
+	press(KEY_ENTER)
+	press(KEY_ENTER, 0, false)
+	check(not game.epilogue.visible and not game.explore.paused, "con el teclado se sigue en la aldea")
 	check(not game.state.flags.has("noche"), "amanece")
 	equal(game.explore.area.npcs.size(), 0, "Jimena se ha ido")
+	game.free()
+
+func test_jimena_greets_the_first_morning() -> void:
+	var game := open()
+	game.state.flags.clear()
+	walk_to(game, Vector2i(3, 5))
+	check(game.dialogue_view.visible and game.dialogue_view.body.text.contains("Condesa"), "saluda al salir")
+	await pick(game, "gritos")
+	await pick(game, "Si la veo")
+	check(game.dialogue_view.body.text.contains("Q"), "explica Decir")
+	await pick(game, "Continuar")
+	walk_to(game, Vector2i(3, 7))
+	walk_to(game, Vector2i(3, 5))
+	walk_to(game, Vector2i(3, 5))
+	check(not game.dialogue_view.visible, "solo una vez")
+	game.free()
+
+func test_new_game_from_the_summary_is_clean() -> void:
+	var game := open()
+	game.dialogue_view.start(Dialogue.open("heraldo", game.state, 1))
+	game._show_epilogue()
+	game._to_title()
+	game.name_edit.text = "Ana"
+	game._check_name("Ana")
+	press(KEY_ENTER)
+	press(KEY_ENTER, 0, false)
+	check(game.title.visible and game.race_buttons[0].has_focus(), "Enter pasa a las razas")
+	press(KEY_ENTER)
+	press(KEY_ENTER, 0, false)
+	check(not game.title.visible and not game.dialogue_view.visible and not game.explore.paused, "empieza limpia")
+	equal(game.state.hero_name, "Ana", "con su nombre")
+	game.free()
+
+func test_bed_waits_at_night() -> void:
+	var game := open()
+	game.state.fall_night()
+	game.state.hp = 1
+	game.explore.open(game.state)
+	game.explore.interact(game.explore.area.interactable_at(Vector2i(1, 1)))
+	equal(game.state.hp, 1, "no duerme con Jimena esperando")
 	game.free()
 
 func test_name_is_needed_to_start() -> void:
@@ -94,12 +143,12 @@ func test_name_is_needed_to_start() -> void:
 	equal([game.state.race, game.state.hero_name], ["orco", "Ana Sol"], "nombre limpio")
 	game.free()
 
-func press(key: Key, letter := 0) -> void:
+func press(key: Key, letter := 0, down := true) -> void:
 	var event := InputEventKey.new()
 	event.keycode = key
 	event.physical_keycode = key
 	event.unicode = letter
-	event.pressed = true
+	event.pressed = down
 	tree.root.push_input(event)
 
 func test_calling_the_hen_with_the_keyboard() -> void:
@@ -171,6 +220,7 @@ func test_rolling_ignores_input_and_leaving_works() -> void:
 	while game.dialogue_view.busy:
 		await tree.process_frame
 	game.new_game("humano")
+	game.state.flags["jimena_vista"] = true
 	game.dialogue_view.hide()
 	game.explore.paused = false
 	game.explore.speech.hide()

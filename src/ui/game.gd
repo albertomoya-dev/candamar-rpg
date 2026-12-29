@@ -19,7 +19,9 @@ var name_edit: LineEdit
 var name_notice: Label
 var race_buttons: Array[Button] = []
 var epilogue: ColorRect
+var epilogue_first: Label
 var epilogue_text: Label
+var epilogue_stay: Button
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("17141c"))
@@ -39,9 +41,10 @@ func _ready() -> void:
 func new_game(race: String, hero_name := "Alex") -> void:
 	state = GameState.create(race, hero_name)
 	title.hide()
+	explore.paused = false
 	explore.show()
 	explore.open(state)
-	explore.say("", "Hace tres días que doblaron las campanas por el rey. En tu mesa hay un plato vacío de más, como en todas las casas. Es la costumbre.")
+	explore.say("", "Hace tres semanas que doblaron las campanas por el rey. En tu mesa hay un plato vacío de más, como en todas las casas. Es la costumbre.")
 	explore.say("", "Te despiertan unas voces en la calle. Alguien ha llegado a la aldea, y no parece contento.")
 
 func _on_dialogue_requested(id: String) -> void:
@@ -56,12 +59,12 @@ func _on_dialogue_finished() -> void:
 		"battle": _start_battle(false)
 		"ambush": _start_battle(true)
 		"night":
-			state.flags["noche"] = true
+			state.fall_night()
 			explore.open(state)
 			explore.say("", "Cuando el heraldo termina de hablar, ya es de noche. Hay luz en tu casa, y tú no la has dejado encendida.")
 			_announce_path()
 		"end":
-			state.flags.erase("noche")
+			state.dawn()
 			explore.open(state)
 			_announce_path()
 			_show_epilogue()
@@ -95,27 +98,45 @@ func _announce_path() -> void:
 		explore._refresh()
 
 func _show_epilogue() -> void:
-	epilogue_text.text = state.epilogue()
+	var lines := state.epilogue().split("\n")
+	epilogue_first.text = lines[0]
+	epilogue_text.text = "\n".join(lines.slice(1))
+	explore.paused = true
 	epilogue.show()
+	epilogue_stay.grab_focus()
+
+func _close_epilogue() -> void:
+	epilogue.hide()
+	explore.paused = false
 
 func _build_epilogue() -> void:
 	epilogue = ColorRect.new()
-	epilogue.color = Color("100e14", 0.96)
+	epilogue.color = Color("100e14")
 	Art.place(epilogue, Vector2.ZERO, Vector2(1280, 720), self)
 	var heading := Art.label("Tienes la convocatoria", 40, Art.GOLD)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Art.place(heading, Vector2(0, 90), Vector2(1280, 56), epilogue)
-	epilogue_text = Art.label("", 18)
-	epilogue_text.add_theme_constant_override("line_spacing", 14)
-	epilogue_text.autowrap_mode = TextServer.AUTOWRAP_WORD
-	epilogue_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Art.place(epilogue_text, Vector2(190, 160), Vector2(900, 400), epilogue)
-	Art.place(Art.button("Seguir en la aldea", Vector2(270, 60), epilogue.hide), Vector2(355, 580), Vector2(270, 60), epilogue)
-	Art.place(Art.button("Empezar otra partida", Vector2(270, 60), _to_title), Vector2(655, 580), Vector2(270, 60), epilogue)
+	Art.place(heading, Vector2(0, 60), Vector2(1280, 56), epilogue)
+	var texts := VBoxContainer.new()
+	texts.add_theme_constant_override("separation", 20)
+	Art.place(texts, Vector2(190, 136), Vector2(900, 420), epilogue)
+	epilogue_first = Art.label("", 20)
+	epilogue_text = Art.label("", 18, Color("c9bfae"))
+	epilogue_text.add_theme_constant_override("line_spacing", 12)
+	for part: Label in [epilogue_first, epilogue_text]:
+		part.autowrap_mode = TextServer.AUTOWRAP_WORD
+		part.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		texts.add_child(part)
+	epilogue_stay = Art.button("Seguir en la aldea", Vector2(270, 60), _close_epilogue, true)
+	Art.place(epilogue_stay, Vector2(355, 580), Vector2(270, 60), epilogue)
+	Art.place(Art.button("Empezar otra partida", Vector2(270, 60), _to_title, true), Vector2(655, 580), Vector2(270, 60), epilogue)
+	var end := Art.label("Fin del prólogo", 16, Color("c9bfae"))
+	end.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Art.place(end, Vector2(0, 660), Vector2(1280, 24), epilogue)
 	epilogue.hide()
 
 func _to_title() -> void:
 	epilogue.hide()
+	dialogue_view.hide()
 	explore.hide()
 	title.show()
 	name_edit.clear()
@@ -136,12 +157,15 @@ func _build_title() -> void:
 	name_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Art.place(name_edit, Vector2(465, 290), Vector2(350, 48), title)
 	name_edit.text_changed.connect(_check_name)
+	name_edit.text_submitted.connect(func(text: String) -> void:
+		if GameState.name_problem(text) == "":
+			race_buttons[0].grab_focus())
 	name_notice = Art.label("", 16, Color("c9bfae"))
 	name_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Art.place(name_notice, Vector2(0, 346), Vector2(1280, 24), title)
 	for i in RACES.size():
 		var race := RACES[i]
-		var button := Art.button("%s\n%s" % [race.capitalize(), RACE_INFO[race]], Vector2(270, 90), _start.bind(race))
+		var button := Art.button("%s\n%s" % [race.capitalize(), RACE_INFO[race]], Vector2(270, 90), _start.bind(race), true)
 		Art.place(button, Vector2(215 + i * 290, 390), Vector2(270, 90), title)
 		race_buttons.append(button)
 	_check_name("")
@@ -153,6 +177,6 @@ func _start(race: String) -> void:
 
 func _check_name(text: String) -> void:
 	var problem := GameState.name_problem(text)
-	name_notice.text = problem if problem != "" else "Elige quién eres."
+	name_notice.text = problem if problem != "" else "Ahora elige tu raza para empezar."
 	for button in race_buttons:
 		button.disabled = problem != ""

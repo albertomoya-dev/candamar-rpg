@@ -87,6 +87,21 @@ func move(pos: Vector2, delta: Vector2) -> Vector2:
 			pos.y += step.y
 	return pos
 
+## La misma posición si se cabe en ella; si no, el centro de la casilla libre más cercana.
+func free_spot(pos: Vector2) -> Vector2:
+	if _fits(pos):
+		return pos
+	var best := pos
+	var best_distance := INF
+	for y in size.y:
+		for x in size.x:
+			var c := Vector2i(x, y)
+			var center := Vector2(c) + Vector2(0.5, 0.5)
+			if not is_solid(c) and not exits.has(c) and pos.distance_to(center) < best_distance:
+				best = center
+				best_distance = pos.distance_to(center)
+	return best
+
 func _fits(pos: Vector2) -> bool:
 	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 		if is_solid(Vector2i((pos + corner * HALF_BODY).floor())):
