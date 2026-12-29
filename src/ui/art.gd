@@ -40,7 +40,24 @@ const ROOT_SPRITE: Array[String] = [
 	".dd.d..d.dd.",
 	"dd..d..d..dd",
 ]
+const HEN_SPRITE: Array[String] = [
+	"............",
+	"............",
+	"............",
+	"............",
+	"............",
+	".......hh...",
+	"......cccc..",
+	"......cocss.",
+	".cc...ccc...",
+	".ccccccccc..",
+	".cdccdcccc..",
+	"..cddcccc...",
+	"...cccc.....",
+	"....s.s.....",
+]
 const LOOKS := {
+	"gallina": {"scale": Vector2(0.75, 0.75), "h": "c8322e", "s": "e0a030", "c": "efe6d2", "hen": true, "unarmed": true},
 	"raigon": {"scale": Vector2(1.25, 1.15), "h": "6f8f3a", "s": "6f8f3a", "c": "6b4a2c", "beast": true},
 	"raicilla": {"scale": Vector2(0.8, 0.7), "h": "8fae4a", "s": "8fae4a", "c": "7d5a36", "beast": true},
 	"buhonera": {"scale": Vector2(1, 0.96), "h": "3a2a5a", "s": "b87a50", "c": "7a4a9a", "unarmed": true},
@@ -67,7 +84,7 @@ static func texture(kind: String) -> Texture2D:
 			"o": Color("1a1420"), "b": Color("33241b")}
 		if not look.has("unarmed"):
 			colors["w"] = Color("c8ccd4")
-		var sprite := ROOT_SPRITE if look.has("beast") else SPRITE
+		var sprite := ROOT_SPRITE if look.has("beast") else HEN_SPRITE if look.has("hen") else SPRITE
 		var image := Image.create_empty(12, 14, false, Image.FORMAT_RGBA8)
 		for y in sprite.size():
 			for x in 12:
@@ -105,6 +122,20 @@ static func table(ci: CanvasItem, p: Vector2) -> void:
 	ci.draw_rect(Rect2(p + Vector2(48, 36), Vector2(6, 22)), Color("4b301b"))
 	ci.draw_rect(Rect2(p + Vector2(5, 16), Vector2(54, 24)), Color("b98448"))
 	ci.draw_rect(Rect2(p + Vector2(5, 36), Vector2(54, 5)), Color("7d5429"))
+
+## Lo que hay encima de una mesa.
+static func on_table(ci: CanvasItem, p: Vector2, kind: String) -> void:
+	if kind == "pan":
+		ci.draw_rect(Rect2(p + Vector2(20, 14), Vector2(26, 14)), Color("8a5424"))
+		ci.draw_rect(Rect2(p + Vector2(22, 12), Vector2(22, 12)), Color("d09a50"))
+		return
+	var full: Array = {"plato": [false], "platos": [true, false], "cena": [true, true, false]}[kind]
+	for i in full.size():
+		var at := p + Vector2(32 + (i - (full.size() - 1) / 2.0) * (24 if full.size() == 2 else 18), 27)
+		ci.draw_circle(at, 9, Color("8f8778"))
+		ci.draw_circle(at, 7, Color("e9e2d6"))
+		if full[i]:
+			ci.draw_circle(at, 4, Color("b06a30"))
 
 static func flipped_table(ci: CanvasItem, p: Vector2) -> void:
 	ci.draw_rect(Rect2(p + Vector2(4, 8), Vector2(56, 48)), Color("7d5429"))
@@ -176,6 +207,9 @@ static func oak(ci: CanvasItem, p: Vector2) -> void:
 ## Señales que dejan las decisiones del jugador en el mapa.
 static func mark(ci: CanvasItem, p: Vector2, c: Vector2i, kind: String) -> void:
 	match kind:
+		"luz":  # colores por encima de 1: el tinte de la noche los oscurece
+			ci.draw_rect(Rect2(p + Vector2(8, 8), Vector2(48, 46)), Color(1.6, 1.1, 0.4, 0.35))
+			ci.draw_rect(Rect2(p + Vector2(22, 22), Vector2(20, 18)), Color(2.1, 1.7, 0.7))
 		"quemado":
 			ci.draw_rect(Rect2(p, Vector2(TILE, TILE)), Color(0.07, 0.05, 0.05, 0.78))
 			var h := absi(hash(c))
@@ -209,6 +243,9 @@ static func theme() -> Theme:
 	t.set_stylebox("disabled", "Button", _box(Color("2a2226"), Color("40343a")))
 	t.set_color("font_color", "Button", Color("f0e2c0"))
 	t.set_color("font_disabled_color", "Button", Color("7a6f6a"))
+	t.set_stylebox("normal", "LineEdit", _box(Color("17110f"), Color("7d5a3a")))
+	t.set_stylebox("focus", "LineEdit", _box(Color("17110f"), Color("e8c872")))
+	t.set_color("font_color", "LineEdit", Color("f0e2c0"))
 	t.set_stylebox("panel", "Panel", _box(Color("2a1f1c"), Color("7d5a3a")))
 	return t
 
@@ -228,6 +265,13 @@ static func button(text: String, minimum: Vector2, action: Callable) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(action)
 	return b
+
+static func line_edit(limit: int, placeholder: String) -> LineEdit:
+	var edit := LineEdit.new()
+	edit.max_length = limit
+	edit.placeholder_text = placeholder
+	edit.add_theme_font_size_override("font_size", 20)
+	return edit
 
 static func place(control: Control, at: Vector2, control_size: Vector2, parent: Node) -> void:
 	control.theme = theme()

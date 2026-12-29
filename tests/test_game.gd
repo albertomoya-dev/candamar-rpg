@@ -61,7 +61,72 @@ func test_story_from_bed_to_seal() -> void:
 	await pick(game, "Peleando")
 	check(not game.epilogue.visible, "falta leer la respuesta")
 	await pick(game, "Continuar")
+	check(not game.epilogue.visible and game.state.flags.has("noche"), "antes del final, anochece")
+	game.explore.dismiss()
+	walk_to(game, Vector2i(3, 5))
+	equal(game.state.area_id, "casa", "vuelve a casa")
+	walk_to(game, Vector2i(4, 2))
+	check(game.dialogue_view.visible, "Jimena espera")
+	for text: String in ["costumbre", "decía", "Comer", "me vean", "Continuar", "Volveré"]:
+		await pick(game, text)
 	check(game.epilogue.visible and game.epilogue_text.text.contains("Venciste"), "final con resumen")
+	check(game.epilogue_text.text.contains("te vean"), "con tu motivo")
+	game.state.flags = {}
+	for flag: String in ["robo", "silencio", "jimena_callas", "motivo_perdida", "derrota", "medallon", "mensajero_robado"]:
+		game.state.flags[flag] = true
+	game.state.path = "acecho"
+	game._show_epilogue()
+	check(game.epilogue_text.get_line_count() >= 8 and game.epilogue_text.get_minimum_size().y <= 410, "el resumen largo cabe")
+	check(not game.state.flags.has("noche"), "amanece")
+	equal(game.explore.area.npcs.size(), 0, "Jimena se ha ido")
+	game.free()
+
+func test_name_is_needed_to_start() -> void:
+	var game := open()
+	game._to_title()
+	check(game.race_buttons[0].disabled, "sin nombre no se empieza")
+	game._start("orco")
+	equal(game.state.race, "humano", "ni forzándolo")
+	game.name_edit.text = "  Ana   Sol "
+	game._check_name(game.name_edit.text)
+	check(not game.race_buttons[0].disabled, "con nombre sí")
+	game._start("orco")
+	equal([game.state.race, game.state.hero_name], ["orco", "Ana Sol"], "nombre limpio")
+	game.free()
+
+func press(key: Key, letter := 0) -> void:
+	var event := InputEventKey.new()
+	event.keycode = key
+	event.physical_keycode = key
+	event.unicode = letter
+	event.pressed = true
+	tree.root.push_input(event)
+
+func test_calling_the_hen_with_the_keyboard() -> void:
+	var game := open()
+	walk_to(game, Vector2i(3, 5))
+	press(KEY_Q, 113)
+	check(game.explore.voice_box.visible, "se abre")
+	equal(game.explore.voice_edit.text, "", "sin la q")
+	for c in "¡Condesa, ven!":
+		press(KEY_NONE, c.unicode_at(0))
+	equal(game.explore.voice_edit.text, "¡Condesa, ven!", "se escribe")
+	var before := game.state.pos
+	game.explore._process(0.5)
+	equal(game.state.pos, before, "no camina mientras escribe")
+	press(KEY_ENTER)
+	check(game.state.flags.has("condesa") and game.explore.speech.visible, "viene")
+	check(not game.explore.voice_box.visible, "se cierra")
+	game.explore.dismiss()
+	press(KEY_Q, 113)
+	press(KEY_ESCAPE)
+	check(not game.explore.voice_box.visible, "Esc cancela")
+	game.explore.open_voice()
+	game.explore.speak("   ")
+	check(not game.explore.speech.visible, "callar no dice nada")
+	game.explore.open_voice()
+	game.explore.speak("pan")
+	equal(game.explore.speech_text.text, "Nadie contesta.", "sin respuesta")
 	game.free()
 
 func test_defeat_sleep_and_return() -> void:

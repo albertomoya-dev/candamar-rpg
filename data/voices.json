@@ -1,0 +1,10 @@
+{
+  "answers": [
+    {"words": ["condesa"], "area": "aldea", "unless": ["condesa", "robo", "noche"], "text": "Se oye un cacareo ofendido. Condesa sale de entre los árboles y cruza la aldea hasta los pies de Jimena, sin mirarte.", "set": ["condesa"]},
+    {"words": ["condesa"], "area": "aldea", "if": "condesa", "text": "Condesa levanta la cabeza un momento. Ya te ha hecho caso una vez hoy."},
+    {"words": ["jimena"], "npc": "jimena", "speaker": "Jimena", "text": "¿Qué? Estoy aquí mismo, no hace falta gritar."},
+    {"words": ["tome", "abuelo"], "npc": "abuelo", "speaker": "Abuelo Tomé", "text": "¿Eh? ¿Quién me llama? Hacía mucho que nadie me llamaba."},
+    {"words": ["remedios"], "npc": "remedios", "speaker": "Remedios", "text": "Ya va, ya va. Si es para pedir fiado, dilo más bajo."},
+    {"words": ["{nombre}"], "text": "Dices tu nombre en voz alta. Suena raro cuando no lo dice otra persona."}
+  ]
+}

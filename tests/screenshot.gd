@@ -11,7 +11,10 @@ func _run() -> void:
 	var game: Game = load("res://scenes/game.tscn").instantiate()
 	root.add_child(game)
 	await _shot("1_titulo")
-	game.new_game("enano")
+	game.name_edit.text = "Nora"
+	game._check_name("Nora")
+	await _shot("1b_nombre")
+	game.new_game("enano", "Nora")
 	await _shot("2_casa")
 	game.explore.speech.hide()
 	for place: Array in [["aldea", Vector2i(13, 7), "3_aldea"], ["aldea", Vector2i(22, 12), "4_roble"],
@@ -51,6 +54,33 @@ func _run() -> void:
 		await process_frame
 	game.battle_view._hurt(game.battle_view.battle.units[1].id, 5, "-4 roce", Color.WHITE)
 	await _shot("12_cueva")
+	game.battle_view.hide()
+	game.explore.show()
+	game.state.flags = {"robo": true, "sello": true, "molino_resuelto": true, "fin": true, "noche": true}
+	game.state.enter("aldea", Vector2i(5, 8))
+	game.explore.open(game.state)
+	await _shot("13_noche")
+	game.state.enter("casa", Vector2i(4, 3))
+	game.explore.open(game.state)
+	await _shot("14_vispera")
+	game.explore.interact(game.explore.area.npcs[0])
+	await game.dialogue_view.choose(0)
+	await game.dialogue_view.choose(0)
+	await _shot("15_pregunta")
+	game.dialogue_view.hide()
+	game.explore.paused = false
+	game.state.flags = {"condesa": true}
+	game.state.enter("aldea", Vector2i(6, 9))
+	game.explore.open(game.state)
+	game.explore.open_voice()
+	game.explore.voice_edit.text = "Condesa"
+	await _shot("16_decir")
+	game.explore.close_voice()
+	game.explore.dismiss()
+	game.state.flags = {"robo": true, "silencio": true, "jimena_callas": true, "motivo_perdida": true, "derrota": true,
+		"medallon": true, "mensajero_robado": true, "ev_mensajero": true}
+	game._show_epilogue()
+	await _shot("17_final_largo")
 	quit()
 
 func _shot(name: String) -> void:

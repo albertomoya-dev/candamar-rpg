@@ -1,0 +1,19 @@
+# Fase: el prólogo de Jimena
+
+**Objetivo:** llevar al prólogo jugable los cambios que piden la trama (apartado 12) y la región del Hambre (apartado 8).
+**Fuentes:** `docs/historia/01-trama.md`, `docs/historia/02-hambre.md`. **Validación:** `CLAUDE.md`.
+
+## Tareas
+- [x] **Nombre:** `GameState.create(race, hero_name)`, `GameState.name_problem(text)` y `GameState.fill(text)`, que sustituye `{nombre}`. Campo en el título; sin nombre válido no se empieza.
+- [x] **Decir:** `Voice.normalize(text)` y `Voice.speak(state, area, text)` en `src/core/voice.gd`; respuestas en `data/voices.json`. Tecla Q y botón. Sin respuesta: «Nadie contesta.»
+- [x] **Plato de más:** mesa de tu casa y de la taberna, dibujado y con texto. La apertura lo menciona.
+- [x] **Jimena y Remedios** con nombre. Conversación `jimena` en la aldea y gallina Condesa, que acude si la llamas.
+- [x] **Víspera:** tras hablar con el heraldo anochece y Jimena espera en tu casa. Pregunta para qué quieres la corona (cuatro respuestas) y después sale el resumen. Si robaste el sello, puedes confesárselo.
+- [x] **Siembra:** Tomé pide la silla junto al fuego; pan de Hartura en la taberna.
+
+## Casos que hay que probar
+- Nombre vacío, con espacios, símbolos o igual al de un vecino.
+- Decir con tildes, mayúsculas, artículo o dentro de una frase; línea vacía; escribir sin que se mueva el personaje.
+- Condesa llamada antes o después del robo.
+- La víspera con y sin robo, y que no se repita.
+- Que ninguna conversación deje la partida sin salida.

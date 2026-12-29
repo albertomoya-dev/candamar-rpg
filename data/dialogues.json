@@ -1,4 +1,90 @@
 {
+  "jimena": {
+    "start": [{"if": "despedida", "to": "despues"}, {"if": ["robo", "jimena_sabe"], "to": "sabe"}, {"if": ["robo", "jimena_mentira"], "to": "ceniza"}, {"if": "robo", "to": "quemada"}, {"if": "condesa", "unless": "condesa_gracias", "to": "gracias"}, {"if": "pelea", "to": "pelea"}, {"if": "convencidos", "to": "convencidos"}, {"if": "trato", "to": "trato"}, {"if": "pago", "to": "pago"}, {"if": "jimena_vista", "to": "otra_vez"}, {"to": "inicio"}],
+    "nodes": {
+      "inicio": {"speaker": "Jimena", "text": "¡Condesa! ¡Condesaaa! Ah, {nombre}. Espera, no te muevas, que llevas la manga descosida otra vez. ¿Qué haces por las noches, pelearte con las zarzas?", "set": ["jimena_vista"], "options": [
+        {"text": "Es mi camisa de la suerte.", "to": "camisa"},
+        {"text": "¿A quién llamas a gritos?", "to": "gallina"}
+      ]},
+      "camisa": {"speaker": "Jimena", "text": "Pues la suerte se te sale por el codo. Ya está. No lo mires mucho, que no me ha quedado recto.", "options": [
+        {"text": "¿A quién llamabas a gritos?", "to": "gallina"},
+        {"text": "¿Sabes algo de esos bandidos?", "to": "consejo"},
+        {"text": "Gracias, Jimena.", "to": ""}
+      ]},
+      "gallina": {"speaker": "Jimena", "text": "A mi gallina. Se ha ido hacia los árboles y a mí ya no me hace caso. Llámala tú por su nombre, a ver si contigo tiene más educación.", "options": [
+        {"text": "¿Sabes algo de los bandidos?", "to": "consejo"},
+        {"text": "Si la veo, la llamo.", "to": ""}
+      ]},
+      "consejo": {"speaker": "Jimena", "text": "Que están en el molino y que su arquera tiene muy mala idea. Si te da por ir, vuelca una mesa y escóndete detrás. Y si no te da por ir, mejor."},
+      "otra_vez": {"speaker": "Jimena", "text": "¿Sigues de una pieza? Menos mal. No tengo más hilo.", "options": [
+        {"unless": "condesa", "text": "¿Y tu gallina?", "to": "gallina"},
+        {"text": "¿Sabes algo de los bandidos?", "to": "consejo"},
+        {"text": "Hasta luego.", "to": ""}
+      ]},
+      "gracias": {"speaker": "Jimena", "text": "Treinta veces la he llamado yo. Treinta. Y vas tú y viene a la primera. Toma, las tres monedas que te debía desde la feria. Creías que no me acordaba.", "gain": 3, "set": ["condesa_gracias", "jimena_vista"]},
+      "pelea": {"speaker": "Jimena", "text": "¿Contra los tres? ¡Si ayer te vi perder contra una gallina! Déjame ver esa ceja. Quieta la cabeza."},
+      "convencidos": {"speaker": "Jimena", "text": "Se han ido sin más. Dicen que solo hablaste con ellos. A mí me hablas todos los días y no me voy."},
+      "trato": {"speaker": "Jimena", "text": "Los bandidos se han marchado muy contentos. Demasiado, ¿no te parece?"},
+      "pago": {"speaker": "Jimena", "text": "¿Has pagado a esa gente? Bueno. Al menos dormiremos tranquilos. Hoy."},
+      "quemada": {"speaker": "Jimena", "text": "Entraron gritando que yo les había robado un sello. ¡Yo! Me lo han quemado todo. La cama, el telar. Los hilos. ¿Tú sabes algo de eso?", "options": [
+        {"text": "Fui yo. El sello lo robé yo.", "set": ["jimena_sabe"], "to": "confiesas"},
+        {"text": "No sé nada.", "set": ["jimena_mentira"], "to": "mientes"}
+      ]},
+      "confiesas": {"speaker": "Jimena", "text": "Ah. No, no digas nada más. Ahora mismo no me caben más cosas dentro."},
+      "mientes": {"speaker": "Jimena", "text": "Ya. ¿Cómo vas a saberlo tú? Perdona. Es que voy preguntando a todo el mundo."},
+      "ceniza": {"speaker": "Jimena", "text": "He encontrado el dedal. Estaba entero, fíjate. Todo lo demás no, pero el dedal sí."},
+      "sabe": {"speaker": "Jimena", "text": "Estoy buscando el dedal. No hace falta que me ayudes."},
+      "despues": {"speaker": "Jimena", "text": "¿Todavía por aquí? Vete ya, {nombre}, que si te quedas un día más me voy a acostumbrar."}
+    }
+  },
+  "vispera": {
+    "start": [{"if": ["robo", "jimena_sabe"], "to": "ceniza_sabe"}, {"if": "robo", "to": "ceniza"}, {"to": "inicio"}],
+    "nodes": {
+      "inicio": {"speaker": "Jimena", "text": "He traído sopa, que tú solo sabes hacer pan duro. Siéntate. ¿Este plato de más es para mí?", "options": [
+        {"text": "Es por el rey. La costumbre.", "to": "plato"},
+        {"text": "Claro que es para ti.", "to": "plato_broma"}
+      ]},
+      "plato": {"speaker": "Jimena", "text": "Ya lo sé. Mi abuela también lo ponía. Decía que era de mala educación no esperar a quien falta. Le pregunté mil veces quién faltaba.", "options": [
+        {"text": "¿Y qué decía?", "to": "abuela"}
+      ]},
+      "plato_broma": {"speaker": "Jimena", "text": "Qué mal mientes. Mi abuela también lo ponía. Decía que era de mala educación no esperar a quien falta. Le pregunté mil veces quién faltaba.", "options": [
+        {"text": "¿Y qué decía?", "to": "abuela"}
+      ]},
+      "abuela": {"speaker": "Jimena", "text": "Nada. Se quedaba mirando el plato y luego se iba a dormir. Come, anda.", "options": [
+        {"text": "(Comer)", "to": "pregunta"}
+      ]},
+      "ceniza": {"speaker": "Jimena", "text": "No tengo otro sitio donde dormir. Solo será hasta que te vayas. He puesto la mesa: tu plato, el mío y el del rey.", "options": [
+        {"text": "Fui yo, Jimena. El sello lo robé yo.", "set": ["jimena_sabe"], "to": "confiesas"},
+        {"text": "Quédate lo que haga falta.", "set": ["jimena_callas"], "to": "callas"}
+      ]},
+      "confiesas": {"speaker": "Jimena", "text": "(Mira la sopa un buen rato.) Gracias por decírmelo. No me pidas que te perdone esta noche.", "options": [
+        {"text": "(Comer en silencio)", "to": "pregunta"}
+      ]},
+      "callas": {"speaker": "Jimena", "text": "Siempre has sido buena gente, {nombre}. Se lo digo a todo el mundo.", "options": [
+        {"text": "(Comer en silencio)", "to": "pregunta"}
+      ]},
+      "ceniza_sabe": {"speaker": "Jimena", "text": "No he venido a perdonarte. He venido porque es tu última noche y porque no tengo otro techo. Siéntate, que se enfría.", "options": [
+        {"text": "Quédate con la casa cuando me vaya.", "set": ["jimena_casa"], "to": "casa"},
+        {"text": "(Comer en silencio)", "to": "pregunta"}
+      ]},
+      "casa": {"speaker": "Jimena", "text": "Esta no es la mía. Pero gracias.", "options": [
+        {"text": "(Comer)", "to": "pregunta"}
+      ]},
+      "pregunta": {"speaker": "Jimena", "text": "Mañana te vas. Así que dime una cosa, {nombre}, y dímela de verdad. ¿Para qué quieres tú una corona?", "options": [
+        {"text": "Para que nadie vuelva a pasar hambre.", "set": ["motivo_hambre"], "to": "hambre"},
+        {"text": "Para que me vean.", "set": ["motivo_vean"], "to": "vean"},
+        {"text": "Para salir de aquí.", "set": ["motivo_salir"], "to": "salir"},
+        {"text": "Por alguien a quien perdí.", "set": ["motivo_perdida"], "to": "perdida"}
+      ]},
+      "hambre": {"speaker": "Jimena", "text": "Nadie es mucha gente. Empieza por ti, que se te enfría la sopa.", "options": [{"text": "Continuar", "to": "adios"}]},
+      "vean": {"speaker": "Jimena", "text": "Yo te veo todos los días. Ya. Ya sé que no es lo mismo.", "options": [{"text": "Continuar", "to": "adios"}]},
+      "salir": {"speaker": "Jimena", "text": "Yo también lo pensé, una vez. Hasta hice el hatillo. Luego se puso a llover, hubo que recoger la ropa, y se me pasó.", "options": [{"text": "Continuar", "to": "adios"}]},
+      "perdida": {"speaker": "Jimena", "text": "No me digas quién. Si me lo dices nos ponemos a llorar, y mañana madrugas.", "options": [{"text": "Continuar", "to": "adios"}]},
+      "adios": {"speaker": "Jimena", "text": "Te he cosido un bolsillo por dentro, para la convocatoria. Vuelve, ¿quieres? Aunque solo sea para presumir.", "options": [
+        {"text": "Volveré.", "set": ["despedida"], "action": "end", "to": ""}
+      ]}
+    }
+  },
   "heraldo": {
     "start": [{"if": "fin", "to": "despedida"}, {"if": "sello", "to": "entrega"}, {"if": "sello_falso", "to": "entrega_falsa"}, {"if": "derrota", "to": "herido"}, {"if": "encargo", "to": "espera"}, {"to": "inicio"}],
     "nodes": {
@@ -25,18 +111,18 @@
         {"if": "robo", "text": "Prefiero no decirlo.", "to": "fin_silencio"},
         {"if": "pago", "text": "Pagando.", "to": "fin_pago"}
       ]},
-      "fin_pelea": {"speaker": "Heraldo", "text": "Contra los tres... En la capital hay caballeros que no pueden decir lo mismo. Toma la convocatoria: lleva tu nombre.", "set": ["fin"], "action": "end"},
-      "fin_convencidos": {"speaker": "Heraldo", "text": "¿Sin sangre? Eso es más raro que ganar una pelea, y a un rey le hace más falta. Toma la convocatoria: lleva tu nombre.", "set": ["fin"], "action": "end"},
-      "fin_robo": {"speaker": "Heraldo", "text": "Astuto. Aunque he visto humo en casa de la vecina... Dicen que los bandidos buscaban a un ladrón. Toma tu convocatoria, y piensa en ello por el camino.", "set": ["fin"], "action": "end"},
-      "fin_silencio": {"speaker": "Heraldo", "text": "Como quieras. Hay humo en casa de la vecina y nadie sabe por qué. Tú tampoco, supongo. Toma tu convocatoria.", "set": ["fin", "silencio"], "action": "end"},
-      "fin_pago": {"speaker": "Heraldo", "text": "Todo hombre tiene un precio, y todo sello también. No es una gesta para las canciones, pero la convocatoria es tuya.", "set": ["fin"], "action": "end"},
+      "fin_pelea": {"speaker": "Heraldo", "text": "Contra los tres... En la capital hay caballeros que no pueden decir lo mismo. Toma la convocatoria: pone {nombre}, bien clarito.", "set": ["fin"], "action": "night"},
+      "fin_convencidos": {"speaker": "Heraldo", "text": "¿Sin sangre? Eso es más raro que ganar una pelea, y a un rey le hace más falta. Toma la convocatoria: pone {nombre}, bien clarito.", "set": ["fin"], "action": "night"},
+      "fin_robo": {"speaker": "Heraldo", "text": "Astuto. Aunque he visto humo en casa de la vecina... Dicen que los bandidos buscaban a un ladrón. Toma tu convocatoria, y piensa en ello por el camino.", "set": ["fin"], "action": "night"},
+      "fin_silencio": {"speaker": "Heraldo", "text": "Como quieras. Hay humo en casa de la vecina y nadie sabe por qué. Tú tampoco, supongo. Toma tu convocatoria.", "set": ["fin", "silencio"], "action": "night"},
+      "fin_pago": {"speaker": "Heraldo", "text": "Todo hombre tiene un precio, y todo sello también. No es una gesta para las canciones, pero la convocatoria es tuya.", "set": ["fin"], "action": "night"},
       "entrega_falsa": {"speaker": "Heraldo", "text": "¿Lo tienes? Déjame verlo... Qué raro. Juraría que el león miraba hacia el otro lado.", "options": [
         {"text": "Es el auténtico. Será la luz.", "check": {"skill": "enganar", "dc": 13}, "success": "falso_cuela", "fail": "falso_pillado", "forge": {"acecho": 2}},
         {"text": "Es falso. Hice un trato con ellos.", "set": ["confeso"], "to": "falso_verdad"}
       ]},
-      "falso_cuela": {"speaker": "Heraldo", "text": "La luz, sí. Llevo muchos días de viaje. Toma, tu convocatoria. Con este sello la firmo.", "set": ["fin", "engano"], "action": "end"},
-      "falso_pillado": {"speaker": "Heraldo", "text": "La luz no le cambia la cara a un león. Te daré la convocatoria porque la ley me obliga, pero en la capital sabrán de esto.", "set": ["fin", "desconfia"], "action": "end"},
-      "falso_verdad": {"speaker": "Heraldo", "text": "Al menos eres sincero, que en este reino ya es algo. La ley me obliga a darte la convocatoria. Pero el auténtico sigue por ahí, y alguien lo usará.", "set": ["fin"], "action": "end"},
+      "falso_cuela": {"speaker": "Heraldo", "text": "La luz, sí. Llevo muchos días de viaje. Toma, tu convocatoria. Con este sello la firmo.", "set": ["fin", "engano"], "action": "night"},
+      "falso_pillado": {"speaker": "Heraldo", "text": "La luz no le cambia la cara a un león. Te daré la convocatoria porque la ley me obliga, pero en la capital sabrán de esto.", "set": ["fin", "desconfia"], "action": "night"},
+      "falso_verdad": {"speaker": "Heraldo", "text": "Al menos eres sincero, que en este reino ya es algo. La ley me obliga a darte la convocatoria. Pero el auténtico sigue por ahí, y alguien lo usará.", "set": ["fin"], "action": "night"},
       "despedida": {"speaker": "Heraldo", "text": "La capital está a varios días de camino. Descansa y despídete de los tuyos."}
     }
   },

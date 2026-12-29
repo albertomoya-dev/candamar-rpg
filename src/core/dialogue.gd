@@ -32,6 +32,9 @@ func options() -> Array:
 func chance(check: Dictionary) -> float:
 	return clampf((21 + state.skill(check.skill) - int(check.dc)) / 20.0, 0.05, 0.95)
 
+func text() -> String:
+	return state.fill(node.text)
+
 func label(option: Dictionary) -> String:
 	if not option.has("check"):
 		return option.text

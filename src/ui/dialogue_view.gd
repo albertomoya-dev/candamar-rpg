@@ -65,7 +65,7 @@ func _animate(roll: Dictionary) -> void:
 
 func _refresh() -> void:
 	speaker.text = dialogue.node.speaker
-	body.text = dialogue.node.text
+	body.text = dialogue.text()
 	for child in choices.get_children():
 		choices.remove_child(child)
 		child.queue_free()

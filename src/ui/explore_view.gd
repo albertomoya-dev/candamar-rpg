@@ -22,6 +22,9 @@ var hint: Label
 var speech: Panel
 var speech_name: Label
 var speech_text: Label
+var voice_box: Panel
+var voice_edit: LineEdit
+var voice_button: Button
 
 func _ready() -> void:
 	board = Control.new()
@@ -33,7 +36,23 @@ func _ready() -> void:
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD
 	Art.place(status, Vector2(Art.PANEL_X, 16), Vector2(332, 560), self)
 	hint = Art.label("", 16, Color("c9bfae"))
-	Art.place(hint, Vector2(16, 600), Vector2(1240, 26), self)
+	Art.place(hint, Vector2(16, 600), Vector2(1080, 26), self)
+	voice_button = Art.button("Decir (Q)", Vector2(150, 34), open_voice)
+	Art.place(voice_button, Vector2(1114, 596), Vector2(150, 34), self)
+	voice_box = Panel.new()
+	Art.place(voice_box, Vector2(16, 596), Vector2(1248, 112), self)
+	Art.place(Art.label("¿Qué dices?", 18, Art.GOLD), Vector2(16, 8), Vector2(600, 26), voice_box)
+	var keys := Art.label("Enter para decirlo, Esc para callar", 14, Color("8f8778"))
+	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	Art.place(keys, Vector2(616, 8), Vector2(616, 22), voice_box)
+	voice_edit = Art.line_edit(40, "")
+	Art.place(voice_edit, Vector2(16, 44), Vector2(1216, 44), voice_box)
+	voice_edit.text_submitted.connect(speak)
+	voice_edit.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+			voice_edit.accept_event()
+			close_voice())
+	voice_box.hide()
 	speech = Panel.new()
 	speech.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Art.place(speech, Vector2(16, 596), Vector2(1248, 112), self)
@@ -59,6 +78,7 @@ func say(speaker: String, text: String) -> void:
 	speech_text.text = text
 	speech.show()
 	hint.hide()
+	voice_button.hide()
 	_stop()
 
 func dismiss() -> void:
@@ -68,10 +88,37 @@ func dismiss() -> void:
 		say(next[0], next[1])
 	_refresh_hint()
 
+func open_voice() -> void:
+	if not _active() or speech.visible:
+		return
+	_stop()
+	voice_edit.clear()
+	voice_box.show()
+	voice_edit.grab_focus()
+	_refresh_hint()
+
+func close_voice() -> void:
+	voice_edit.release_focus()
+	voice_box.hide()
+	_refresh_hint()
+
+func speak(text: String) -> void:
+	close_voice()
+	if Voice.normalize(text) == "":
+		return
+	var answer := Voice.speak(state, area, text)
+	if answer.has("set"):
+		_load_area()
+	say(answer.get("speaker", ""), state.fill(answer.get("text", "Nadie contesta.")))
+
 func _load_area() -> void:
 	area = Area.open(state.area_id, state)
 	pending.clear()
 	speech.hide()
+	voice_box.hide()
+	board.modulate = Color.WHITE
+	if state.flags.has("noche"):
+		board.modulate = Color("7682b8") if area.outdoor else Color("ffd9a8")
 	_stop()
 	_refresh()
 
@@ -81,7 +128,7 @@ func _stop() -> void:
 	walk_time = 0.0
 
 func _active() -> bool:
-	return visible and not paused and state != null
+	return visible and not paused and state != null and not voice_box.visible
 
 # --- Entrada ---
 
@@ -108,6 +155,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		var at: Vector2 = (make_input_local(event) as InputEventMouseButton).position
 		if Rect2(Art.ORIGIN, Art.BOARD).has_point(at):
 			click_cell(Vector2i(((at - Art.ORIGIN + camera()) / Art.TILE).floor()))
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_Q:
+		get_viewport().set_input_as_handled()
+		open_voice()
 	elif event is InputEventKey and event.pressed and not event.echo \
 			and event.keycode in [KEY_E, KEY_ENTER, KEY_SPACE]:
 		if speech.visible:
@@ -136,7 +186,7 @@ func interact(thing: Dictionary) -> void:
 		return
 	if thing.get("action", "") == "sleep":
 		state.sleep()
-	say(thing.name, state.line_for(thing) if thing.has("lines") else thing.text)
+	say(thing.name, state.line_for(thing) if thing.has("lines") else state.fill(thing.text))
 	_refresh()
 
 # --- Movimiento ---
@@ -219,6 +269,8 @@ func _draw_board() -> void:
 	for thing in area.objects:
 		if area.symbol(thing.cell) == "O":
 			Art.oak(board, Vector2(thing.cell) * Art.TILE - cam)
+		if thing.has("draw"):
+			Art.on_table(board, Vector2(thing.cell) * Art.TILE - cam, thing.draw)
 	if not route.is_empty():
 		board.draw_rect(Rect2(Vector2(route[-1]) * Art.TILE - cam + Vector2(24, 24), Vector2(16, 16)), Color(1, 1, 1, 0.6))
 	var people: Array[Dictionary] = [{"look": state.race, "at": state.pos - Vector2(0.5, 0.5), "me": true}]
@@ -244,8 +296,8 @@ func _draw_board() -> void:
 
 func _refresh() -> void:
 	var wounds := ", ".join(state.wounds.keys()) if not state.wounds.is_empty() else "ninguna"
-	status.text = "%s\n\n%s\nVida %d/%d\nHeridas: %s\nMonedas: %d\n\nObjetivo\n%s" % [area.data.name,
-		GameData.table("units")[state.race].name, state.hp, state.max_hp, wounds, state.gold, state.objective()]
+	status.text = "%s\n\n%s\nRaza: %s\nVida %d/%d\nHeridas: %s\nMonedas: %d\n\nObjetivo\n%s" % [area.data.name,
+		state.hero_name, str(GameData.table("units")[state.race].name).to_lower(), state.hp, state.max_hp, wounds, state.gold, state.objective()]
 	status.text += "\n\nForja"
 	for id: String in state.forge:
 		var path_name: String = GameData.table("forge")[id].name
@@ -261,6 +313,7 @@ func _refresh() -> void:
 	board.queue_redraw()
 
 func _refresh_hint() -> void:
-	hint.visible = not speech.visible
+	hint.visible = not speech.visible and not voice_box.visible
+	voice_button.visible = hint.visible
 	var near := area.interactable_near(state.pos)
 	hint.text = "WASD o clic para moverte." if near.is_empty() else "E: %s" % near.name

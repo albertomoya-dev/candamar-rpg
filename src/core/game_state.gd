@@ -9,7 +9,11 @@ const EVENT_AREA := "aldea"
 const EVENT_CHANCE := 0.35
 const EVENT_PITY := 0.15
 
+const MAX_NAME := 14
+const NEIGHBOURS: Array[String] = ["jimena", "tome", "remedios", "condesa"]
+
 var race: String
+var hero_name: String
 var hp: int
 var max_hp: int
 var wounds: Dictionary = {}
@@ -22,12 +26,34 @@ var event_misses: Dictionary = {}
 var area_id := "casa"
 var pos := Vector2(3.5, 3.5)  # en casillas; el centro de la casilla (3,3)
 
-static func create(chosen_race: String) -> GameState:
+static func create(chosen_race: String, chosen_name := "Alex") -> GameState:
 	var s := GameState.new()
+	s.hero_name = clean_name(chosen_name)
 	s.race = chosen_race
 	s.max_hp = int(GameData.table("units")[chosen_race].hp)
 	s.hp = s.max_hp
 	return s
+
+static func clean_name(text: String) -> String:
+	return " ".join(text.strip_edges().split(" ", false))
+
+## Por qué no vale un nombre, o "" si vale.
+static func name_problem(text: String) -> String:
+	var wanted := clean_name(text)
+	if wanted == "":
+		return "Escribe tu nombre para empezar."
+	if wanted.length() > MAX_NAME:
+		return "Como mucho, %d letras." % MAX_NAME
+	for c in wanted:
+		if c != " " and c.to_lower() == c.to_upper():
+			return "Solo letras y espacios."
+	if NEIGHBOURS.has(Voice.normalize(wanted)):
+		return "En la aldea ya hay alguien que se llama así."
+	return ""
+
+## Pone el nombre del jugador en un texto.
+func fill(text: String) -> String:
+	return text.replace("{nombre}", hero_name)
 
 func cell() -> Vector2i:
 	return Vector2i(pos.floor())
@@ -100,7 +126,7 @@ func epilogue() -> String:
 	var texts: Array = GameData.table("epilogue").lines.filter(matches).map(func(l: Dictionary) -> String: return l.text)
 	if path != "":
 		texts.append("Has empezado a forjar el camino %s." % ("Arcano" if path == "arcano" else "del " + GameData.table("forge")[path].name))
-	return "\n\n".join(texts)
+	return fill("\n".join(texts))
 
 ## Con ambushed, el enemigo actúa primero.
 func start_battle(battle_id: String, battle_seed: int, ambushed := false) -> Battle:
@@ -137,10 +163,12 @@ func finish_battle(battle: Battle, place: Dictionary) -> void:
 func line_for(npc: Dictionary) -> String:
 	for line: Dictionary in npc.lines:
 		if matches(line):
-			return line.text
+			return fill(line.text)
 	return "..."
 
 func objective() -> String:
+	if flags.has("noche"):
+		return "Habla con Jimena." if area_id == "casa" else "Vuelve a casa. Hay luz en la ventana."
 	if flags.has("fin"):
 		return "Prepárate para ir a la capital."
 	if flags.has("sello"):

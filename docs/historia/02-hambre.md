@@ -1,6 +1,6 @@
 # Región del Hambre: Hartura
 
-Capa 2 de la historia · versión 3, revisada por la mesa de historia · **pendiente de validar por el autor** · 29 de diciembre de 2026
+Capa 2 de la historia · versión 3, revisada por la mesa de historia y **validada por el autor** · 29 de diciembre de 2026
 
 Se apoya en [la trama](01-trama.md), ya validada por el autor. **Contiene secretos.**
 

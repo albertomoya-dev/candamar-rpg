@@ -25,7 +25,7 @@
       {"cell": [12, 2], "text": "Taberna"},
       {"cell": [20, 4], "text": "Molino", "unless": "pelea"},
       {"cell": [20, 4], "text": "Molino (en ruinas)", "if": "pelea"},
-      {"cell": [5, 10], "text": "Casa de la vecina"}
+      {"cell": [5, 10], "text": "Casa de Jimena"}
     ],
     "exits": [
       {"cell": [3, 5], "to": "casa", "at": [3, 4]},
@@ -34,8 +34,10 @@
     ],
     "npcs": [
       {"id": "heraldo", "name": "Heraldo", "look": "heraldo", "cell": [14, 6], "dialogue": "heraldo"},
-      {"id": "vecina", "name": "Vecina", "look": "vecina", "cell": [7, 8], "lines": [{"if": "pelea", "text": "¿Tú contra los tres? ¡Si ayer te vi tropezar con una gallina!"}, {"if": "robo", "text": "Entraron gritando que yo les había robado un sello. ¡Yo! Me lo han quemado todo... ¿Tú sabes algo de eso?"}, {"if": "convencidos", "text": "Se han ido sin más. Dicen que solo hablaste con ellos. ¿Qué les dijiste?"}, {"if": "trato", "text": "Los bandidos se han marchado muy contentos. Demasiado, ¿no te parece?"}, {"if": "pago", "text": "¿Has pagado a esos sinvergüenzas? Bueno, al menos dormiremos tranquilos."}, {"text": "En el molino hay una arquera con muy mala idea. Si fuera yo, volcaría una mesa y me escondería detrás."}]},
-      {"id": "abuelo", "name": "Abuelo Tomé", "look": "abuelo", "cell": [16, 9], "lines": [{"if": "medallon", "text": "¡Ese medallón! Mi abuelo contaba que lo enterró por orden de palacio, y que le pagaron para olvidarlo. Yo creía que chocheaba."}, {"text": "Mis rodillas ya no me llevan al bosque. Mi abuelo sí iba, siempre al roble viejo, siempre con una pala... Bah, cosas de viejos. ¿Qué me decías?"}]},
+      {"id": "jimena", "name": "Jimena", "look": "vecina", "cell": [7, 8], "unless": "noche", "dialogue": "jimena"},
+      {"id": "gallina", "name": "Gallina", "look": "gallina", "cell": [2, 12], "unless": ["condesa", "robo"], "lines": [{"text": "Una gallina muy digna. Si das un paso, ella da dos."}]},
+      {"id": "condesa", "name": "Condesa", "look": "gallina", "cell": [8, 9], "if": "condesa", "lines": [{"text": "Condesa te mira como si le debieras dinero."}]},
+      {"id": "abuelo", "name": "Abuelo Tomé", "look": "abuelo", "cell": [16, 9], "lines": [{"if": "medallon", "text": "¡Ese medallón! Mi abuelo contaba que lo enterró por orden de palacio, y que le pagaron para olvidarlo. Yo creía que chocheaba."}, {"text": "Mis rodillas ya no me llevan al bosque. Mi abuelo sí iba, siempre al roble viejo, siempre con una pala... Bah, cosas de viejos. Si vas a la taberna, guárdame la silla junto al fuego."}]},
       {"id": "buhonera", "name": "Buhonera", "look": "buhonera", "cell": [10, 8], "event": "buhonera", "dialogue": "buhonera"},
       {"id": "mensajero", "name": "Mensajero herido", "look": "mensajero", "cell": [9, 13], "event": "mensajero", "dialogue": "mensajero"}
     ],
@@ -44,6 +46,7 @@
       {"cell": [18, 5], "name": "Ventana del molino", "dialogue": "ventana"}
     ],
     "marks": [
+      {"if": "noche", "kind": "luz", "cells": [[2, 5], [4, 5], [5, 5]]},
       {"if": "robo", "kind": "quemado", "cells": [[3, 10], [4, 10], [5, 10], [6, 10], [3, 11], [4, 11], [5, 11], [6, 11]]}
     ]
   },
@@ -61,7 +64,12 @@
     "exits": [
       {"cell": [3, 5], "to": "aldea", "at": [3, 6]}
     ],
+    "npcs": [
+      {"id": "jimena", "name": "Jimena", "look": "vecina", "cell": [4, 2], "if": "noche", "dialogue": "vispera"}
+    ],
     "objects": [
+      {"cell": [3, 2], "name": "Tu mesa", "draw": "platos", "unless": "noche", "lines": [{"text": "Tu plato y otro vacío. Cuando muere un rey, en todas las casas se pone un plato de más. Es la costumbre. Nadie sabe de dónde viene."}]},
+      {"cell": [3, 2], "name": "Tu mesa", "draw": "cena", "if": "noche", "text": "Tu plato, el de Jimena y el del rey. El del rey sigue vacío."},
       {"cell": [1, 1], "name": "Tu cama", "text": "Duermes a pierna suelta. Recuperas toda la vida y se curan tus heridas.", "action": "sleep"},
       {"cell": [1, 2], "name": "Tu cama", "text": "Duermes a pierna suelta. Recuperas toda la vida y se curan tus heridas.", "action": "sleep"}
     ]
@@ -83,8 +91,12 @@
       {"cell": [5, 7], "to": "aldea", "at": [12, 4]}
     ],
     "npcs": [
-      {"id": "tabernera", "name": "Tabernera", "look": "tabernera", "cell": [3, 1], "lines": [{"if": "medallon", "text": "¿De dónde has sacado eso? Ese león... Mi madre decía que la cuna de palacio llevaba uno igual. Guárdalo bien, y no se lo enseñes a nadie."}, {"if": "convencidos", "text": "Esa pelirroja del fondo ha pagado con oro y no deja de mirar a la puerta. ¿La conoces?"}, {"if": "pelea", "text": "¡Mira quién viene! Hoy invita la casa. Dicen que en la capital ya hay más de un pretendiente... y que no todos llegan vivos."}, {"text": "Un rey muerto sin herederos y ahora cualquiera puede ser rey. Qué cosas. Mi madre juraba haber visto una cuna en palacio, pero nadie más la recuerda."}]},
+      {"id": "remedios", "name": "Remedios", "look": "tabernera", "cell": [3, 1], "lines": [{"if": "medallon", "text": "¿De dónde has sacado eso? Ese león... Mi madre decía que la cuna de palacio llevaba uno igual. Guárdalo bien, y no se lo enseñes a nadie."}, {"if": "convencidos", "text": "Esa pelirroja del fondo ha pagado con oro y no deja de mirar a la puerta. ¿La conoces?"}, {"if": "pelea", "text": "¡Mira quién viene! Hoy invita la casa. Dicen que en la capital ya hay más de un pretendiente... y que no todos llegan vivos."}, {"text": "Un rey muerto sin herederos y ahora cualquiera puede ser rey. Qué cosas. Mi madre juraba haber visto una cuna en palacio, pero nadie más la recuerda."}]},
       {"id": "jefa", "name": "Jefa", "look": "jefa", "cell": [9, 4], "if": "convencidos", "lines": [{"if": "amenaza", "text": "Tranquilo, solo estoy bebiendo. Pero el mundo es pequeño, y yo tengo muy buena memoria."}, {"text": "Te debo una. Si algún día un tipo del sur con buenos modales te ofrece oro, di que no. Hazme caso."}]}
+    ],
+    "objects": [
+      {"cell": [2, 3], "name": "Hogaza", "draw": "pan", "text": "Pan de Hartura, todavía tierno. Llegan tres carros al mes. Con lo mal que está todo, es lo único que no falta."},
+      {"cell": [7, 5], "name": "Mesa vacía", "draw": "plato", "text": "También aquí han puesto un plato de más. La taberna está llena y nadie se sienta delante."}
     ]
   },
   "molino": {

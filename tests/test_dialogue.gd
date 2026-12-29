@@ -68,10 +68,21 @@ func test_every_ending_can_happen_and_talks_always_finish() -> void:
 			if h.finished:
 				break
 			h.choose(random.randi_range(0, h.options().size() - 1))
-		equal(h.action, "end", "llega al final")
+		equal(h.action, "night", "anochece")
+		for id: String in ["jimena", "vispera"]:
+			var j := Dialogue.open(id, st, s)
+			for step in 20:
+				if j.finished:
+					break
+				j.choose(random.randi_range(0, j.options().size() - 1))
+			check(j.finished, "%s termina" % id)
+			if id == "vispera":
+				equal(j.action, "end", "llega al final")
+		equal(st.flags.keys().filter(func(f: String) -> bool: return f.begins_with("motivo_")).size(), 1, "un solo motivo")
 		check(st.epilogue() != "", "hay resumen")
 		seen.merge(st.flags)
-	for flag: String in ["battle", "ambush", "pelea", "convencidos", "amenaza", "robo", "silencio", "trato", "pago", "engano", "desconfia", "confeso"]:
+	for flag: String in ["battle", "ambush", "pelea", "convencidos", "amenaza", "robo", "silencio", "trato", "pago", "engano", "desconfia", "confeso",
+			"jimena_sabe", "jimena_mentira", "jimena_callas", "motivo_hambre", "motivo_vean", "motivo_salir", "motivo_perdida"]:
 		check(seen.has(flag), "alcanzable: " + flag)
 
 func test_failed_roll_cannot_be_repeated() -> void:

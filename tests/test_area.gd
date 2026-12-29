@@ -25,7 +25,7 @@ func test_maps_are_consistent() -> void:
 
 func test_everything_can_be_reached() -> void:
 	for id: String in GameData.table("areas"):
-		var everyone := state(["convencidos"])
+		var everyone := state(["convencidos", "condesa"])
 		everyone.events = GameState.EVENTS.duplicate()
 		var area := Area.open(id, everyone)
 		var start: Vector2i = area.exits[area.exits.keys()[0]].at
@@ -85,10 +85,9 @@ func test_defeat_is_always_recoverable() -> void:
 
 func test_lines_follow_the_story() -> void:
 	var s := GameState.create("enano")
-	var neighbour: Dictionary = Area.open("aldea", s).npcs[1]
-	check(s.line_for(neighbour).contains("arquera"), "antes")
+	check(Dialogue.open("jimena", s, 1).text().contains("Alex"), "antes, por tu nombre")
 	s.flags["robo"] = true
-	check(s.line_for(neighbour).contains("quemado"), "después")
+	check(Dialogue.open("jimena", s, 1).text().contains("quemado"), "después")
 
 func test_choices_change_the_places() -> void:
 	equal(Area.open("taberna", state()).npcs.size(), 1, "sin la jefa")
