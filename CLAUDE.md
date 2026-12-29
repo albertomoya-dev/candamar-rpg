@@ -13,14 +13,16 @@ Cada vez que se escriba o cambie historia, la **mesa de historia** debate lo que
 1. Claude escribe.
 2. La mesa opina por separado y después debate los desacuerdos.
 3. Claude corrige los fallos claros.
-4. El autor recibe un resumen y decide lo que quede abierto.
+4. **El autor la valida al final**, con un resumen de los cambios y de lo que quede por decidir.
 
 ### Desarrollo por fases
 Todo se construye en fases que se puedan probar. Una fase no está terminada hasta pasar estos pasos, en este orden:
 1. Claude la construye y pasa las pruebas automáticas.
-2. **La valida el autor**, probándola.
-3. **La validan las mesas** que correspondan: desarrollo, arte y jugabilidad. Si trae textos o historia, también la de historia.
-4. Claude corrige y vuelve a pasar las pruebas. Si la corrección cambia lo que el autor validó, se lo enseña otra vez.
+2. **La revisan las mesas** que correspondan: desarrollo, arte y jugabilidad. Si trae textos o historia, también la de historia.
+3. Claude corrige y vuelve a pasar las pruebas.
+4. **La valida el autor**, probándola. Siempre es el último paso y quien da la fase por terminada.
+
+Si el autor pide cambios importantes, vuelven a pasar por las mesas antes de enseñárselos otra vez.
 
 No se empieza la fase siguiente sin esa validación.
 
