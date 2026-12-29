@@ -1,6 +1,6 @@
 # La trama completa
 
-Capa 1 de la historia · versión 3, revisada por la mesa de historia · 29 de diciembre de 2026
+Capa 1 de la historia · versión 4, revisada por la mesa de historia · 29 de diciembre de 2026
 
 **[D]** Decidido por el autor. Lo que no lleva marca es propuesta. Los nombres son provisionales.
 
@@ -35,7 +35,7 @@ Todo lo demás se deduce de ahí. Si una escena necesita una cuarta regla, se ca
 ### Lo que se deduce
 - **Qué se borra:** el nombre, el rostro y el parentesco. Quedan los objetos, los actos y lo que alguien contó de oídas. Por eso existe el medallón y por eso el abuelo de Tomé recordaba haber cavado.
 - **De quién es el trato:** de quien paga.
-- **La culpa también es un mal.** Si un olvidado carga con ella, quienes cometieron el crimen dejan de recordarlo.
+- **La culpa también es un mal.** Si un olvidado carga con ella, el crimen se borra de la memoria de todos, también de quienes lo sufrieron. Quedan las huellas.
 - **Por qué niños:** entregar al primer hijo antes de los siete años es costumbre, no ley. Un niño deja pocas huellas.
 - **La fuerza no los mata.** Rompe lo que contienen: el mal se escapa y el niño queda más hondo, a oscuras.
 - **El nombre los deja descansar.** El mal que cargaban vuelve, pero repartido entre todos y más débil.
@@ -165,10 +165,10 @@ La **Sala de los Nombres** se recorre pasando ante los niños de tu partida, y c
 | **Peste** | Mediana | Un niño que retiene la enfermedad a propósito, por los demás | ¿Aceptas un sacrificio que te ofrecen? |
 | **Hierro** | Mediana | Una niña a la que los mineros rebeldes quieren, y a la que también necesitan | ¿Puede una causa justa usarla igual que el dueño? |
 | **Horca** | Mediana | El juez. Nunca se equivoca y no conoce el perdón | ¿Aceptas que te juzgue por tu propia partida? |
-| **Silencio** | Mediana | Un adulto feliz. Los monjes lo encontraron siendo niño hace treinta años, y desde entonces crece. Se turnan el galardón y, con él, la carga | ¿Destruyes una vida buena por una corona? |
+| **Silencio** | Mediana | Un adulto feliz. Los monjes lo encontraron siendo niño hace medio siglo, y desde entonces crece. Se turnan el galardón y, con él, la carga | ¿Destruyes una vida buena por una corona? |
 
 **Dónde sale mal hacer lo correcto [D: puede pasar, con pistas ambiguas]**
-- **Peste:** si dices su nombre, la enfermedad vuelve débil, pero basta para matar a Tomé. Llevaba toda la partida pidiendo la silla junto al fuego, y parecía una manía.
+- **Peste:** si dices su nombre, la enfermedad vuelve débil, pero basta para matar a Tomé o, si ya no está, a otra persona de la aldea que no sea Jimena. Tomé llevaba toda la partida pidiendo la silla junto al fuego, y parecía una manía.
 - **Silencio:** si te llevas el galardón por la fuerza, rompes el turno de los monjes y lo dejas a solas con su carga. Si dices su nombre, descansa, y descansar es dejar de vivir. Lo compasivo es irte sin nada.
 
 **Dónde pactar puede ser lo mejor:** en la Peste y en el Hierro.
@@ -216,17 +216,17 @@ Les faltan recuerdos, y lo han notado.
 | **Rey conquistador** | Entregas a alguien de tu mesa | Su nombre desaparece del diario, de los diálogos y de las tumbas. **El juego tampoco te lo recordará.** Hay un plato de más |
 | **Rey títere** | Dejas que pague el Imperio | Sahira entrega a su hija. Al día siguiente está de buen humor y no entiende por qué lleva una muñeca en la bolsa. El trato es suyo, y te escribe para pedir favores |
 | **La mano del heredero** | Descubres al heredero y lo coronas | Está medio olvidado: cada mañana la corte pierde un poco más su cara, y por eso gobiernas tú. Solo aplaza la deuda, y un día serás la única persona que sepa que existe |
-| **El trono roto** | Te niegas y lees en voz alta los nombres que guarda Oriel. Los niños descansan y todo vuelve | Vuelven los males, y también los recuerdos: la gente sabe a quién perdió y lo que hizo. Te eligen Protector de un reino que sufre y que, por primera vez, es libre |
+| **El trono roto** | Te niegas y lees en voz alta los nombres de los niños que siguen a oscuras. Descansan, y todo vuelve | Vuelven los males, y también los recuerdos: la gente sabe a quién perdió y lo que hizo. Te eligen Protector de un reino que sufre y que, por primera vez, es libre |
 
 **Los nombres recordados** alivian el trono roto, porque cada niño que ya descansa quita peso al golpe. Quien averigüe los ocho nombres, contando el de Olvido y el de Elia, verá una escena oculta en la que los niños responden a Oriel. Basta con averiguarlos: no hace falta decirlos, y en el Silencio callar también es recordar. No es un sexto final ni borra el precio.
 
 ### Después del final **[D: se sigue jugando]**
-Las regiones que no visitaste siguen abiertas con otra pregunta: ya no vas a ganar nada, vas a decidir como gobernante. Cada final tiene además tres audiencias propias donde se cobra su precio.
+Las regiones que no visitaste siguen abiertas con otra pregunta: ya no vas a ganar nada, vas a decidir como gobernante. Tras el trono roto, los niños que seguían a oscuras ya descansan, y decides qué hacer con los males que han vuelto. Cada final tiene además tres audiencias propias donde se cobra su precio.
 
 ### En cooperativo **[D: concilio]**
 1. Oriel pregunta a cada jugador en secreto si ofrece su propio nombre. Nadie puede ofrecer el de otro jugador.
 2. Las respuestas se revelan a la vez.
-3. Si alguien se ofrece, los demás votan si lo consienten; si son varios, se vota quién. El empate lo permite. Quien paga aparece sin nombre en las pantallas de los demás, solo dentro del mundo.
+3. Si alguien se ofrece, los demás votan si lo consienten, y el empate lo permite. Si son varios, votan todos quién paga, y en caso de empate decide el Portavoz. Quien paga aparece sin nombre en las pantallas de los demás, solo dentro del mundo.
 4. Si nadie paga, el concilio vota entre los demás finales, incluido entregar a alguien de la mesa común. En caso de empate decide el Portavoz.
 
 El primer rey traicionó a su concilio a escondidas. Aquí la decisión se toma mirándose a la cara.
