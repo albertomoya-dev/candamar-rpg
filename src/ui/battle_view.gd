@@ -3,40 +3,11 @@ extends Node2D
 ## Dibuja un Battle, traduce la entrada a órdenes y anima los eventos.
 ## No contiene reglas de combate.
 
-const TILE := 64  # casillas de 32x32 al doble de tamaño
-const ORIGIN := Vector2(16, 16)
-const PANEL_X := 932.0
-const RACES: Array[String] = ["humano", "enano", "orco"]
-const RACE_INFO := {
-	"humano": "Equilibrado y ágil",
-	"enano": "Aguanta más, se mueve menos",
-	"orco": "Pega más fuerte malherido",
-}
-## Dibujo provisional 12x14. h pelo, s piel, o ojos, c ropa, d ropa oscura, b botas, w arma.
-const SPRITE: Array[String] = [
-	"...hhhhhh...",
-	"..hhhhhhhh..",
-	"..hssssssh..",
-	"..hsosssoh..",
-	"...ssssss.w.",
-	"....ssss..w.",
-	"..cccccccc w",
-	".cccccccccsw",
-	".scdccccds.w",
-	".s.cccccc..w",
-	"...dddddd...",
-	"...dd..dd...",
-	"...dd..dd...",
-	"...bb..bb...",
-]
-const LOOKS := {
-	"humano": {"scale": Vector2(1, 1), "h": "6b3f23", "s": "e8b48a", "c": "3f6fb0"},
-	"enano": {"scale": Vector2(1.12, 0.78), "h": "c9702b", "s": "e3a67c", "c": "8a5a2f"},
-	"orco": {"scale": Vector2(1.2, 1.1), "h": "2a2a2a", "s": "7da35a", "c": "7a4a35"},
-	"bandido": {"scale": Vector2(1, 1), "h": "3a3a44", "s": "d9a57c", "c": "7c2f36"},
-	"arquero": {"scale": Vector2(0.94, 0.96), "h": "8c6a2e", "s": "e0b088", "c": "4f6b3a"},
-	"jefa": {"scale": Vector2(1.1, 1.08), "h": "a32638", "s": "c98f68", "c": "3b2745"},
-}
+signal finished
+
+const TILE := Art.TILE
+const ORIGIN := Art.ORIGIN
+const PANEL_X := Art.PANEL_X
 const RESULT_TEXT := {"roce": "roce", "pleno": "golpe pleno", "critico": "¡CRÍTICO!"}
 
 var battle: Battle
@@ -45,7 +16,6 @@ var speed := 1.0
 var selected := ""
 var hover := Vector2i(-1, -1)
 var shown: Dictionary = {}  # id -> {pos, hp, alive, flash}
-var textures: Dictionary = {}
 
 var log_box: RichTextLabel
 var status: Label
@@ -56,15 +26,12 @@ var overlay: ColorRect
 var overlay_title: Label
 
 func _ready() -> void:
-	RenderingServer.set_default_clear_color(Color("17141c"))
-	for kind: String in LOOKS:
-		textures[kind] = _make_texture(LOOKS[kind])
 	_build_ui()
-	_show_menu("Los bandidos del molino")
 
-func start(race: String, battle_seed: int = -1) -> void:
-	battle = Battle.create("molino", race, battle_seed if battle_seed >= 0 else randi())
-	busy = false
+## from es la posición exacta desde la que llega el jugador, en casillas.
+func start(new_battle: Battle, from: Vector2) -> void:
+	battle = new_battle
+	busy = true
 	selected = ""
 	shown.clear()
 	for u in battle.units:
@@ -72,6 +39,10 @@ func start(race: String, battle_seed: int = -1) -> void:
 	log_box.clear()
 	_log("Tres bandidos guardan el sello del heraldo. Es tu turno.", "e8c872")
 	overlay.hide()
+	shown[player().id].pos = from
+	_refresh()
+	await _slide(player().id, Vector2(player().cell), 0.15)
+	busy = false
 	_refresh()
 
 func player() -> Unit:
@@ -86,7 +57,7 @@ func cell_center(c: Vector2i) -> Vector2:
 	return ORIGIN + (Vector2(c) + Vector2(0.5, 0.5)) * TILE
 
 func _unhandled_input(event: InputEvent) -> void:
-	if battle == null or overlay.visible:
+	if not visible or battle == null or overlay.visible:
 		return
 	if event is InputEventMouse:
 		var cell := Vector2i(((make_input_local(event) as InputEventMouse).position - ORIGIN).floor() / TILE)
@@ -148,7 +119,8 @@ func _send(command: Dictionary) -> void:
 	busy = false
 	_refresh()
 	if battle.winner != -1:
-		_show_menu("¡Victoria! Recuperas el sello" if battle.winner == 0 else "Has caído...")
+		overlay_title.text = "¡Victoria!" if battle.winner == 0 else "Has caído..."
+		overlay.show()
 
 # --- Animación de eventos ---
 
@@ -231,7 +203,7 @@ func _hurt(id: String, hp: int, text: String, color: Color) -> void:
 			queue_redraw(), 1.0, 0.0, 0.3 / speed)
 
 func _float_text(id: String, text: String, color: Color, offset := 0.0) -> void:
-	var label := _label(text, 20, color)
+	var label := Art.label(text, 20, color)
 	label.add_theme_constant_override("outline_size", 6)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.z_index = 10
@@ -268,25 +240,15 @@ func _rect(c: Vector2i, inset := 0.0) -> Rect2:
 	return Rect2(ORIGIN + Vector2(c) * TILE, Vector2(TILE, TILE)).grow(-inset)
 
 func _draw_cell(c: Vector2i) -> void:
-	var r := _rect(c)
+	var p := _rect(c).position
 	if battle.walls.has(c):
-		draw_rect(r, Color("4a4450"))
-		draw_rect(Rect2(r.position, Vector2(TILE, 14)), Color("6a6272"))
-		draw_line(r.position + Vector2(0, 38), r.position + Vector2(TILE, 38), Color("37323d"), 3)
+		Art.wall(self, p)
 		return
-	draw_rect(r, Color("8a6844") if (c.x + c.y) % 2 == 0 else Color("826140"))
-	for i in 3:
-		var y := r.position.y + 21 * (i + 1)
-		draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), Color("6f5236"), 2)
+	Art.floor_tile(self, p, c)
 	if battle.tables.has(c):
-		draw_rect(Rect2(r.position + Vector2(10, 36), Vector2(6, 22)), Color("4b301b"))
-		draw_rect(Rect2(r.position + Vector2(48, 36), Vector2(6, 22)), Color("4b301b"))
-		draw_rect(Rect2(r.position + Vector2(5, 16), Vector2(54, 24)), Color("b98448"))
-		draw_rect(Rect2(r.position + Vector2(5, 36), Vector2(54, 5)), Color("7d5429"))
+		Art.table(self, p)
 	elif battle.cover.has(c):
-		draw_rect(Rect2(r.position + Vector2(4, 8), Vector2(56, 48)), Color("7d5429"))
-		draw_rect(Rect2(r.position + Vector2(9, 13), Vector2(46, 38)), Color("a3713c"))
-		draw_line(r.position + Vector2(9, 32), r.position + Vector2(55, 32), Color("7d5429"), 3)
+		Art.flipped_table(self, p)
 
 func _draw_options() -> void:
 	var u := player()
@@ -315,84 +277,36 @@ func _draw_options() -> void:
 func _draw_unit(u: Unit) -> void:
 	var state: Dictionary = shown[u.id]
 	var base: Vector2 = ORIGIN + state.pos * TILE
-	var texture: Texture2D = textures[u.kind]
-	var look_scale: Vector2 = LOOKS[u.kind].scale
-	var draw_size := Vector2(48, 56) * look_scale
-	var tint := Color.WHITE.lerp(Color(1, 0.25, 0.25), state.flash)
-	draw_set_transform(base + Vector2(32, 58), 0, Vector2(1, 0.35))
-	draw_circle(Vector2.ZERO, 20 * look_scale.x, Color(0, 0, 0, 0.35))
-	draw_set_transform(Vector2.ZERO)
-	draw_texture_rect(texture, Rect2(base + Vector2(32 - draw_size.x / 2, 60 - draw_size.y), draw_size), false, tint)
+	Art.character(self, base, u.kind, Color.WHITE.lerp(Color(1, 0.25, 0.25), state.flash))
 	var ratio: float = float(state.hp) / u.max_hp
 	draw_rect(Rect2(base + Vector2(8, -4), Vector2(48, 7)), Color("1b1118"))
 	draw_rect(Rect2(base + Vector2(9, -3), Vector2(46 * ratio, 5)), Color("65c466") if u.team == 0 else Color("d6504f"))
 
-func _make_texture(look: Dictionary) -> ImageTexture:
-	var colors := {"h": Color(look.h), "s": Color(look.s), "c": Color(look.c), "d": Color(look.c).darkened(0.4),
-		"o": Color("1a1420"), "b": Color("33241b"), "w": Color("c8ccd4")}
-	var image := Image.create_empty(12, 14, false, Image.FORMAT_RGBA8)
-	for y in SPRITE.size():
-		for x in 12:
-			if colors.has(SPRITE[y][x]):
-				image.set_pixel(x, y, colors[SPRITE[y][x]])
-	return ImageTexture.create_from_image(image)
-
 # --- Interfaz ---
 
-func _label(text: String, font_size: int, color := Color("e9e2d6")) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return label
-
-func _place(control: Control, at: Vector2, control_size: Vector2, parent: Node = self) -> void:
-	parent.add_child(control)
-	control.position = at
-	control.size = control_size
-
-func _button(text: String, minimum: Vector2, action: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.custom_minimum_size = minimum
-	button.focus_mode = Control.FOCUS_NONE
-	button.pressed.connect(action)
-	return button
-
 func _build_ui() -> void:
-	status = _label("", 18)
-	_place(status, Vector2(PANEL_X, 16), Vector2(332, 120))
+	status = Art.label("", 18)
+	Art.place(status, Vector2(PANEL_X, 16), Vector2(332, 120), self)
 	log_box = RichTextLabel.new()
 	log_box.bbcode_enabled = true
 	log_box.scroll_following = true
 	log_box.add_theme_font_size_override("normal_font_size", 15)
-	_place(log_box, Vector2(PANEL_X, 146), Vector2(332, 446))
+	Art.place(log_box, Vector2(PANEL_X, 146), Vector2(332, 446), self)
 	bar = HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 6)
-	_place(bar, Vector2(16, 632), Vector2(896, 72))
-	hint = _label("", 16, Color("c9bfae"))
-	_place(hint, Vector2(16, 600), Vector2(1240, 26))
-	end_button = _button("Terminar turno\n[Espacio]", Vector2(332, 72), end_turn)
-	_place(end_button, Vector2(PANEL_X, 632), Vector2(332, 72))
+	Art.place(bar, Vector2(16, 632), Vector2(896, 72), self)
+	hint = Art.label("", 16, Color("c9bfae"))
+	Art.place(hint, Vector2(16, 600), Vector2(1240, 26), self)
+	end_button = Art.button("Terminar turno\n[Espacio]", Vector2(332, 72), end_turn)
+	Art.place(end_button, Vector2(PANEL_X, 632), Vector2(332, 72), self)
 	overlay = ColorRect.new()
 	overlay.color = Color(0.06, 0.05, 0.08, 0.86)
 	overlay.z_index = 20
-	_place(overlay, Vector2.ZERO, Vector2(1280, 720))
-	overlay_title = _label("", 40, Color("e8c872"))
+	Art.place(overlay, Vector2.ZERO, Vector2(1280, 720), self)
+	overlay_title = Art.label("", 40, Color("e8c872"))
 	overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(overlay_title, Vector2(0, 190), Vector2(1280, 60), overlay)
-	var subtitle := _label("Elige raza para pelear", 20)
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(subtitle, Vector2(0, 260), Vector2(1280, 30), overlay)
-	for i in RACES.size():
-		var race := RACES[i]
-		var button := _button("%s\n%s" % [race.capitalize(), RACE_INFO[race]], Vector2(270, 90), start.bind(race))
-		_place(button, Vector2(215 + i * 290, 330), Vector2(270, 90), overlay)
-
-func _show_menu(title: String) -> void:
-	overlay_title.text = title
-	overlay.show()
+	Art.place(overlay_title, Vector2(0, 190), Vector2(1280, 60), overlay)
+	Art.place(Art.button("Continuar", Vector2(270, 64), finished.emit), Vector2(505, 330), Vector2(270, 64), overlay)
 
 func _log(text: String, color := "d8d0c4") -> void:
 	log_box.append_text("[color=#%s]%s[/color]\n" % [color, text])
@@ -411,7 +325,7 @@ func _refresh() -> void:
 		var a := GameData.ability(id)
 		var wait: int = u.cooldowns.get(id, 0)
 		var detail := "espera %d" % wait if wait > 0 else "energía %d" % int(a.energy)
-		var button := _button("%d. %s\n%s" % [i + 1, a.name, detail], Vector2(144, 72), choose_ability.bind(id))
+		var button := Art.button("%d. %s\n%s" % [i + 1, a.name, detail], Vector2(144, 72), choose_ability.bind(id))
 		button.tooltip_text = a.desc
 		button.disabled = not can_act() or not battle.can_use(u, id)
 		if id == selected:

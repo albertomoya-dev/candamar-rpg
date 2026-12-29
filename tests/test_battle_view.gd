@@ -1,14 +1,14 @@
 extends TestCase
 
 func open() -> BattleView:
-	var view: BattleView = load("res://scenes/battle.tscn").instantiate()
+	var view := BattleView.new()
 	tree.root.add_child(view)
 	view.speed = 50.0
-	view.start("humano", 5)
+	await view.start(Battle.create("molino", "humano", 5), Vector2(1, 4))
 	return view
 
 func test_click_moves_and_busy_ignores_input() -> void:
-	var view := open()
+	var view: BattleView = await open()
 	view.click_cell(Vector2i(3, 4))
 	check(view.busy, "ocupada durante la animación")
 	var before := view.battle.snapshot()
@@ -23,7 +23,7 @@ func test_click_moves_and_busy_ignores_input() -> void:
 	view.free()
 
 func test_mouse_event_reaches_the_board() -> void:
-	var view := open()
+	var view: BattleView = await open()
 	await tree.process_frame
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
@@ -36,7 +36,7 @@ func test_mouse_event_reaches_the_board() -> void:
 	view.free()
 
 func test_full_game_through_the_view() -> void:
-	var view := open()
+	var view: BattleView = await open()
 	for step in 400:
 		if view.battle.winner != -1:
 			break
@@ -45,6 +45,6 @@ func test_full_game_through_the_view() -> void:
 	check(view.overlay.visible, "muestra el final")
 	for u in view.battle.units:
 		equal(view.shown[u.id].hp, u.hp, "vida mostrada de " + u.id)
-	view.start("orco", 6)
+	await view.start(Battle.create("molino", "orco", 6), Vector2(1, 4))
 	check(view.can_act() and not view.overlay.visible, "se puede repetir")
 	view.free()

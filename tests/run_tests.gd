@@ -1,14 +1,16 @@
 extends SceneTree
-## godot --headless --path . -s tests/run_tests.gd
+## godot --headless --path . -s tests/run_tests.gd [-- filtro de nombre de archivo]
 
 func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	var filter: String = args[0] if not args.is_empty() else ""
 	var passed := 0
 	var failed := 0
 	for file in DirAccess.get_files_at("res://tests"):
-		if not (file.begins_with("test_") and file.ends_with(".gd")) or file == "test_case.gd":
+		if not (file.begins_with("test_") and file.ends_with(".gd")) or file == "test_case.gd" or not file.contains(filter):
 			continue
 		var script: GDScript = load("res://tests/" + file)
 		for method in script.get_script_method_list():

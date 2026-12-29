@@ -1,0 +1,167 @@
+class_name Art
+extends RefCounted
+## Dibujos provisionales y medidas del tablero, comunes a exploración y combate.
+
+const TILE := 64  # casillas de 32x32 al doble de tamaño
+const ORIGIN := Vector2(16, 16)
+const BOARD := Vector2(896, 576)
+const PANEL_X := 932.0
+## 12x14. h pelo, s piel, o ojos, c ropa, d ropa oscura, b botas, w arma.
+const SPRITE: Array[String] = [
+	"...hhhhhh...",
+	"..hhhhhhhh..",
+	"..hssssssh..",
+	"..hsosssoh..",
+	"...ssssss.w.",
+	"....ssss..w.",
+	"..cccccccc w",
+	".cccccccccsw",
+	".scdccccds.w",
+	".s.cccccc..w",
+	"...dddddd...",
+	"...dd..dd...",
+	"...dd..dd...",
+	"...bb..bb...",
+]
+const LOOKS := {
+	"humano": {"scale": Vector2(1, 1), "h": "6b3f23", "s": "e8b48a", "c": "3f6fb0"},
+	"enano": {"scale": Vector2(1.12, 0.78), "h": "c9702b", "s": "e3a67c", "c": "8a5a2f"},
+	"orco": {"scale": Vector2(1.2, 1.1), "h": "2a2a2a", "s": "7da35a", "c": "7a4a35"},
+	"bandido": {"scale": Vector2(1, 1), "h": "3a3a44", "s": "d9a57c", "c": "7c2f36"},
+	"arquero": {"scale": Vector2(0.94, 0.96), "h": "8c6a2e", "s": "e0b088", "c": "4f6b3a"},
+	"jefa": {"scale": Vector2(1.1, 1.08), "h": "a32638", "s": "c98f68", "c": "3b2745"},
+	"heraldo": {"scale": Vector2(1, 1.04), "h": "d8b04a", "s": "e8b48a", "c": "b03a3a", "unarmed": true},
+	"vecina": {"scale": Vector2(0.95, 0.96), "h": "4a2c1c", "s": "c98a5e", "c": "c98a3c", "unarmed": true},
+	"abuelo": {"scale": Vector2(0.95, 0.9), "h": "d8d8d8", "s": "e0b088", "c": "5a6650", "unarmed": true},
+	"tabernera": {"scale": Vector2(1.08, 1), "h": "8a3a20", "s": "e8b48a", "c": "e0d8c4", "unarmed": true},
+}
+
+static var _textures: Dictionary = {}
+
+static func texture(kind: String) -> Texture2D:
+	if not _textures.has(kind):
+		var look: Dictionary = LOOKS[kind]
+		var colors := {"h": Color(look.h), "s": Color(look.s), "c": Color(look.c), "d": Color(look.c).darkened(0.4),
+			"o": Color("1a1420"), "b": Color("33241b")}
+		if not look.has("unarmed"):
+			colors["w"] = Color("c8ccd4")
+		var image := Image.create_empty(12, 14, false, Image.FORMAT_RGBA8)
+		for y in SPRITE.size():
+			for x in 12:
+				if colors.has(SPRITE[y][x]):
+					image.set_pixel(x, y, colors[SPRITE[y][x]])
+		_textures[kind] = ImageTexture.create_from_image(image)
+	return _textures[kind]
+
+## base es la esquina superior izquierda de la casilla que ocupa.
+static func character(ci: CanvasItem, base: Vector2, kind: String, tint := Color.WHITE, bob := 0.0) -> void:
+	var look_scale: Vector2 = LOOKS[kind].scale
+	var draw_size := Vector2(48, 56) * look_scale
+	ci.draw_set_transform(base + Vector2(32, 58), 0, Vector2(1, 0.35))
+	ci.draw_circle(Vector2.ZERO, 20 * look_scale.x, Color(0, 0, 0, 0.35))
+	ci.draw_set_transform(Vector2.ZERO)
+	ci.draw_texture_rect(texture(kind), Rect2(base + Vector2(32 - draw_size.x / 2, 60 - draw_size.y - bob), draw_size), false, tint)
+
+static func wall(ci: CanvasItem, p: Vector2) -> void:
+	ci.draw_rect(Rect2(p, Vector2(TILE, TILE)), Color("4a4450"))
+	ci.draw_rect(Rect2(p, Vector2(TILE, 14)), Color("6a6272"))
+	ci.draw_line(p + Vector2(0, 38), p + Vector2(TILE, 38), Color("37323d"), 3)
+
+static func floor_tile(ci: CanvasItem, p: Vector2, c: Vector2i) -> void:
+	ci.draw_rect(Rect2(p, Vector2(TILE, TILE)), Color("8a6844") if (c.x + c.y) % 2 == 0 else Color("826140"))
+	for i in 3:
+		ci.draw_line(p + Vector2(0, 21 * (i + 1)), p + Vector2(TILE, 21 * (i + 1)), Color("6f5236"), 2)
+
+static func table(ci: CanvasItem, p: Vector2) -> void:
+	ci.draw_rect(Rect2(p + Vector2(10, 36), Vector2(6, 22)), Color("4b301b"))
+	ci.draw_rect(Rect2(p + Vector2(48, 36), Vector2(6, 22)), Color("4b301b"))
+	ci.draw_rect(Rect2(p + Vector2(5, 16), Vector2(54, 24)), Color("b98448"))
+	ci.draw_rect(Rect2(p + Vector2(5, 36), Vector2(54, 5)), Color("7d5429"))
+
+static func flipped_table(ci: CanvasItem, p: Vector2) -> void:
+	ci.draw_rect(Rect2(p + Vector2(4, 8), Vector2(56, 48)), Color("7d5429"))
+	ci.draw_rect(Rect2(p + Vector2(9, 13), Vector2(46, 38)), Color("a3713c"))
+	ci.draw_line(p + Vector2(9, 32), p + Vector2(55, 32), Color("7d5429"), 3)
+
+static func door(ci: CanvasItem, p: Vector2) -> void:
+	ci.draw_rect(Rect2(p + Vector2(10, 6), Vector2(44, 58)), Color("3a2415"))
+	ci.draw_rect(Rect2(p + Vector2(14, 10), Vector2(36, 54)), Color("8a5a2f"))
+	ci.draw_rect(Rect2(p + Vector2(42, 36), Vector2(5, 5)), Color("e0c060"))
+
+static func indoor(ci: CanvasItem, p: Vector2, c: Vector2i, symbol: String, is_exit: bool) -> void:
+	if symbol == "#" and not is_exit:
+		wall(ci, p)
+		return
+	floor_tile(ci, p, c)
+	if is_exit:
+		ci.draw_rect(Rect2(p + Vector2(6, 6), Vector2(52, 52)), Color("e8d8a0", 0.5))
+	match symbol:
+		"T": table(ci, p)
+		"Z":
+			ci.draw_rect(Rect2(p + Vector2(6, 0), Vector2(52, 64)), Color("5b3a20"))
+			ci.draw_rect(Rect2(p + Vector2(10, 4), Vector2(44, 60)), Color("a83c46"))
+		"C":
+			ci.draw_rect(Rect2(p + Vector2(12, 10), Vector2(40, 46)), Color("8a5a2f"))
+			ci.draw_rect(Rect2(p + Vector2(12, 18), Vector2(40, 5)), Color("4a4a52"))
+			ci.draw_rect(Rect2(p + Vector2(12, 42), Vector2(40, 5)), Color("4a4a52"))
+
+static func outdoor(ci: CanvasItem, p: Vector2, c: Vector2i, symbol: String) -> void:
+	var full := Rect2(p, Vector2(TILE, TILE))
+	ci.draw_rect(full, Color("5d8a45") if (c.x + c.y) % 2 == 0 else Color("598542"))
+	var h := absi(hash(c))
+	ci.draw_rect(Rect2(p + Vector2(h % 52, h / 60 % 52), Vector2(4, 8)), Color("6fa052"))
+	match symbol:
+		",":
+			ci.draw_rect(full, Color("b0905e"))
+			ci.draw_rect(Rect2(p + Vector2(h % 50, h / 60 % 50), Vector2(8, 5)), Color("9a7c4e"))
+		"F":
+			for i in 3:
+				ci.draw_rect(Rect2(p + Vector2(10 + 18 * i, 20 + (h >> i) % 24), Vector2(8, 8)), Color("f0d860") if i == 1 else Color("e887a8"))
+		"W":
+			ci.draw_rect(full, Color("3d78b0"))
+			ci.draw_rect(Rect2(p + Vector2(h % 36, h / 60 % 56), Vector2(22, 4)), Color("6aa4d4"))
+		"T":
+			ci.draw_rect(Rect2(p + Vector2(26, 40), Vector2(12, 22)), Color("5b3a20"))
+			ci.draw_rect(Rect2(p + Vector2(6, 8), Vector2(52, 38)), Color("2f5c34"))
+			ci.draw_rect(Rect2(p + Vector2(14, 0), Vector2(36, 22)), Color("3c7040"))
+		"R":
+			ci.draw_rect(full, Color("a04a38"))
+			for i in 4:
+				ci.draw_line(p + Vector2(0, 16 * i + 2), p + Vector2(TILE, 16 * i + 2), Color("7f3729"), 3)
+		"H", "D":
+			ci.draw_rect(full, Color("d8c49c"))
+			ci.draw_rect(Rect2(p, Vector2(TILE, 6)), Color("6b4a2c"))
+			ci.draw_rect(Rect2(p + Vector2(0, 58), Vector2(TILE, 6)), Color("7a7068"))
+			if symbol == "D":
+				door(ci, p)
+			else:
+				ci.draw_rect(Rect2(p + Vector2(18, 18), Vector2(28, 26)), Color("6b4a2c"))
+				ci.draw_rect(Rect2(p + Vector2(22, 22), Vector2(20, 18)), Color("8fc0d8"))
+
+## Sobresale de su casilla: se dibuja después del suelo.
+static func oak(ci: CanvasItem, p: Vector2) -> void:
+	ci.draw_rect(Rect2(p + Vector2(20, 30), Vector2(24, 34)), Color("4b301b"))
+	ci.draw_rect(Rect2(p + Vector2(-14, -22), Vector2(92, 56)), Color("4c6b2a"))
+	ci.draw_rect(Rect2(p + Vector2(0, -34), Vector2(64, 36)), Color("66883a"))
+	ci.draw_rect(Rect2(p + Vector2(46, 56), Vector2(18, 8)), Color("6b4a2c"))
+
+static func label(text: String, font_size: int, color := Color("e9e2d6")) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+static func button(text: String, minimum: Vector2, action: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = minimum
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(action)
+	return b
+
+static func place(control: Control, at: Vector2, control_size: Vector2, parent: Node) -> void:
+	parent.add_child(control)
+	control.position = at
+	control.size = control_size

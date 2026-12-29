@@ -1,0 +1,64 @@
+{
+  "aldea": {
+    "name": "Aldea", "outdoor": true,
+    "map": [
+      "TTTTTTTTTTTTTTTTTTTTTTTTTT",
+      "T..T......RRRRR......WWWTT",
+      "T.....F...RRRRR......WWW.T",
+      "T.RRRR....HHDHH...RRRRWW.T",
+      "T.RRRR......,.....RRRR...T",
+      "T.HDHH......,..F..HHDH...T",
+      "T..,........,.......,....T",
+      "T..,,,,,,,,,,,,,,,,,,....T",
+      "T.F.........,.........F..T",
+      "T...........,............T",
+      "T..RRRR.....,.......TT.T.T",
+      "T..HHHH.....,..F...T.....T",
+      "T.......F...,.....T..T.O.T",
+      "T..F........,......T.....T",
+      "TT.....T....,....T....T..T",
+      "TTTTTTTTTTTTTTTTTTTTTTTTTT"
+    ],
+    "signs": [{"cell": [3, 4], "text": "Tu casa"}, {"cell": [12, 2], "text": "Taberna"}, {"cell": [20, 4], "text": "Molino"}],
+    "exits": [
+      {"cell": [3, 5], "to": "casa", "at": [3, 4]},
+      {"cell": [12, 3], "to": "taberna", "at": [5, 6]},
+      {"cell": [20, 5], "to": "molino", "at": [1, 4]}
+    ],
+    "npcs": [
+      {"id": "heraldo", "name": "Heraldo", "look": "heraldo", "cell": [14, 6], "lines": [
+        {"if": "sello", "text": "¡El sello real! Entonces la convocatoria sigue en pie. Hasta un campesino puede optar al trono, ¿sabes? Descansa: pronto hablaremos de tu viaje."},
+        {"if": "derrota", "text": "Te han dejado hecho una pena... Duerme en tu cama antes de volver. Sin el sello, nadie de esta aldea podrá presentarse."},
+        {"text": "¡Una desgracia! Traía la convocatoria al trono vacío y tres bandidos me robaron el sello. Se esconden en el molino, al este. Sin él, nadie de aquí podrá presentarse."}]},
+      {"id": "vecina", "name": "Vecina", "look": "vecina", "cell": [7, 8], "lines": [
+        {"if": "sello", "text": "¿Tú solo contra los tres? ¡Si ayer te vi tropezar con una gallina!"},
+        {"text": "En el molino hay una arquera con muy mala idea. Si fuera yo, volcaría una mesa y me escondería detrás."}]},
+      {"id": "abuelo", "name": "Abuelo Tomé", "look": "abuelo", "cell": [16, 9], "lines": [
+        {"text": "Mis rodillas ya no me llevan al bosque. Mi abuelo sí iba, siempre al roble viejo, siempre con una pala... Bah, cosas de viejos. ¿Qué me decías?"}]}
+    ],
+    "objects": [{"cell": [23, 12], "name": "Roble viejo", "text": "Un roble enorme. Hay algo raro en la tierra, junto a las raíces."}]
+  },
+  "casa": {
+    "name": "Tu casa", "outdoor": false,
+    "map": ["########", "#Z....C#", "#Z.T...#", "#......#", "#......#", "###D####"],
+    "exits": [{"cell": [3, 5], "to": "aldea", "at": [3, 6]}],
+    "objects": [
+      {"cell": [1, 1], "name": "Tu cama", "text": "Duermes a pierna suelta. Recuperas toda la vida y se curan tus heridas.", "action": "sleep"},
+      {"cell": [1, 2], "name": "Tu cama", "text": "Duermes a pierna suelta. Recuperas toda la vida y se curan tus heridas.", "action": "sleep"}
+    ]
+  },
+  "taberna": {
+    "name": "Taberna", "outdoor": false,
+    "map": ["############", "#CC.CCCC.C.#", "#..........#", "#.T..T...T.#", "#..........#", "#.T....T...#", "#..........#", "#####D######"],
+    "exits": [{"cell": [5, 7], "to": "aldea", "at": [12, 4]}],
+    "npcs": [
+      {"id": "tabernera", "name": "Tabernera", "look": "tabernera", "cell": [3, 1], "lines": [
+        {"if": "sello", "text": "¡Mira quién viene! Hoy invita la casa. Dicen que en la capital ya hay más de un pretendiente... y que no todos llegan vivos."},
+        {"text": "Un rey muerto sin herederos y ahora cualquiera puede ser rey. Qué cosas. Mi madre juraba haber visto una cuna en palacio, pero nadie más la recuerda."}]}
+    ]
+  },
+  "molino": {
+    "name": "Molino", "outdoor": false, "battle": "molino", "battle_flag": "sello", "trigger_x": 5,
+    "exits": [{"cell": [0, 4], "to": "aldea", "at": [20, 6]}]
+  }
+}

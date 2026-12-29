@@ -35,6 +35,7 @@ func test_full_battles_finish() -> void:
 		var left := 0
 		for s in 200:
 			var b := Battle.create("molino", race, s)
+			b.units[0].cell = [Vector2i(5, 2), Vector2i(5, 3), Vector2i(5, 4), Vector2i(5, 6)][s % 4]  # donde empieza en el juego
 			while b.winner == -1 and b.round_number < 100:
 				if b.apply(EnemyAI.next_command(b)).is_empty():
 					illegal += 1
