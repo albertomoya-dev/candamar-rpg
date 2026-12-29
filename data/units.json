@@ -1,0 +1,8 @@
+{
+  "humano": {"name": "Humano", "hp": 40, "energy": 8, "move": 5, "power": 8, "abilities": ["tajo", "empujon", "honda", "hoja_cargada", "volcar_mesa", "aliento"]},
+  "enano": {"name": "Enano", "hp": 44, "energy": 8, "move": 4, "power": 8, "abilities": ["tajo", "empujon", "honda", "hoja_cargada", "volcar_mesa", "aliento"]},
+  "orco": {"name": "Orco", "hp": 38, "energy": 8, "move": 5, "power": 8, "rage": 1.3, "abilities": ["tajo", "empujon", "honda", "hoja_cargada", "volcar_mesa", "aliento"]},
+  "bandido": {"name": "Bandido", "hp": 15, "energy": 6, "move": 4, "power": 4, "abilities": ["punal"]},
+  "arquero": {"name": "Arquera", "hp": 13, "energy": 6, "move": 4, "power": 3, "abilities": ["arco"]},
+  "jefa": {"name": "Jefa", "hp": 22, "energy": 6, "move": 4, "power": 5, "abilities": ["punal", "garrote"]}
+}

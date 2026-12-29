@@ -1,0 +1,11 @@
+{
+  "tajo": {"name": "Tajo", "kind": "attack", "min_range": 1, "range": 1, "energy": 0, "cooldown": 0, "mult": 1.0, "desc": "Golpe básico."},
+  "empujon": {"name": "Empujón", "kind": "attack", "min_range": 1, "range": 1, "energy": 2, "cooldown": 1, "mult": 0.5, "push": 2, "desc": "Empuja 2 casillas. Chocar hace daño."},
+  "honda": {"name": "Honda", "kind": "attack", "min_range": 2, "range": 5, "energy": 1, "cooldown": 0, "mult": 0.6, "ranged": true, "desc": "Piedra a distancia."},
+  "hoja_cargada": {"name": "Hoja cargada", "kind": "attack", "min_range": 1, "range": 1, "energy": 4, "cooldown": 3, "mult": 1.8, "desc": "Descarga un hechizo guardado en la espada."},
+  "volcar_mesa": {"name": "Volcar mesa", "kind": "flip", "min_range": 1, "range": 1, "energy": 1, "cooldown": 0, "desc": "Una mesa volcada cubre de los disparos."},
+  "aliento": {"name": "Aliento", "kind": "heal", "min_range": 0, "range": 0, "energy": 3, "cooldown": 4, "heal": 10, "desc": "Recupera 10 de vida."},
+  "punal": {"name": "Puñal", "kind": "attack", "min_range": 1, "range": 1, "energy": 0, "cooldown": 0, "mult": 1.0},
+  "arco": {"name": "Arco", "kind": "attack", "min_range": 2, "range": 6, "energy": 0, "cooldown": 0, "mult": 1.0, "ranged": true},
+  "garrote": {"name": "Garrote", "kind": "attack", "min_range": 1, "range": 1, "energy": 3, "cooldown": 2, "mult": 1.4, "push": 1}
+}
