@@ -47,6 +47,7 @@ func choose(index: int) -> Dictionary:
 		_apply(option)
 		_go(option.to)
 		return {}
+	state.add_forge(option.get("forge", {}))
 	var die := rng.randi_range(1, 20)
 	var bonus := state.skill(option.check.skill)
 	var dc := int(option.check.dc)
@@ -64,6 +65,7 @@ func _go(id: String) -> void:
 func _apply(effects: Dictionary) -> void:
 	for flag: String in effects.get("set", []):
 		state.flags[flag] = true
+	state.add_forge(effects.get("forge", {}))
 	state.gold += int(effects.get("gain", 0))
 	if effects.has("wound"):
 		state.wounds[effects.wound] = true

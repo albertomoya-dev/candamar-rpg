@@ -38,6 +38,19 @@ func _run() -> void:
 	await _shot("9_robo")
 	game._show_epilogue()
 	await _shot("10_final")
+	game.epilogue.hide()
+	game.state.path = "acecho"
+	game.state.events = ["buhonera", "mensajero"]
+	game.state.flags["medallon"] = true
+	game.state.enter("aldea", Vector2i(10, 10))
+	game.explore.open(game.state)
+	await _shot("11_eventos")
+	game.state.enter("cueva", Vector2i(5, 3))
+	game._start_battle(false)
+	while game.battle_view.busy:
+		await process_frame
+	game.battle_view._hurt(game.battle_view.battle.units[1].id, 5, "-4 roce", Color.WHITE)
+	await _shot("12_cueva")
 	quit()
 
 func _shot(name: String) -> void:

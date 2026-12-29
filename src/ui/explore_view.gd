@@ -3,6 +3,8 @@ extends Node2D
 ## Exploración libre: mueve al personaje, sigue con la cámara y muestra las conversaciones.
 
 signal dialogue_requested(id: String)
+signal battle_requested
+signal area_changed
 
 const SPEED := 4.5  # casillas por segundo
 
@@ -12,6 +14,7 @@ var route: Array[Vector2i] = []
 var route_target: Dictionary = {}
 var walk_time := 0.0
 var paused := false
+var pending: Array[Array] = []  # textos en espera: [quién, qué]
 
 var board: Control
 var status: Label
@@ -28,7 +31,7 @@ func _ready() -> void:
 	Art.place(board, Art.ORIGIN, Art.BOARD, self)
 	status = Art.label("", 18)
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD
-	Art.place(status, Vector2(Art.PANEL_X, 16), Vector2(332, 400), self)
+	Art.place(status, Vector2(Art.PANEL_X, 16), Vector2(332, 560), self)
 	hint = Art.label("", 16, Color("c9bfae"))
 	Art.place(hint, Vector2(16, 600), Vector2(1240, 26), self)
 	speech = Panel.new()
@@ -49,14 +52,25 @@ func open(new_state: GameState) -> void:
 	_load_area()
 
 func say(speaker: String, text: String) -> void:
+	if speech.visible:
+		pending.append([speaker, text])
+		return
 	speech_name.text = speaker
 	speech_text.text = text
 	speech.show()
 	hint.hide()
 	_stop()
 
+func dismiss() -> void:
+	speech.hide()
+	if not pending.is_empty():
+		var next: Array = pending.pop_front()
+		say(next[0], next[1])
+	_refresh_hint()
+
 func _load_area() -> void:
 	area = Area.open(state.area_id, state)
+	pending.clear()
 	speech.hide()
 	_stop()
 	_refresh()
@@ -89,7 +103,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if speech.visible:
-			speech.hide()
+			dismiss()
 			return
 		var at: Vector2 = (make_input_local(event) as InputEventMouseButton).position
 		if Rect2(Art.ORIGIN, Art.BOARD).has_point(at):
@@ -97,7 +111,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo \
 			and event.keycode in [KEY_E, KEY_ENTER, KEY_SPACE]:
 		if speech.visible:
-			speech.hide()
+			dismiss()
 		else:
 			interact(area.interactable_near(state.pos))
 
@@ -175,10 +189,14 @@ func _arrive() -> void:
 	if area.exits.has(c):
 		var exit: Dictionary = area.exits[c]
 		state.enter(exit.to, exit.at)
+		area_changed.emit()
 		_load_area()
 	elif area.starts_encounter(c):
 		_stop()
-		dialogue_requested.emit(area.data.dialogue)
+		if area.data.has("dialogue"):
+			dialogue_requested.emit(area.data.dialogue)
+		else:
+			battle_requested.emit()
 
 # --- Dibujo ---
 
@@ -195,7 +213,7 @@ func _draw_board() -> void:
 			if area.outdoor:
 				Art.outdoor(board, p, c, area.symbol(c))
 			else:
-				Art.indoor(board, p, c, area.symbol(c), area.exits.has(c))
+				Art.indoor(board, p, c, area.symbol(c), area.exits.has(c), area.floor_kind)
 			if area.marks.has(c):
 				Art.mark(board, p, c, area.marks[c])
 	for thing in area.objects:
@@ -228,6 +246,17 @@ func _refresh() -> void:
 	var wounds := ", ".join(state.wounds.keys()) if not state.wounds.is_empty() else "ninguna"
 	status.text = "%s\n\n%s\nVida %d/%d\nHeridas: %s\nMonedas: %d\n\nObjetivo\n%s" % [area.data.name,
 		GameData.table("units")[state.race].name, state.hp, state.max_hp, wounds, state.gold, state.objective()]
+	status.text += "\n\nForja"
+	for id: String in state.forge:
+		var path_name: String = GameData.table("forge")[id].name
+		status.text += "\n%s: %s" % [path_name, "camino forjado" if state.path == id else "%d/%d" % [mini(state.forge[id], GameState.FORGE_GOAL), GameState.FORGE_GOAL]]
+	var items: Array[String] = []
+	if state.flags.has("medallon"):
+		items.append("Medallón del león (+1 energía por turno)")
+	if state.flags.has("afilada"):
+		items.append("Piedra enana (+1 poder)")
+	if not items.is_empty():
+		status.text += "\n\nObjetos\n" + "\n".join(items)
 	_refresh_hint()
 	board.queue_redraw()
 

@@ -38,13 +38,13 @@ func start(new_battle: Battle, from: Vector2) -> void:
 	for u in battle.units:
 		shown[u.id] = {"pos": Vector2(u.cell), "hp": u.hp, "alive": true, "flash": 0.0}
 	log_box.clear()
-	_log("Tres bandidos guardan el sello del heraldo. Es tu turno.", "e8c872")
+	_log(GameData.table("battles")[battle.id].intro, "e8c872")
 	overlay.hide()
 	shown[player().id].pos = from
 	_refresh()
 	await _slide(player().id, Vector2(player().cell), 0.15)
 	if battle.current_team == 1:
-		_log("¡Te han sorprendido! Los bandidos actúan primero.", "e06070")
+		_log("¡Te han sorprendido! El enemigo actúa primero.", "e06070")
 		await _enemy_turn()
 	busy = false
 	_refresh()
@@ -191,7 +191,7 @@ func _play(events: Array[Dictionary]) -> void:
 				_log("%s cae." % _name(e.unit), "c0a0d0")
 				await _wait(0.3)
 			"turn":
-				_log("Ronda %d: tu turno" % e.round if e.team == 0 else "Turno de los bandidos", "e8c872")
+				_log("Ronda %d: tu turno" % e.round if e.team == 0 else "Turno enemigo", "e8c872")
 				await _wait(0.25)
 		_refresh()
 
@@ -239,15 +239,15 @@ func _hurt(id: String, hp: int, text: String, color: Color) -> void:
 			queue_redraw(), 1.0, 0.0, 0.3 / speed)
 
 func _float_text(id: String, text: String, color: Color, offset := 0.0) -> void:
-	var label := Art.label(text, 20, color)
+	var label := Art.label(text, 26, color)
 	label.add_theme_constant_override("outline_size", 6)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.z_index = 10
 	add_child(label)
-	label.position = ORIGIN + shown[id].pos * TILE + Vector2(0, offset - 6)
+	label.position = ORIGIN + shown[id].pos * TILE + Vector2(0, offset - 42)
 	var tween := create_tween()
-	tween.tween_property(label, "position:y", label.position.y - 32, 0.9 / speed)
-	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.9 / speed).set_ease(Tween.EASE_IN)
+	tween.tween_property(label, "position:y", label.position.y - 40, 1.5 / speed)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, 1.5 / speed).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tween.tween_callback(label.queue_free)
 
 func _wait(seconds: float) -> void:
@@ -280,7 +280,7 @@ func _draw_cell(c: Vector2i) -> void:
 	if battle.walls.has(c):
 		Art.wall(self, p)
 		return
-	Art.floor_tile(self, p, c)
+	Art.floor_tile(self, p, c, GameData.table("battles")[battle.id].get("floor", "madera"))
 	if battle.tables.has(c):
 		Art.table(self, p)
 	elif battle.cover.has(c):
@@ -321,8 +321,12 @@ func _draw_unit(u: Unit) -> void:
 	var base: Vector2 = ORIGIN + state.pos * TILE
 	Art.character(self, base, u.kind, Color.WHITE.lerp(Color(1, 0.25, 0.25), state.flash))
 	var ratio: float = float(state.hp) / u.max_hp
-	draw_rect(Rect2(base + Vector2(8, -4), Vector2(48, 7)), Color("1b1118"))
-	draw_rect(Rect2(base + Vector2(9, -3), Vector2(46 * ratio, 5)), Color("65c466") if u.team == 0 else Color("d6504f"))
+	draw_rect(Rect2(base + Vector2(2, -10), Vector2(60, 16)), Color("1b1118"))
+	draw_rect(Rect2(base + Vector2(4, -8), Vector2(56 * ratio, 12)), Color("3f8f46") if u.team == 0 else Color("b03a3e"))
+	var font := ThemeDB.fallback_font
+	var digits := "%d/%d" % [state.hp, u.max_hp]
+	var width := font.get_string_size(digits, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	draw_string(font, base + Vector2(32 - width / 2, 3), digits, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 
 # --- Interfaz ---
 
@@ -369,12 +373,16 @@ func _refresh() -> void:
 		var a := GameData.ability(id)
 		var wait: int = u.cooldowns.get(id, 0)
 		var detail := "energía %d" % int(a.energy)
+		if a.kind == "attack":
+			detail = "daño %d · energía %d" % [battle.attack_damage(u, id), int(a.energy)]
+		elif a.kind == "heal":
+			detail = "cura %d · energía %d" % [int(a.heal), int(a.energy)]
 		if int(a.cooldown) > 0:
 			detail += "\nespera %d" % int(a.cooldown)
 		if wait > 0:
 			detail = "lista en\n%d %s" % [wait, "turno" if wait == 1 else "turnos"]
 		var button := Art.button("%d. %s\n%s" % [i + 1, a.name, detail], Vector2(144, 72), choose_ability.bind(id))
-		button.add_theme_font_size_override("font_size", 14)
+		button.add_theme_font_size_override("font_size", 13)
 		button.add_theme_constant_override("line_spacing", -2)
 		button.tooltip_text = a.desc
 		button.disabled = not can_act() or not battle.can_use(u, id)
@@ -395,7 +403,8 @@ func _refresh_hint() -> void:
 		hint.text = "%s: %d/%d de vida. Heridas: %s." % [foe.name, foe.hp, foe.max_hp, foe_wounds]
 		var id := selected if selected != "" else "tajo"
 		if can_act() and battle.targets(player(), id).has(hover):
-			hint.text += " %s: unos %d de daño%s." % [GameData.ability(id).name, battle.attack_damage(player(), id),
+			var dmg := battle.damage_range(player(), id)
+			hint.text += " %s: %d de daño (roce %d, crítico %d)%s." % [GameData.ability(id).name, dmg[1], dmg[0], dmg[2],
 				", con cobertura" if GameData.ability(id).get("ranged", false) and battle.has_cover(player(), foe) else ""]
 	elif _is_move_option(hover):
 		var parts: Array[String] = []
@@ -405,7 +414,7 @@ func _refresh_hint() -> void:
 			parts.append("%s (%s)" % [GameData.ability(id).name, ", ".join(names)])
 		hint.text = "Desde aquí llegas con: %s." % ", ".join(parts) if not parts.is_empty() else "Desde aquí no alcanzas a nadie."
 	elif not can_act():
-		hint.text = "Turno de los bandidos..." if battle.winner == -1 else ""
+		hint.text = "Turno enemigo..." if battle.winner == -1 else ""
 	elif selected != "":
 		hint.text = "%s Elige objetivo. Clic derecho para cancelar." % GameData.ability(selected).desc
 	else:

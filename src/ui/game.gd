@@ -10,6 +10,7 @@ const RACE_INFO := {
 }
 
 var state: GameState
+var rng := RandomNumberGenerator.new()
 var explore := ExploreView.new()
 var battle_view := BattleView.new()
 var dialogue_view := DialogueView.new()
@@ -23,6 +24,8 @@ func _ready() -> void:
 	add_child(battle_view)
 	add_child(dialogue_view)
 	explore.dialogue_requested.connect(_on_dialogue_requested)
+	explore.battle_requested.connect(_start_battle.bind(false))
+	explore.area_changed.connect(func() -> void: state.roll_events(rng))
 	dialogue_view.finished.connect(_on_dialogue_finished)
 	battle_view.finished.connect(_on_battle_finished)
 	explore.hide()
@@ -43,13 +46,18 @@ func _on_dialogue_requested(id: String) -> void:
 
 func _on_dialogue_finished() -> void:
 	explore.paused = false
+	if state.area_id != explore.area.id:
+		state.roll_events(rng)
 	match dialogue_view.dialogue.action:
 		"battle": _start_battle(false)
 		"ambush": _start_battle(true)
 		"end":
 			explore.open(state)
+			_announce_path()
 			_show_epilogue()
-		_: explore.open(state)
+		_:
+			explore.open(state)
+			_announce_path()
 
 func _start_battle(ambushed: bool) -> void:
 	explore.hide()
@@ -59,14 +67,22 @@ func _start_battle(ambushed: bool) -> void:
 
 func _on_battle_finished() -> void:
 	var won := battle_view.battle.winner == 0
-	state.finish_battle(battle_view.battle, GameData.table("areas")[state.area_id].win_flags)
+	var place: Dictionary = GameData.table("areas")[state.area_id]
+	state.finish_battle(battle_view.battle, place)
+	if not won:
+		state.roll_events(rng)
 	battle_view.hide()
 	explore.show()
 	explore.open(state)
-	if won:
-		explore.say("", "Entre los restos de la pelea encuentras el sello del heraldo.")
-	else:
-		explore.say("", "Despiertas en tu cama, con dolor en todo el cuerpo. Alguien te encontró a la puerta del molino.")
+	explore.say("", place.win_text if won else place.lose_text)
+	_announce_path()
+
+func _announce_path() -> void:
+	var path := state.claim_path()
+	if path != "":
+		var info: Dictionary = GameData.table("forge")[path]
+		explore.say("Camino forjado: %s" % info.name, info.text)
+		explore._refresh()
 
 func _show_epilogue() -> void:
 	epilogue_text.text = state.epilogue()

@@ -1,0 +1,5 @@
+{
+  "acero": {"name": "Acero", "from": "empujon", "to": "embate", "skill": "intimidar", "text": "Tus golpes ya no son los de un campesino. Has forjado el camino del Acero: Empujón se convierte en Embate, e intimidas mejor."},
+  "acecho": {"name": "Acecho", "from": "honda", "to": "tiro_certero", "skill": "sigilo", "text": "Has aprendido a mirar antes de que te miren. Has forjado el camino del Acecho: Honda se convierte en Tiro certero, y eres más sigiloso."},
+  "arcano": {"name": "Arcano", "from": "hoja_cargada", "to": "hoja_runica", "skill": "persuadir", "text": "La magia ya no te sale por accidente. Has forjado el camino Arcano: Hoja cargada se convierte en Hoja rúnica, y tus palabras pesan más."}
+}

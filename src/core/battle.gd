@@ -7,9 +7,10 @@ const DIRS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vecto
 const GRAZE_MAX := 20
 const GRAZE_MAX_COVER := 50
 const CRIT_MIN := 91
-const ENERGY_PER_TURN := 2
 const COLLISION_DAMAGE := 4
 
+var id: String
+var forge_points: Dictionary = {}  # lo que suman a cada camino las habilidades del jugador
 var size: Vector2i
 var walls: Dictionary = {}
 var tables: Dictionary = {}
@@ -22,7 +23,9 @@ var rng := RandomNumberGenerator.new()
 
 static func create(battle_id: String, race: String, battle_seed: int) -> Battle:
 	var data: Dictionary = GameData.table("battles")[battle_id]
-	return from_map(data.map, data.enemies, race, battle_seed)
+	var b := from_map(data.map, data.enemies, race, battle_seed)
+	b.id = battle_id
+	return b
 
 static func from_map(rows: Array, enemies: Dictionary, race: String, battle_seed: int) -> Battle:
 	var b := Battle.new()
@@ -154,6 +157,11 @@ func has_cover_from(from: Vector2i, to: Vector2i) -> bool:
 			return true
 	return false
 
+## Daño de un golpe de roce, pleno y crítico.
+func damage_range(unit: Unit, ability_id: String) -> Array[int]:
+	var full := attack_damage(unit, ability_id)
+	return [maxi(1, roundi(full * 0.5)), full, roundi(full * 1.5)]
+
 func attack_damage(unit: Unit, ability_id: String) -> int:
 	return maxi(1, roundi(unit.power * float(GameData.ability(ability_id).mult) * unit.damage_factor()))
 
@@ -207,6 +215,9 @@ func _ability(command: Dictionary, events: Array[Dictionary]) -> void:
 	for other in units:
 		other.move_origin = Vector2i(-1, -1)
 	u.energy -= int(a.energy)
+	if u.team == 0:
+		for path: String in a.get("forge", {}):
+			forge_points[path] = forge_points.get(path, 0) + int(a.forge[path])
 	if int(a.cooldown) > 0:
 		u.cooldowns[ability_id] = int(a.cooldown) + 1
 	match a.kind:
@@ -282,7 +293,7 @@ func _end_turn(events: Array[Dictionary]) -> void:
 		u.moved = false
 		u.move_origin = Vector2i(-1, -1)
 		u.acted = false
-		u.energy = mini(u.max_energy, u.energy + ENERGY_PER_TURN)
+		u.energy = mini(u.max_energy, u.energy + u.energy_regen)
 		for id: String in u.cooldowns:
 			u.cooldowns[id] = maxi(0, u.cooldowns[id] - 1)
 	events.append({"type": "turn", "team": current_team, "round": round_number})

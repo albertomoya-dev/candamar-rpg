@@ -17,6 +17,7 @@ var max_energy: int
 var base_move: int
 var power: int
 var rage: float
+var energy_regen := 2
 var abilities: Array[String] = []
 var cooldowns: Dictionary = {}
 var wounds: Dictionary = {}

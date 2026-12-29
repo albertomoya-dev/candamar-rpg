@@ -69,3 +69,12 @@ func test_cooldown_is_visible() -> void:
 	await tree.process_frame
 	check(view.bar.position.x + view.bar.size.x <= view.undo_button.position.x, "la barra no tapa otros botones")
 	view.free()
+
+func test_damage_is_shown_before_attacking() -> void:
+	var view: BattleView = await open()
+	check((view.bar.get_child(0) as Button).text.contains("daño 8"), "en el botón")
+	view.battle.units[1].cell = Vector2i(2, 4)
+	view.hover = Vector2i(2, 4)
+	view._refresh()
+	check(view.hint.text.contains("8 de daño (roce 4, crítico 12)"), "al apuntar: " + view.hint.text)
+	view.free()

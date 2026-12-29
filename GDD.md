@@ -23,6 +23,9 @@ Todos los nombres propios son provisionales.
 
 ## 2. Historia
 
+**[D]** Historia larga, de muchas horas: no se puede terminar en una tarde. Se escribirá completa al acabar el prototipo.
+**[P]** El prototipo es el comienzo real: el campesino consigue la convocatoria y parte hacia la capital, y lo que hizo con el sello tiene consecuencias más adelante.
+
 ### Premisa [D]
 El rey ha muerto sin descendencia y nadie es digno del trono. Se convoca a quienes quieran optar a él, y tú, un campesino, te presentas. Tendrás que recorrer el mundo superando pruebas y ganando **galardones** por derrotar o apresar a distintas amenazas.
 

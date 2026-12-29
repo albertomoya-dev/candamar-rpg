@@ -11,6 +11,30 @@
       "#......#...B.#",
       "##############"
     ],
-    "enemies": {"B": "bandido", "A": "arquero", "J": "jefa"}
+    "enemies": {
+      "B": "bandido",
+      "A": "arquero",
+      "J": "jefa"
+    },
+    "intro": "Tres bandidos guardan el sello del heraldo."
+  },
+  "cueva": {
+    "intro": "Las raíces se mueven. Algo guarda este lugar.",
+    "floor": "tierra",
+    "map": [
+      "##############",
+      "#......#.....#",
+      "#......#..r..#",
+      "#............#",
+      "#P....#...G..#",
+      "#............#",
+      "#......#..r..#",
+      "#......#.....#",
+      "##############"
+    ],
+    "enemies": {
+      "r": "raicilla",
+      "G": "raigon"
+    }
   }
 }

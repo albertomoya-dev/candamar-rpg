@@ -10,6 +10,10 @@
     {"if": "engano", "text": "El heraldo firmó tu convocatoria con un sello falso, y no lo sabe."},
     {"if": "desconfia", "text": "El heraldo descubrió tu mentira. En la capital oirán hablar de ti antes de que llegues."},
     {"if": "confeso", "text": "Confesaste el trato. El heraldo no lo aprueba, pero recuerda que dijiste la verdad."},
-    {"if": "derrota", "text": "Caíste en el molino y te volviste a levantar."}
+    {"if": "derrota", "text": "Caíste en el molino y te volviste a levantar."},
+    {"if": "medallon", "text": "Llevas al cuello el medallón de un niño que nadie recuerda."},
+    {"if": "mensajero_ayudado", "text": "Ayudaste a un mensajero del sur. No sabes para quién trabaja."},
+    {"if": "mensajero_robado", "text": "Robaste a un hombre herido. Él recordará tu cara."},
+    {"if": "carta_leida", "text": "Sabes que alguien del sur está eliminando pretendientes, y que ahora buscan en las aldeas."}
   ]
 }

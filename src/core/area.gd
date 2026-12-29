@@ -13,6 +13,7 @@ var data: Dictionary
 var rows: Array
 var size: Vector2i
 var outdoor: bool
+var floor_kind := "madera"
 var npcs: Array[Dictionary] = []  # {name, look, cell, ...}
 var foes: Array[Dictionary] = []
 var objects: Array[Dictionary] = []
@@ -28,6 +29,7 @@ static func open(area_id: String, state: GameState) -> Area:
 	var battle: Dictionary = {}
 	if a.data.has("battle"):
 		battle = GameData.table("battles")[a.data.battle]
+	a.floor_kind = battle.get("floor", "madera")
 	a.rows = battle.get("map", a.data.get("map", []))
 	a.size = Vector2i(str(a.rows[0]).length(), a.rows.size())
 	for exit: Dictionary in a.data.exits:
@@ -42,7 +44,7 @@ static func open(area_id: String, state: GameState) -> Area:
 		if state.matches(mark):
 			for pair: Array in mark.cells:
 				a.marks[to_cell(pair)] = mark.kind
-	if not battle.is_empty() and state.matches({"unless": "molino_resuelto"}):
+	if not battle.is_empty() and state.matches({"unless": a.data.cleared}):
 		for y in a.size.y:
 			for x in a.size.x:
 				if battle.enemies.has(a.symbol(Vector2i(x, y))):

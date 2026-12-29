@@ -16,6 +16,8 @@ func test_maps_are_consistent() -> void:
 			var other := Area.open(exit.to, state())
 			check(not other.is_solid(exit.at), "%s: llegada libre a %s" % [id, exit.to])
 			check(not other.exits.has(exit.at), "%s: no rebota desde %s" % [id, exit.to])
+			if id == "cueva":
+				continue  # se entra por el roble
 			var back := false
 			for other_cell: Vector2i in other.exits:
 				back = back or (other.exits[other_cell].to == id and not other.path(exit.at, other_cell).is_empty())
@@ -23,14 +25,18 @@ func test_maps_are_consistent() -> void:
 
 func test_everything_can_be_reached() -> void:
 	for id: String in GameData.table("areas"):
-		var area := Area.open(id, state())
+		var everyone := state(["convencidos"])
+		everyone.events = GameState.EVENTS.duplicate()
+		var area := Area.open(id, everyone)
 		var start: Vector2i = area.exits[area.exits.keys()[0]].at
 		for other_id: String in GameData.table("areas"):
 			for exit: Dictionary in Area.open(other_id, state()).exits.values():
 				if exit.to == id:
 					start = exit.at
+		if id == "cueva":
+			start = Vector2i(1, 4)
 		for thing in area.npcs + area.objects:
-			check(not area.path_beside(start, thing.cell).is_empty(), "%s: se llega a %s" % [id, thing.name])
+			check(Battle.distance(start, thing.cell) == 1 or not area.path_beside(start, thing.cell).is_empty(), "%s: se llega a %s" % [id, thing.name])
 
 func test_big_step_does_not_cross_walls() -> void:
 	var house := Area.open("casa", state())
@@ -61,7 +67,7 @@ func test_battle_keeps_and_returns_state() -> void:
 	b.units[0].hp = 9
 	b.units[0].cell = Vector2i(8, 2)
 	b.winner = 0
-	s.finish_battle(b, ["sello"])
+	s.finish_battle(b, {"win_flags": ["sello"], "lose_flag": "derrota"})
 	equal([s.hp, s.cell(), s.flags.has("sello")], [9, Vector2i(8, 2), true], "sale como acabó")
 
 func test_defeat_is_always_recoverable() -> void:
@@ -71,7 +77,7 @@ func test_defeat_is_always_recoverable() -> void:
 		var b := s.start_battle("molino", i)
 		b.units[0].hp = 0
 		b.winner = 1
-		s.finish_battle(b, ["sello"])
+		s.finish_battle(b, {"win_flags": ["sello"], "lose_flag": "derrota"})
 		equal([s.area_id, s.hp, s.wounds.is_empty()], ["casa", 19, false], "despierta herido")
 		check(not Area.open("casa", s).is_solid(s.cell()), "en sitio libre")
 		s.sleep()

@@ -24,7 +24,27 @@ const SPRITE: Array[String] = [
 	"...dd..dd...",
 	"...bb..bb...",
 ]
+const ROOT_SPRITE: Array[String] = [
+	"..d......d..",
+	"..dd....dd..",
+	"...dd..dd...",
+	"....cccc....",
+	"...cccccc...",
+	"..cchhhhcc..",
+	"..choohooh..",
+	"..chhhhhhc..",
+	"d.cchddhcc.d",
+	"dcccccccccc.",
+	".d.cccccc.d.",
+	"..dccddccd..",
+	".dd.d..d.dd.",
+	"dd..d..d..dd",
+]
 const LOOKS := {
+	"raigon": {"scale": Vector2(1.25, 1.15), "h": "6f8f3a", "s": "6f8f3a", "c": "6b4a2c", "beast": true},
+	"raicilla": {"scale": Vector2(0.8, 0.7), "h": "8fae4a", "s": "8fae4a", "c": "7d5a36", "beast": true},
+	"buhonera": {"scale": Vector2(1, 0.96), "h": "3a2a5a", "s": "b87a50", "c": "7a4a9a", "unarmed": true},
+	"mensajero": {"scale": Vector2(1, 0.92), "h": "2a2420", "s": "d9a57c", "c": "c8a030", "unarmed": true},
 	"humano": {"scale": Vector2(1, 1), "h": "6b3f23", "s": "e8b48a", "c": "3f6fb0"},
 	"enano": {"scale": Vector2(1.12, 0.78), "h": "c9702b", "s": "e3a67c", "c": "8a5a2f"},
 	"orco": {"scale": Vector2(1.2, 1.1), "h": "2a2a2a", "s": "7da35a", "c": "7a4a35"},
@@ -47,11 +67,12 @@ static func texture(kind: String) -> Texture2D:
 			"o": Color("1a1420"), "b": Color("33241b")}
 		if not look.has("unarmed"):
 			colors["w"] = Color("c8ccd4")
+		var sprite := ROOT_SPRITE if look.has("beast") else SPRITE
 		var image := Image.create_empty(12, 14, false, Image.FORMAT_RGBA8)
-		for y in SPRITE.size():
+		for y in sprite.size():
 			for x in 12:
-				if colors.has(SPRITE[y][x]):
-					image.set_pixel(x, y, colors[SPRITE[y][x]])
+				if colors.has(sprite[y][x]):
+					image.set_pixel(x, y, colors[sprite[y][x]])
 		_textures[kind] = ImageTexture.create_from_image(image)
 	return _textures[kind]
 
@@ -69,7 +90,12 @@ static func wall(ci: CanvasItem, p: Vector2) -> void:
 	ci.draw_rect(Rect2(p, Vector2(TILE, 14)), Color("6a6272"))
 	ci.draw_line(p + Vector2(0, 38), p + Vector2(TILE, 38), Color("37323d"), 3)
 
-static func floor_tile(ci: CanvasItem, p: Vector2, c: Vector2i) -> void:
+static func floor_tile(ci: CanvasItem, p: Vector2, c: Vector2i, kind := "madera") -> void:
+	if kind == "tierra":
+		ci.draw_rect(Rect2(p, Vector2(TILE, TILE)), Color("4f4033") if (c.x + c.y) % 2 == 0 else Color("4a3c30"))
+		var h := absi(hash(c))
+		ci.draw_rect(Rect2(p + Vector2(h % 50, h / 60 % 54), Vector2(10, 5)), Color("5f4e3e"))
+		return
 	ci.draw_rect(Rect2(p, Vector2(TILE, TILE)), Color("8a6844") if (c.x + c.y) % 2 == 0 else Color("826140"))
 	for i in 3:
 		ci.draw_line(p + Vector2(0, 21 * (i + 1)), p + Vector2(TILE, 21 * (i + 1)), Color("6f5236"), 2)
@@ -90,11 +116,11 @@ static func door(ci: CanvasItem, p: Vector2) -> void:
 	ci.draw_rect(Rect2(p + Vector2(14, 10), Vector2(36, 54)), Color("8a5a2f"))
 	ci.draw_rect(Rect2(p + Vector2(42, 36), Vector2(5, 5)), Color("e0c060"))
 
-static func indoor(ci: CanvasItem, p: Vector2, c: Vector2i, symbol: String, is_exit: bool) -> void:
+static func indoor(ci: CanvasItem, p: Vector2, c: Vector2i, symbol: String, is_exit: bool, floor_kind := "madera") -> void:
 	if symbol == "#" and not is_exit:
 		wall(ci, p)
 		return
-	floor_tile(ci, p, c)
+	floor_tile(ci, p, c, floor_kind)
 	if is_exit:
 		ci.draw_rect(Rect2(p + Vector2(6, 6), Vector2(52, 52)), Color("e8d8a0", 0.5))
 	match symbol:

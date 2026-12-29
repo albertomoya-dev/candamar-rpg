@@ -8,6 +8,7 @@ func open() -> Game:
 	game.dialogue_view.speed = 50.0
 	game.new_game("humano")
 	game.explore.speech.hide()
+	game.explore.pending.clear()
 	return game
 
 func walk_to(game: Game, c: Vector2i) -> void:
@@ -129,4 +130,38 @@ func test_ambush_from_the_window() -> void:
 	while game.battle_view.busy:
 		await tree.process_frame
 	check(game.battle_view.battle.winner == 1 or game.battle_view.can_act(), "tras la emboscada juegas tú")
+	game.free()
+
+func test_secret_under_the_oak() -> void:
+	var game := open()
+	walk_to(game, Vector2i(3, 5))
+	walk_to(game, Vector2i(23, 12))
+	await pick(game, "Cavar")
+	await pick(game, "Bajar")
+	equal(game.state.area_id, "cueva", "baja a la cueva")
+	walk_to(game, Vector2i(5, 3))
+	check(game.battle_view.visible, "aparece el guardián sin conversación")
+	await finish(game, 0)
+	game.explore.pending.clear()
+	game.explore.speech.hide()
+	walk_to(game, Vector2i(13, 4))
+	await pick(game, "Ponerte")
+	check(game.state.flags.has("medallon"), "medallón")
+	game.explore.speech.hide()
+	game.explore.interact(game.explore.area.interactable_at(Vector2i(13, 4)))
+	equal(game.dialogue_view.dialogue.options().size(), 1, "no se coge dos veces")
+	await pick(game, "Continuar")
+	walk_to(game, Vector2i(0, 4))
+	equal(game.state.area_id, "aldea", "se puede salir")
+	game.free()
+
+func test_path_is_announced_after_battle_text() -> void:
+	var game := open()
+	game.state.forge.acero = 6
+	go_to_mill(game)
+	await pick(game, "Pelear")
+	await finish(game, 0)
+	check(game.explore.speech_text.text.contains("sello"), "primero el resultado")
+	game.explore.dismiss()
+	check(game.explore.speech_name.text.contains("Acero"), "luego el camino")
 	game.free()
