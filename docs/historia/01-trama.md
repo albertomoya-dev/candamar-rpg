@@ -1,6 +1,6 @@
 # La trama completa
 
-Capa 1 de la historia · versión 4, revisada por la mesa de historia · 29 de diciembre de 2026
+Capa 1 de la historia · versión 4, revisada por la mesa de historia y **validada por el autor** · 29 de diciembre de 2026
 
 **[D]** Decidido por el autor. Lo que no lleva marca es propuesta. Los nombres son provisionales.
 
