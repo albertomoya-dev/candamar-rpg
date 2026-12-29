@@ -24,6 +24,8 @@ Todos los nombres propios son provisionales.
 ## 2. Historia
 
 **[D]** Historia larga, de muchas horas: no se puede terminar en una tarde. Se escribirá completa al acabar el prototipo.
+**[D]** Tono oscuro y cruel.
+**[P]** Trama completa en `docs/historia/01-trama.md` (contiene todos los secretos). Amplía lo que sigue y, si algo no coincide, manda ese documento.
 **[P]** El prototipo es el comienzo real: el campesino consigue la convocatoria y parte hacia la capital, y lo que hizo con el sello tiene consecuencias más adelante.
 
 ### Premisa [D]
