@@ -1,164 +1,240 @@
 # La trama completa
 
-Capa 1 de la historia · 29 de diciembre de 2026
+Capa 1 de la historia · versión 2 · 29 de diciembre de 2026
 
-Tono decidido por el autor: **oscuro y cruel**. Todo lo demás es propuesta hasta que lo confirme. Los nombres son provisionales.
+**[D]** Decidido por el autor. Lo que no lleva marca es propuesta. Los nombres son provisionales.
 
 **Contiene todos los secretos del juego.**
 
 ## 1. La historia en un párrafo
 
-El reino de Candamar lleva casi tres siglos en paz porque cada rey ha entregado a su primer hijo para que el mundo lo olvide. El último rey se negó a terminar el trato y ahora el reino se pudre. Tú, un campesino, compites por su trono matando a los monstruos que lo asolan, hasta que descubres qué son esos monstruos: los niños olvidados. Y que la corona, si la quieres, también te pedirá a alguien.
+El reino de Candamar lleva casi tres siglos en paz porque cada rey ha entregado a su primer hijo para que el mundo lo olvide. Hace treinta años, una entrega quedó a medias, y ahora el reino se pudre. Tú, un campesino, compites por el trono venciendo a las amenazas que lo asolan, hasta que descubres que detrás están los niños olvidados. Y que la corona, si la quieres, también te pedirá a alguien.
 
-## 2. Cómo es la crueldad de este juego
+> *Cualquiera puede llevar la corona. Solo tienes que decir quién te quiere más.*
 
-1. **Siempre tiene una causa.** Nadie es malo porque sí. Cada horror benefició a alguien, y a menudo a gente corriente.
-2. **La bondad existe y cuesta.** Ser compasivo es posible, pero nunca gratis.
-3. **El juego no engaña.** Antes de una decisión grave hay pistas. Duele más cuando podías haberlo visto.
-4. **Las consecuencias llegan tarde.** Lo que haces en una región se paga en otra.
-5. **Queda humor, pero negro.** La gente bromea porque tiene miedo.
-6. **Hay cosas que no se muestran.** La violencia contra niños se cuenta por sus huellas, nunca en pantalla. No hay violencia sexual.
+## 2. El tono
 
-## 3. La verdad: el Olvido
+**[D]** Oscuro y cruel.
 
-Hace casi trescientos años, Candamar se moría de hambre, peste y guerra. Siete fundadores gobernaban en concilio. Uno de ellos hizo un trato con algo antiguo, sin nombre, a lo que llamaron **el Olvido**, y se convirtió en el primer rey.
+1. **La crueldad siempre tiene una causa**, y a menudo beneficia a gente corriente.
+2. **La bondad existe y cuesta.** **[D]** A veces, hacer lo correcto sale mal.
+3. **[D] Las pistas no son claras.** Nada te avisa de que vas a equivocarte, pero al mirar atrás todo encaja.
+4. **Las consecuencias llegan tarde** y en otro sitio.
+5. **Hay descanso.** Una mesa, una broma, alguien que te cose una herida. Sin eso, la crueldad deja de doler.
+6. **Hay cosas que no se muestran.** La violencia contra niños se cuenta por sus huellas. No hay violencia sexual.
 
-**El trato:** cada rey entrega a su primer hijo antes de que cumpla siete años. Todo el mundo lo olvida, incluidos sus padres. A cambio, el Olvido se lleva también los males del reino.
+## 3. El Olvido
 
-**La trampa:** lo que se olvida no desaparece. Se queda en algún sitio, solo, sin nombre y sin poder morir. Los males que el reino dejó de sufrir se los quedaron los niños.
+### Las tres reglas
+1. **Quien reina entrega a alguien a quien ama, y todos lo olvidan.**
+2. **El olvidado carga con los males del reino.**
+3. **Solo su nombre lo libera.**
 
-- Ha habido **nueve reyes** y ocho entregas completas.
-- Los siete primeros niños están detrás de las siete amenazas que dan los galardones.
-- La octava está bajo el roble de tu aldea. Se llamaba **Elia** y era la hermana mayor del último rey.
-- El noveno sigue vivo: es el **heredero**, y no sabe quién es.
+Todo lo demás se deduce de ahí. Si una escena necesita una cuarta regla, se cambia la escena.
 
-**Quién lo recuerda:** solo la persona que dirige el Archivo de la capital. El trato necesita un testigo, y el testigo no puede olvidar.
+### Lo que se deduce
+- **Qué se borra:** el nombre, el rostro y el parentesco. Quedan los objetos, los actos y lo que alguien contó de oídas. Por eso existe el medallón y por eso el abuelo de Tomé recordaba haber cavado.
+- **Por qué niños:** entregar al primer hijo antes de los siete años es costumbre, no ley. Un niño deja pocas huellas.
+- **La fuerza no los mata.** Rompe lo que contienen: el mal se escapa y el niño queda más hondo, a oscuras.
+- **El nombre los deja descansar.** El mal que cargaban vuelve, pero repartido entre todos y más débil.
+- **A solas y a oscuras no se crece.** Acompañado, sí.
+- **Quién recuerda:** solo la persona que dirige el Archivo, que hace de testigo.
 
-### El último rey
-Baldrán reinó cincuenta años. Entregó a su hijo como todos y lo olvidó, pero nunca dejó de poner un plato de más en la mesa. No tuvo más hijos. En sus últimos meses empezó a recordar, y se dejó morir para que el trato muriera con él.
+Nadie sabe qué aceptó el trato. El juego nunca lo explica.
 
-### La Archivera Mayor, Oriel Vass
-Gobierna mientras el trono está vacío. Parece la única persona sensata de la corte, y es la antagonista final.
+### Olvido era una niña **[D]**
+Hace casi trescientos años, Candamar se moría de hambre, peste y guerra. Gobernaban siete fundadores en concilio. Uno de ellos entregó a su hija a espaldas de los demás y se convirtió en el primer rey.
 
-- Le tocó borrar al último niño y no pudo terminar. Le quitó la memoria y lo dejó marchar con vida.
-- Por eso el trato quedó a medias, y por eso los males están volviendo.
-- Convoca la **Ley del Trono Vacío** porque necesita un rey nuevo que pague. Si pasa un año sin corona, el trato se rompe y todo lo que se quitó al reino regresa de golpe.
-- Cree que un niño cada treinta años es un precio horrible y barato. Los números le dan la razón. Eso es lo que la hace difícil de odiar.
+La niña se llamaba **Olvido**. De ella solo quedó una palabra que nadie reconoció como nombre, y la gente empezó a usarla para hablar del trato.
 
-### Para qué sirven de verdad los galardones
-Cada galardón guarda el nombre arrancado a un niño. Reunir cinco demuestra al Olvido que el aspirante es capaz de hacer daño sin preguntar. **La prueba no mide si eres digno. Mide si pagarás.**
+- Está a la vista toda la partida: en las leyes, en los rezos y en una inscripción de su región.
+- En la sala del concilio hay ocho sillas para siete fundadores. La octava es pequeña.
 
-## 4. Lo que ya hiciste sin saberlo
+### La cuenta
+Ha habido **nueve reyes**. Los hijos de los siete primeros están detrás de los siete galardones, y Olvido es la primera. La octava es **Elia**, bajo el roble de tu aldea. El noveno vive: es el **heredero**, y no sabe quién es.
 
-Si en el prólogo bajaste al hueco del roble y las raíces «se quedaron quietas», peleaste contra Elia. Llevaba 65 años allí abajo, a oscuras. El medallón que te pusiste era lo único que le quedaba.
+### Los galardones
+Son los emblemas de los siete fundadores. Cada Archivero escondió en uno el nombre del niño que borraba. Para Elia no quedaba emblema, y acabó bajo un roble cualquiera.
 
-El juego no lo dice entonces. Lo entiendes hacia la mitad de la historia, cuando ya has visto a otros como ella. Puedes volver al roble y decir su nombre, si lo has averiguado.
+La **Ley del Trono Vacío** pide cinco para entrar en la Sala de los Nombres. Oriel cree que la prueba mide si serás capaz de pagar. Quien llega habiendo recordado a los niños demuestra que se equivoca.
+
+### Por qué ahora
+- Hace **treinta años**, el rey Baldrán entregó a su hijo y lo olvidó, pero siguió poniendo un plato de más en la mesa.
+- La entrega quedó a medias y aguantó mientras él no recordó nada.
+- En su último año empezó a recordar. Ahí se abrió la grieta y los males volvieron.
+- Se dejó morir sin nombrar sucesor para que el trato acabara con él. Si pasa un año sin corona, todos los males regresan de golpe.
+
+### Oriel Vela, la Archivera Mayor
+Tiene más de setenta años. Gobierna mientras el trono está vacío y es la antagonista final.
+
+- Defiende que un niño cada treinta años es un precio horrible y barato. Los números le dan la razón.
+- Es quien no pudo terminar la última entrega. El niño le preguntó: **«¿Tú sí te vas a acordar de mí?»**. Le quitó la memoria y lo dejó marchar.
+- **Sabe desde el principio quién es el heredero y miente.** Toda la convocatoria es su manera de que pague otro.
+- Te recibe tras cada galardón, cada vez más sincera, sin confesar nunca eso.
+
+La réplica que puede darle el jugador, si lo descubre: «¿Y tú, por qué no pagaste?».
+
+## 4. Tú y los tuyos
+
+### Para qué quieres la corona
+La noche antes de partir, tu vecina te lo pregunta. Tu respuesta te define, los demás la recuerdan y Oriel la usa al final:
+- Que nadie vuelva a pasar hambre.
+- Que me vean.
+- Salir de aquí.
+- Por alguien a quien perdí.
+
+### La aldea
+- **Jimena**, tu vecina. Se ríe de ti y te cose la ropa. Es quien mejor te conoce.
+- **Tomé**, el abuelo. Pierde la memoria, y a veces dice la verdad sin querer.
+- **Remedios**, la tabernera. Te presta dinero que no tiene.
+
+Vuelven en cada acto: cartas, visitas y una aldea que cambia según tus galardones. Ayudas a levantar algo allí, y eso es lo que arde después.
+
+### La mesa
+En Vigilia consigues una casa pobre con una mesa. Quien se gana un sitio se sienta: Jimena, algún pretendiente, alguien a quien salvaste. Hay unas seis sillas posibles.
+
+- Entre galardón y galardón hay una escena allí: el humor, las discusiones y los cuidados.
+- Es donde se ve a quién quieres y quién te quiere. No hay barras ni puntos de amistad.
+- De aquí salen los nombres que podrás entregar al final.
+- Si entregas a alguien, a la mañana siguiente hay un plato de más y nadie sabe por qué. Has acabado como Baldrán.
+
+En cooperativo, cada jugador tiene su silla.
 
 ## 5. Los cinco actos
 
-### Acto I · El sello (prólogo, ya jugable)
-La aldea, el heraldo y los bandidos. Es el momento más luminoso del juego, a propósito: aquí conoces a la vecina, a Tomé y a la tabernera, y les coges cariño.
+### Acto I · El sello
+La aldea, el heraldo y los bandidos. Es lo más luminoso del juego. Nada más morir el rey, en todas las casas se pone un plato de más: es la costumbre, y nadie sabe de dónde viene.
 
 ### Acto II · La capital que sonríe
-Llegas a **Vigilia**. Hay cientos de aspirantes, y la ciudad apuesta sobre cuáles morirán primero. Oriel te recibe con amabilidad auténtica.
+Llegas a **Vigilia** entre cientos de aspirantes. La ciudad apuesta sobre cuáles morirán primero.
 
-- Conoces a los cinco pretendientes en una cena oficial. Esa noche envenenan a varios aspirantes. Puedes salvar a uno, y a quien dejes morir lo echarás de menos más adelante.
-- Primeras cosas que no cuadran: un plato de más en la mesa del rey, un retrato con una figura raspada, una habitación de niño que los criados limpian sin saber por qué.
-- Eliges a qué región ir primero.
+- En una cena oficial conoces a los cinco pretendientes principales. Esa noche hay veneno y puedes salvar a uno de los invitados.
+- Consigues la casa y la mesa.
+- Ves un retrato con una figura raspada y una habitación infantil que los criados limpian sin saber por qué.
 
 ### Acto III · Los galardones
-Mundo abierto. Siete regiones, cinco galardones necesarios, en cualquier orden. Los rivales también los ganan, así que alguno puede no estar cuando llegues.
+Mundo abierto, siete regiones, cinco galardones, en el orden que quieras. La verdad avanza con el número de galardones, no con la región:
 
-- **Con el primero** eres un héroe. La región te aclama.
-- **Con el segundo** algo falla: el monstruo repite una nana.
-- **Con el tercero** entiendes qué estás matando. Desde aquí puedes seguir igual, y la historia lo permite.
-- **Con el cuarto** vuelve a haber hambre en lugares que ya habías «salvado».
+| Galardón | Qué descubres |
+|---|---|
+| Primero | Allí dentro había un niño |
+| Segundo | Todos eran hijos de reyes. Desde aquí, eliges sabiéndolo |
+| Tercero | El roble de tu aldea también guardaba a alguien. Si bajaste, peleaste contra **Elia** y llevas al cuello lo único que le quedaba. Si no, puedes ir ahora |
+| Cuarto | Los males que «venciste» han aparecido en otros lugares |
+| Quinto | Se abre la Sala, y alguien quiere impedir que llegues |
 
 ### Acto IV · La caza
-Los reinos vecinos dejan de disimular. Aparecen pretendientes muertos, y alguien publica de dónde vienes.
+El Imperio y los clanes dejan de disimular. Aparecen pretendientes muertos.
 
-**Atacan tu aldea.** No se puede evitar, pero quién vive depende de lo que hiciste en el prólogo y de a quién hayas ayudado. No llegas a tiempo para todos: hay que elegir, y quienes sobreviven saben a quién elegiste.
+**Atacan tu aldea.** No llegas a tiempo para todos. Quién está en peligro depende del prólogo y de lo que ayudaste a construir, y los supervivientes saben a quién elegiste.
 
-Al final del acto sabes lo del Olvido. Si has reunido las pistas, también sabes quién es el heredero. Decírselo es una decisión: casi ninguno se alegra.
+Descubres quién entregaba a los niños y para qué. Con las pistas suficientes, también quién es el heredero. Decírselo es decisión tuya.
 
 ### Acto V · El trono
-Con cinco galardones entras en la **Sala de los Nombres**, bajo el palacio. Oriel te cuenta la verdad sin que la obligues y te hace la pregunta de todo el juego:
+La **Sala de los Nombres** se recorre pasando ante los niños de tu partida, y cada uno recuerda lo que le hiciste. Al fondo, Oriel te pregunta:
 
 > «¿Quién te quiere más? Dime su nombre. Mañana no te dolerá.»
 
-Puedes pagar, negarte, luchar, traicionar o romperlo todo. De ahí salen los cinco finales.
+**[D] Eliges tú**, entre quienes de verdad te importan:
+- Escribes el nombre a mano. Es el mismo gesto con el que liberabas a los niños.
+- Valen las personas de tu mesa y tu propio nombre. La escena los muestra, para que una errata no la estropee.
+- Si escribes el de alguien que no te importa, Oriel responde: «A esa persona no la echarías de menos».
+- Puedes negarte.
 
-## 6. Los siete galardones
+## 6. Las siete regiones
 
-Cada región es una aventura propia, que se detalla en la capa 2. En cada una, el niño olvidado aparece de una forma distinta: no siempre es el monstruo.
+**[D]** Tres grandes y cuatro medianas. En cada una puedes **vencer** por la fuerza, **pactar** o **recordar**, y las tres dan el galardón salvo en el Silencio.
 
-| Galardón | Lugar | Qué parece | Qué hay debajo |
+- **Vencer** es rápido y te da fama. El mal se escapa y aparece en otra región.
+- **Pactar** conserva el equilibrio y alguien concreto lo paga.
+- **Recordar** exige reunir trozos del nombre (una nana, una cuna, una inicial) y **escribirlo sin que el juego te lo ofrezca**. El niño descansa y la región pierde lo que el trato le daba.
+
+| Región | Tamaño | Quién es el niño | La pregunta |
 |---|---|---|---|
-| **Del Hambre** | Un valle con el granero siempre lleno | Una bestia devora a los segadores | El valle la alimenta con forasteros para conservar la cosecha |
-| **De la Peste** | Una ciudad-hospital amurallada | Un médico loco contagia a los sanos | El niño carga con la enfermedad de todos. Si muere, la peste sale |
-| **Del Hierro** | Minas que nunca se agotan | Los mineros se han rebelado y hay que apresar a su líder | El líder protege al niño. El dueño de la mina lo explota |
-| **De la Nieve** | La frontera de los clanes del norte | Los clanes masacran colonos | Candamar los masacró antes y se hizo olvidar el crimen |
-| **De la Marea** | Una costa de naufragios | Una sirena hunde barcos | Hunde solo los que llevan esclavos. Los demás los hunde el puerto, por el seguro |
-| **De la Horca** | Un bosque donde se ajusticia a los culpables | Un juez fantasma ahorca a inocentes | Nunca se equivoca. Los «inocentes» lo olvidaron, y tú también tienes una lista |
-| **Del Silencio** | Un monasterio donde nadie habla | Los monjes desaparecen | El niño creció, es feliz y no quiere que nadie lo salve. Tu galardón exige su muerte |
+| **Hambre** | Grande | **Olvido**, la primera. Mantiene lleno el granero del valle | El pueblo lo sabe y te lo cuenta cenando: ¿cuántos forasteros vale una cosecha? |
+| **Nieve** | Grande | El único que recuerda los nombres de los muertos de una masacre que Candamar olvidó | ¿Se castiga a quien no recuerda su crimen? Aquí se juega Alda |
+| **Marea** | Grande | Una niña que se ha vuelto cruel. Lo que cuentan de ella es verdad | ¿Merece compasión quien disfruta haciendo daño? |
+| **Peste** | Mediana | Un niño que retiene la enfermedad a propósito, por los demás | ¿Aceptas un sacrificio que te ofrecen? |
+| **Hierro** | Mediana | Una niña a la que los mineros rebeldes quieren, y a la que también necesitan | ¿Puede una causa justa usarla igual que el dueño? |
+| **Horca** | Mediana | El juez. Nunca se equivoca y no conoce el perdón | ¿Aceptas que te juzgue por tu propia partida? |
+| **Silencio** | Mediana | Un adulto feliz. Los monjes lo acompañan y se reparten su carga por turnos | ¿Destruyes una vida buena por una corona? |
 
-**Tres maneras de resolver cada uno:**
-1. **Matar o apresar.** Rápido. Ganas el galardón y la fama, y la región paga después.
-2. **Pactar.** Alguien sale perdiendo, y tú decides quién.
-3. **Recordar.** Averiguas el nombre del niño y se lo dices. Muere en paz o queda libre. Es lo más difícil, el juego nunca lo sugiere y el mal que guardaba vuelve poco a poco, pero repartido entre todos.
+**Dónde sale mal hacer lo correcto [D: puede pasar, con pistas ambiguas]**
+- **Peste:** si dices su nombre, la enfermedad vuelve débil, pero basta para matar a alguien de tu mesa. Llevaba varias escenas tosiendo.
+- **Silencio:** su galardón es lo que lo mantiene fuera de la oscuridad. Quitárselo lo devuelve a ella, y recordarle quién fue destruye lo que es. Lo compasivo es irte sin nada.
+
+**Dónde pactar puede ser lo mejor:** en la Peste y en el Hierro.
+
+**La pista honrada:** los monjes del Silencio demuestran que la carga se puede compartir. Es lo que hace posible el final del trono roto.
 
 ## 7. Los pretendientes
 
-Todos tienen razón en algo. Todos pueden ser el heredero.
+Cada uno tiene tres escenas propias: **la máscara, la grieta y la elección**. Ninguno muere fuera de escena antes de la segunda. El heredero solo puede morir ante ti y por una decisión tuya; si muere, se cierra su final.
 
-| Pretendiente | Qué esconde | Cómo puede acabar | Si es el heredero |
+| Pretendiente | Máscara | Grieta | Elección |
 |---|---|---|---|
-| **Alda Cuervo**, la capitana | Obedeció órdenes en la masacre del norte y no la recuerda, solo sueña con ella | Entregarse a los clanes, colgarse la culpa de otro o servirte | Lleva la vida entera vigilando la puerta de su propia casa |
-| **Lisandro de Valmor**, el noble arruinado | Vendió a sus sirvientes para pagar el viaje | Redimirse arruinado o recuperar su apellido sobre cadáveres | El apellido por el que lo dio todo no es el suyo |
-| **Mirela**, la curandera | Envenena a nobles y ha empezado a equivocarse | Mártir, tirana o fugitiva | Es lo que más odia en el mundo |
-| **Fausto Quiñón**, el impostor | El verdadero Fausto murió por su culpa | Huir, dar la vida por alguien por primera vez o venderte | La única vez que decía la verdad era sin saberlo |
-| **Nilo**, el niño prodigio | Tiene once años. Su tutor lo castiga borrándole recuerdos | Libre, muerto o convertido en algo peor que su tutor | El Olvido lo sigue llamando para terminar lo que empezó |
+| **Alda Cuervo**, capitana | Lealtad sin preguntas | Sueña con una masacre que no recuerda y en la que obedeció | Entregarse a los clanes o dejar que otro cargue con ello |
+| **Lisandro de Valmor**, noble arruinado | Modales y orgullo | Vendió a sus sirvientes para pagar el viaje, y uno lo encuentra | Recuperar su apellido o al hombre que vendió |
+| **Mirela**, curandera | Bondad y mano firme | Envenena a nobles, y mata por error a una niña que le llevaba flores | Parar, o decidir que ha valido la pena |
+| **Fausto Quiñón**, impostor | Encanto y mentiras | El verdadero Fausto murió por su culpa y dejó un hermano que lo busca | Huir una vez más o quedarse por alguien |
+| **Nilo**, niño prodigio | Obediencia y poder | Su tutor lo castiga borrándole recuerdos. Solo quiere un perro y no recuerda haber tenido uno | Vengarse o ser un niño |
 
-**Cómo cambia el heredero:** en cada partida se elige uno al empezar. Las pistas comunes son siempre las mismas, y cada candidato tiene además las suyas. Las de los cuatro que no lo son tienen otra explicación, igual de triste.
+### El heredero
+**[D]** Cambia en cada partida. Fue entregado hace treinta años, con seis.
 
-## 8. Los reinos vecinos
+- Alda, Lisandro, Mirela y Fausto tienen todos unos treinta y seis años, y ninguno habla de su infancia.
+- **Nilo** parece no encajar, porque tiene once. Si es él, lleva veinticinco años teniendo once: es la edad a la que su tutor empezó a borrarlo, y nadie se queda a su lado lo bastante para notarlo.
+- Las pistas comunes no cambian. Cada candidato tiene además las suyas, y las de los cuatro falsos tienen otra explicación, igual de triste.
 
-Ninguno es el malo. Los tres han notado que les faltan recuerdos.
+### Los rivales avanzan
+Se sabe por rumores. Solo dos regiones pueden encontrarse ya resueltas a medias: **Hierro**, por Mirela, y **Horca**, por Lisandro. Llegas a las consecuencias de lo que hicieron y les disputas el galardón a ellos.
 
-- **Imperio del sur** (emblema: un sol). Educado, rico y paciente. Compra pretendientes y mata a los que no se venden. Quiere el trato del Olvido para sí: tiene hambre en doce provincias y muchos niños.
-- **Clanes del norte.** Matan pretendientes de frente. Tienen piedras con miles de nombres tallados y nadie recuerda de quién son. Quieren que Candamar confiese.
-- **Ciudad-estado de la costa.** Vende secretos y asesinatos. Ha descubierto deudas que nadie recuerda haber contraído, y piensa cobrarlas.
+## 8. Los vecinos
 
-## 9. Los cinco finales y su precio
+Les faltan recuerdos, y lo han notado.
 
-En todos acabas liderando el reino, como está decidido. En ninguno sale gratis.
+- **Imperio del sur** (un sol). Educado, rico y paciente. Quiere el trato para sí: tiene hambre en doce provincias. Su embajadora, **Sahira**, te trata mejor que nadie en Vigilia y habla mucho de su hija.
+- **Clanes del norte.** Matan pretendientes de frente. Tienen piedras con miles de nombres y nadie recuerda de quién son. Quieren que Candamar confiese. Su historia es la de la Nieve.
+- **La ciudad de la Marea** vende secretos y asesinatos. Deja de ser un tercer reino y pasa a ser parte de esa región.
+
+## 9. Los cinco finales
+
+**[D]** En todos acabas liderando el reino. En todos se paga.
 
 | Final | Cómo se llega | Lo que cuesta |
 |---|---|---|
-| **Rey del pueblo** | Pagas tú: entregas tu propio nombre | El reino adora a su rey, pero nadie recuerda quién eras. En tu aldea te hacen una reverencia y te preguntan de dónde vienes |
-| **Rey conquistador** | Tomas la sala por la fuerza y entregas a otro | Eliges a alguien que te quiere. Su nombre desaparece del diario, de los diálogos y de las tumbas. **El juego tampoco te lo recordará** |
-| **Rey títere** | Paga el Imperio con uno de sus niños | No ves nada, solo firmas. Cada cierto tiempo llega una carta muy educada con otro favor |
-| **La mano del heredero** | Descubres al heredero y lo coronas | Está medio olvidado: cada mañana la corte pierde un poco más su cara. Por eso gobiernas tú, y por eso un día serás la única persona que sepa que existe |
-| **El trono roto** | Rompes el trato | Todo vuelve: el hambre, la peste y la memoria. La gente recuerda a sus muertos y también lo que hizo. Te eligen Protector de un reino que sufre y que, por primera vez, es libre |
+| **Rey del pueblo** | Escribes tu propio nombre | Te aclaman sin saber quién fuiste. Jimena te hace una reverencia y pregunta de dónde vienes. Los males del reino los cargas tú: cada invierno despiertas con una herida que no te has hecho |
+| **Rey conquistador** | Entregas a alguien de tu mesa | Su nombre desaparece del diario, de los diálogos y de las tumbas. **El juego tampoco te lo recordará.** Hay un plato de más |
+| **Rey títere** | Dejas que pague el Imperio | Sahira entrega a su hija. Al día siguiente está de buen humor y no entiende por qué lleva una muñeca en la bolsa. El trato es suyo, y te escribe para pedir favores |
+| **La mano del heredero** | Descubres al heredero y lo coronas | Está medio olvidado: cada mañana la corte pierde un poco más su cara, y por eso gobiernas tú. Solo aplaza la deuda, y un día serás la única persona que sepa que existe |
+| **El trono roto** | Te niegas y rompes el trato | Vuelven los males, y también los recuerdos: la gente sabe a quién perdió y lo que hizo. Te eligen Protector de un reino que sufre y que, por primera vez, es libre |
 
-**Los nombres recordados** suavizan cualquier final. Si liberaste a varios niños, el golpe del trono roto es menor. Con los ocho nombres hay una escena oculta en la que los niños responden a Oriel.
+**Los nombres recordados** alivian el trono roto, porque cada niño que ya descansa quita peso al golpe. Quien recupere los ocho nombres, contando el de Olvido y el de Elia, verá una escena oculta en la que los niños responden a Oriel. No es un sexto final ni borra el precio.
 
-**Después del final** el mundo sigue abierto y muestra ese precio: mesas con un plato de más, campos secos o cartas del sur.
+### Después del final **[D: se sigue jugando]**
+Las regiones que no visitaste siguen abiertas con otra pregunta: ya no vas a ganar nada, vas a decidir como gobernante. Cada final tiene además tres audiencias propias donde se cobra su precio.
 
-### En cooperativo
-Los siete fundadores eran un concilio, y el trato lo hizo uno solo a espaldas de los otros. Presentarse como concilio reabre esa herida. En la Sala de los Nombres, el Olvido hace la pregunta **a cada jugador por separado y en secreto**. Después se vota.
+### En cooperativo **[D: concilio]**
+1. Oriel pregunta a cada jugador en secreto si ofrece su propio nombre. Nadie puede ofrecer el de otro jugador.
+2. Las respuestas se revelan a la vez.
+3. Si alguien se ofrece, los demás votan si lo consienten. Quien paga aparece sin nombre en las pantallas de los demás, solo dentro del mundo.
+4. Si nadie paga, el concilio vota entre los demás finales, incluido entregar a alguien de la mesa común.
+
+El primer rey traicionó a su concilio a escondidas. Aquí la decisión se toma mirándose a la cara.
 
 ## 10. Lo que arrastras desde la aldea
 
+Cada partida arrastra unas cuatro de estas, y cada una se cobra en una sola escena importante.
+
 | En el prólogo | Más adelante |
 |---|---|
-| Peleaste con los bandidos | Llegas con fama. El primer asesino va a por ti antes que a por nadie |
+| Peleaste con los bandidos | Llegas con fama, y el primer asesino va a por ti |
 | Los convenciste | La jefa pelirroja te avisa la noche del veneno |
-| Los amenazaste | La jefa vende tu descripción y la de tu aldea |
-| Robaste el sello | Tu vecina, sin casa, aparece mendigando en Vigilia. Si callaste, alguien se lo ha contado |
-| Vendiste el sello | El Imperio firma órdenes como si fuera el reino. Una de ellas arrasa un pueblo |
+| Los amenazaste | Vende tu descripción y la de tu aldea |
+| Robaste el sello | Jimena, sin casa, llega a Vigilia pidiendo. Se sienta a tu mesa. Si callaste, algún día lo sabrá |
+| Vendiste el sello | El Imperio firma órdenes como si fuera el reino, y una arrasa un pueblo |
 | Pagaste | Los bandidos vuelven a tu aldea a por más |
-| Engañaste al heraldo | Descubren el sello falso y lo ahorcan por traición. Puedes hablar o callar |
+| Engañaste al heraldo | Descubren el sello falso y van a ahorcarlo por traición. Puedes hablar o callar |
 | Te descubrió el heraldo | Oriel sabe que mientes y, por eso mismo, le interesas |
 | Confesaste | El heraldo declara a tu favor cuando nadie más lo hace |
 | Ayudaste al mensajero | Era del Imperio. Te perdona la vida una vez |
@@ -168,19 +244,29 @@ Los siete fundadores eran un concilio, y el trato lo hizo uno solo a espaldas de
 
 ## 11. Duración
 
-**Objetivo:** entre 30 y 40 horas por partida, sin contar secretos ni el juego posterior. Es una meta de diseño, no una medida.
+**[D]** Lo más cerca posible de 40 horas. Es un objetivo, no una medida: se ajustará cuando esté probada la primera región.
 
 | Parte | Horas |
 |---|---|
-| Actos I y II | 4–5 |
-| Acto III: cinco regiones de 4 a 5 horas | 20–25 |
-| Acto IV | 4–6 |
-| Acto V | 2–4 |
+| Actos I y II | 5–6 |
+| Cinco regiones (grandes de 5 a 6 h, medianas de 3) | 17–24 |
+| Aldea, mesa y pretendientes, entre regiones | 7–8 |
+| Acto IV | 4–5 |
+| Acto V | 2–3 |
+| **Total** | **35–46** |
 
-Repetir merece la pena: quedan dos regiones sin ver, otro heredero y otras muertes.
+Cuántas horas salgan depende de cuántas regiones grandes elijas.
 
-## 12. Qué viene después
+## 12. Cambios que pide el prólogo ya jugable
 
-- **Capa 2:** las siete regiones, una a una, con personajes, decisiones y consecuencias.
-- **Capa 3:** misiones de los pretendientes, secundarias, secretos y eventos errantes.
-- **Capa 4:** diálogos, a medida que se construya cada región.
+Se harán en la próxima fase de desarrollo, no ahora:
+- El plato de más en tu casa, imposible de pasar por alto.
+- Nombre y dos escenas propias para Jimena; nombre para Remedios.
+- La pregunta «¿para qué quieres tú una corona?» antes de partir.
+- Que el jugador elija su nombre, porque al final tendrá que escribirlo.
+
+## 13. Qué viene después
+
+1. **La región del Hambre, completa.** Se escribe, se construye y se prueba antes de detallar las demás.
+2. Las otras seis regiones, una a una.
+3. Historias de los pretendientes, secretos y eventos errantes.
