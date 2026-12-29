@@ -27,3 +27,6 @@ Dos rondas: ocho agentes en la primera y cuatro en la segunda. Todos los fallos 
 
 **Para la región del Hambre**
 - `voices.json` necesita respuestas de frase exacta («Aquí vive el olvido» no debe contar como llamar a Olvido) y oyentes que sean objetos, como la puerta.
+
+## Siguiente fase (acordada con el autor el 2026-12-30)
+Antes de Hartura, el prólogo se lleva al aspecto y sonido finales y sirve de modelo para las demás regiones: dirección visual, mundo vivo, interfaz y diálogos, sonido, dificultad y guardado. Se parte de packs de sprites con licencia que permita vender el juego. No se compra nada sin preguntar al autor. Primer paso: dos o tres estilos de la misma escena de la aldea para que elija.
