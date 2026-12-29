@@ -16,10 +16,11 @@ var outdoor: bool
 var npcs: Array[Dictionary] = []  # {name, look, cell, ...}
 var foes: Array[Dictionary] = []
 var objects: Array[Dictionary] = []
+var marks: Dictionary = {}  # casilla -> señal que ha dejado la historia
 var exits: Dictionary = {}  # casilla -> {to, at}
 var _astar := AStarGrid2D.new()
 
-static func open(area_id: String, flags: Dictionary) -> Area:
+static func open(area_id: String, state: GameState) -> Area:
 	var a := Area.new()
 	a.id = area_id
 	a.data = GameData.table("areas")[area_id]
@@ -32,10 +33,16 @@ static func open(area_id: String, flags: Dictionary) -> Area:
 	for exit: Dictionary in a.data.exits:
 		a.exits[to_cell(exit.cell)] = {"to": exit.to, "at": to_cell(exit.at)}
 	for npc: Dictionary in a.data.get("npcs", []):
-		a.npcs.append(npc.merged({"cell": to_cell(npc.cell)}, true))
+		if state.matches(npc):
+			a.npcs.append(npc.merged({"cell": to_cell(npc.cell)}, true))
 	for object: Dictionary in a.data.get("objects", []):
-		a.objects.append(object.merged({"cell": to_cell(object.cell)}, true))
-	if not battle.is_empty() and not flags.has(a.data.battle_flag):
+		if state.matches(object):
+			a.objects.append(object.merged({"cell": to_cell(object.cell)}, true))
+	for mark: Dictionary in a.data.get("marks", []):
+		if state.matches(mark):
+			for pair: Array in mark.cells:
+				a.marks[to_cell(pair)] = mark.kind
+	if not battle.is_empty() and state.matches({"unless": "molino_resuelto"}):
 		for y in a.size.y:
 			for x in a.size.x:
 				if battle.enemies.has(a.symbol(Vector2i(x, y))):
@@ -123,5 +130,5 @@ func interactable_near(pos: Vector2) -> Dictionary:
 			best = thing
 	return best
 
-func starts_battle(c: Vector2i) -> bool:
+func starts_encounter(c: Vector2i) -> bool:
 	return not foes.is_empty() and c.x >= int(data.trigger_x)

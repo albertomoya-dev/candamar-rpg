@@ -165,6 +165,7 @@ func apply(command: Dictionary) -> Array[Dictionary]:
 		return events
 	match command.get("type", ""):
 		"move": _move(command, events)
+		"undo_move": _undo_move(command, events)
 		"ability": _ability(command, events)
 		"end_turn":
 			if command.get("team", -1) == current_team:
@@ -179,8 +180,21 @@ func _move(command: Dictionary, events: Array[Dictionary]) -> void:
 	if path.is_empty():
 		return
 	events.append({"type": "move", "unit": u.id, "from": u.cell, "path": path})
+	u.move_origin = u.cell
 	u.cell = path[-1]
 	u.moved = true
+
+func can_undo_move(u: Unit) -> bool:
+	return winner == -1 and u.is_alive() and u.team == current_team and u.moved and u.move_origin != Vector2i(-1, -1)
+
+func _undo_move(command: Dictionary, events: Array[Dictionary]) -> void:
+	var u := unit_by_id(command.get("unit", ""))
+	if u == null or not can_undo_move(u):
+		return
+	events.append({"type": "undo_move", "unit": u.id, "from": u.cell, "to": u.move_origin})
+	u.cell = u.move_origin
+	u.moved = false
+	u.move_origin = Vector2i(-1, -1)
 
 func _ability(command: Dictionary, events: Array[Dictionary]) -> void:
 	var u := unit_by_id(command.get("unit", ""))
@@ -190,6 +204,8 @@ func _ability(command: Dictionary, events: Array[Dictionary]) -> void:
 		return
 	var a := GameData.ability(ability_id)
 	u.acted = true
+	for other in units:
+		other.move_origin = Vector2i(-1, -1)
 	u.energy -= int(a.energy)
 	if int(a.cooldown) > 0:
 		u.cooldowns[ability_id] = int(a.cooldown) + 1
@@ -264,6 +280,7 @@ func _end_turn(events: Array[Dictionary]) -> void:
 		if u.team != current_team:
 			continue
 		u.moved = false
+		u.move_origin = Vector2i(-1, -1)
 		u.acted = false
 		u.energy = mini(u.max_energy, u.energy + ENERGY_PER_TURN)
 		for id: String in u.cooldowns:

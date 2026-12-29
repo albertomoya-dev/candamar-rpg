@@ -2,7 +2,7 @@ class_name ExploreView
 extends Node2D
 ## Exploración libre: mueve al personaje, sigue con la cámara y muestra las conversaciones.
 
-signal battle_triggered
+signal dialogue_requested(id: String)
 
 const SPEED := 4.5  # casillas por segundo
 
@@ -11,6 +11,7 @@ var area: Area
 var route: Array[Vector2i] = []
 var route_target: Dictionary = {}
 var walk_time := 0.0
+var paused := false
 
 var board: Control
 var status: Label
@@ -55,7 +56,7 @@ func say(speaker: String, text: String) -> void:
 	_stop()
 
 func _load_area() -> void:
-	area = Area.open(state.area_id, state.flags)
+	area = Area.open(state.area_id, state)
 	speech.hide()
 	_stop()
 	_refresh()
@@ -66,7 +67,7 @@ func _stop() -> void:
 	walk_time = 0.0
 
 func _active() -> bool:
-	return visible and state != null
+	return visible and not paused and state != null
 
 # --- Entrada ---
 
@@ -115,6 +116,10 @@ func click_cell(c: Vector2i) -> void:
 func interact(thing: Dictionary) -> void:
 	if thing.is_empty():
 		return
+	if thing.has("dialogue"):
+		_stop()
+		dialogue_requested.emit(thing.dialogue)
+		return
 	if thing.get("action", "") == "sleep":
 		state.sleep()
 	say(thing.name, state.line_for(thing) if thing.has("lines") else thing.text)
@@ -160,7 +165,7 @@ func _follow_route(distance: float) -> void:
 		distance -= left
 		if state.pos.is_equal_approx(goal):
 			route.pop_front()
-			if area.exits.has(state.cell()) or area.starts_battle(state.cell()):
+			if area.exits.has(state.cell()) or area.starts_encounter(state.cell()):
 				return
 	if route.is_empty() and not route_target.is_empty():
 		interact(route_target)
@@ -171,9 +176,9 @@ func _arrive() -> void:
 		var exit: Dictionary = area.exits[c]
 		state.enter(exit.to, exit.at)
 		_load_area()
-	elif area.starts_battle(c):
+	elif area.starts_encounter(c):
 		_stop()
-		battle_triggered.emit()
+		dialogue_requested.emit(area.data.dialogue)
 
 # --- Dibujo ---
 
@@ -191,6 +196,8 @@ func _draw_board() -> void:
 				Art.outdoor(board, p, c, area.symbol(c))
 			else:
 				Art.indoor(board, p, c, area.symbol(c), area.exits.has(c))
+			if area.marks.has(c):
+				Art.mark(board, p, c, area.marks[c])
 	for thing in area.objects:
 		if area.symbol(thing.cell) == "O":
 			Art.oak(board, Vector2(thing.cell) * Art.TILE - cam)
@@ -205,20 +212,22 @@ func _draw_board() -> void:
 		Art.character(board, who.at * Art.TILE - cam, who.look, Color.WHITE, bob)
 	var font := ThemeDB.fallback_font
 	for sign_data: Dictionary in area.data.get("signs", []):
+		if not state.matches(sign_data):
+			continue
 		var at := (Vector2(Area.to_cell(sign_data.cell)) + Vector2(0.5, 0.6)) * Art.TILE - cam
 		var width := font.get_string_size(sign_data.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		board.draw_rect(Rect2(at + Vector2(-width / 2 - 8, -16), Vector2(width + 16, 24)), Color("4b301b"))
 		board.draw_string(font, at + Vector2(-width / 2, 2), sign_data.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("f0e2c0"))
 	var near := area.interactable_near(state.pos)
-	if not near.is_empty() and not speech.visible:
+	if not near.is_empty() and not speech.visible and not paused:
 		var p := Vector2(near.cell) * Art.TILE - cam + Vector2(20, -24)
 		board.draw_rect(Rect2(p, Vector2(24, 24)), Color("1b1118"))
 		board.draw_string(font, p + Vector2(7, 18), "E", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("e8c872"))
 
 func _refresh() -> void:
 	var wounds := ", ".join(state.wounds.keys()) if not state.wounds.is_empty() else "ninguna"
-	status.text = "%s\n\n%s\nVida %d/%d\nHeridas: %s\n\nObjetivo\n%s" % [area.data.name,
-		GameData.table("units")[state.race].name, state.hp, state.max_hp, wounds, state.objective()]
+	status.text = "%s\n\n%s\nVida %d/%d\nHeridas: %s\nMonedas: %d\n\nObjetivo\n%s" % [area.data.name,
+		GameData.table("units")[state.race].name, state.hp, state.max_hp, wounds, state.gold, state.objective()]
 	_refresh_hint()
 	board.queue_redraw()
 

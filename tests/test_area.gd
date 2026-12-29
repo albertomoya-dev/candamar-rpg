@@ -1,13 +1,19 @@
 extends TestCase
 
+func state(flags: Array = []) -> GameState:
+	var s := GameState.create("humano")
+	for flag: String in flags:
+		s.flags[flag] = true
+	return s
+
 func test_maps_are_consistent() -> void:
 	for id: String in GameData.table("areas"):
-		var area := Area.open(id, {})
+		var area := Area.open(id, state())
 		for row: String in area.rows:
 			equal(row.length(), area.size.x, "ancho de %s" % id)
 		for cell: Vector2i in area.exits:
 			var exit: Dictionary = area.exits[cell]
-			var other := Area.open(exit.to, {})
+			var other := Area.open(exit.to, state())
 			check(not other.is_solid(exit.at), "%s: llegada libre a %s" % [id, exit.to])
 			check(not other.exits.has(exit.at), "%s: no rebota desde %s" % [id, exit.to])
 			var back := false
@@ -17,33 +23,33 @@ func test_maps_are_consistent() -> void:
 
 func test_everything_can_be_reached() -> void:
 	for id: String in GameData.table("areas"):
-		var area := Area.open(id, {})
+		var area := Area.open(id, state())
 		var start: Vector2i = area.exits[area.exits.keys()[0]].at
 		for other_id: String in GameData.table("areas"):
-			for exit: Dictionary in Area.open(other_id, {}).exits.values():
+			for exit: Dictionary in Area.open(other_id, state()).exits.values():
 				if exit.to == id:
 					start = exit.at
 		for thing in area.npcs + area.objects:
 			check(not area.path_beside(start, thing.cell).is_empty(), "%s: se llega a %s" % [id, thing.name])
 
 func test_big_step_does_not_cross_walls() -> void:
-	var house := Area.open("casa", {})
+	var house := Area.open("casa", state())
 	var pos := house.move(Vector2(3.5, 3.5), Vector2(50, 0))
 	check(pos.x < 7.0 and pos.x > 6.0, "se para en la pared: %s" % pos)
 	var slid := house.move(Vector2(6.6, 3.5), Vector2(1, 0.5))
 	check(slid.y > 3.8, "resbala por la pared")
 
 func test_unreachable_click_gives_no_path() -> void:
-	var village := Area.open("aldea", {})
+	var village := Area.open("aldea", state())
 	equal(village.path(Vector2i(3, 6), Vector2i(0, 0)), [] as Array[Vector2i], "árbol")
 	equal(village.path(Vector2i(3, 6), Vector2i(-5, 99)), [] as Array[Vector2i], "fuera del mapa")
 
 func test_mill_battle_only_until_won() -> void:
-	var mill := Area.open("molino", {})
+	var mill := Area.open("molino", state())
 	equal(mill.foes.size(), 3, "bandidos")
-	check(not mill.starts_battle(Vector2i(4, 4)), "aún no")
-	check(mill.starts_battle(Vector2i(5, 4)), "empieza")
-	check(not Area.open("molino", {"sello": true}).starts_battle(Vector2i(9, 4)), "no se repite")
+	check(not mill.starts_encounter(Vector2i(4, 4)), "aún no")
+	check(mill.starts_encounter(Vector2i(5, 4)), "empieza")
+	check(not Area.open("molino", state(["molino_resuelto"])).starts_encounter(Vector2i(9, 4)), "no se repite")
 
 func test_battle_keeps_and_returns_state() -> void:
 	var s := GameState.create("humano")
@@ -55,7 +61,7 @@ func test_battle_keeps_and_returns_state() -> void:
 	b.units[0].hp = 9
 	b.units[0].cell = Vector2i(8, 2)
 	b.winner = 0
-	s.finish_battle(b, "sello")
+	s.finish_battle(b, ["sello"])
 	equal([s.hp, s.cell(), s.flags.has("sello")], [9, Vector2i(8, 2), true], "sale como acabó")
 
 func test_defeat_is_always_recoverable() -> void:
@@ -65,22 +71,27 @@ func test_defeat_is_always_recoverable() -> void:
 		var b := s.start_battle("molino", i)
 		b.units[0].hp = 0
 		b.winner = 1
-		s.finish_battle(b, "sello")
+		s.finish_battle(b, ["sello"])
 		equal([s.area_id, s.hp, s.wounds.is_empty()], ["casa", 19, false], "despierta herido")
-		check(not Area.open("casa", s.flags).is_solid(s.cell()), "en sitio libre")
+		check(not Area.open("casa", s).is_solid(s.cell()), "en sitio libre")
 		s.sleep()
 		equal([s.hp, s.wounds.size()], [38, 0], "dormir cura")
 
 func test_lines_follow_the_story() -> void:
 	var s := GameState.create("enano")
-	var herald: Dictionary = Area.open("aldea", {}).npcs[0]
-	check(s.line_for(herald).contains("robaron"), "antes")
-	s.flags["derrota"] = true
-	s.flags["sello"] = true
-	check(s.line_for(herald).contains("El sello real") or s.line_for(herald).contains("sello real"), "después")
+	var neighbour: Dictionary = Area.open("aldea", s).npcs[1]
+	check(s.line_for(neighbour).contains("arquera"), "antes")
+	s.flags["robo"] = true
+	check(s.line_for(neighbour).contains("quemado"), "después")
+
+func test_choices_change_the_places() -> void:
+	equal(Area.open("taberna", state()).npcs.size(), 1, "sin la jefa")
+	equal(Area.open("taberna", state(["convencidos"])).npcs.size(), 2, "la jefa bebe en la taberna")
+	equal(Area.open("aldea", state()).marks.size(), 0, "casa intacta")
+	equal(Area.open("aldea", state(["robo"])).marks.size(), 8, "casa quemada")
 
 func test_bandit_cells_are_plain_floor_after_winning() -> void:
-	var mill := Area.open("molino", {"sello": true})
-	for foe in Area.open("molino", {}).foes:
+	var mill := Area.open("molino", state(["molino_resuelto"]))
+	for foe in Area.open("molino", state()).foes:
 		check(not mill.is_solid(foe.cell), "queda libre la casilla de %s" % foe.look)
 		check(not Area.INDOOR_SOLID.contains(mill.symbol(foe.cell)), "%s no se dibuja como mueble" % foe.look)

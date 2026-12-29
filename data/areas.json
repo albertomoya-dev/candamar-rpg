@@ -1,6 +1,7 @@
 {
   "aldea": {
-    "name": "Aldea", "outdoor": true,
+    "name": "Aldea",
+    "outdoor": true,
     "map": [
       "TTTTTTTTTTTTTTTTTTTTTTTTTT",
       "T..T......RRRRR......WWWTT",
@@ -19,46 +20,83 @@
       "TT.....T....,....T....T..T",
       "TTTTTTTTTTTTTTTTTTTTTTTTTT"
     ],
-    "signs": [{"cell": [3, 4], "text": "Tu casa"}, {"cell": [12, 2], "text": "Taberna"}, {"cell": [20, 4], "text": "Molino"}],
+    "signs": [
+      {"cell": [3, 4], "text": "Tu casa"},
+      {"cell": [12, 2], "text": "Taberna"},
+      {"cell": [20, 4], "text": "Molino", "unless": "pelea"},
+      {"cell": [20, 4], "text": "Molino (en ruinas)", "if": "pelea"},
+      {"cell": [5, 10], "text": "Casa de la vecina"}
+    ],
     "exits": [
       {"cell": [3, 5], "to": "casa", "at": [3, 4]},
       {"cell": [12, 3], "to": "taberna", "at": [5, 6]},
       {"cell": [20, 5], "to": "molino", "at": [1, 4]}
     ],
     "npcs": [
-      {"id": "heraldo", "name": "Heraldo", "look": "heraldo", "cell": [14, 6], "lines": [
-        {"if": "sello", "text": "¡El sello real! Entonces la convocatoria sigue en pie. Hasta un campesino puede optar al trono, ¿sabes? Descansa: pronto hablaremos de tu viaje."},
-        {"if": "derrota", "text": "Te han dejado hecho una pena... Duerme en tu cama antes de volver. Sin el sello, nadie de esta aldea podrá presentarse."},
-        {"text": "¡Una desgracia! Traía la convocatoria al trono vacío y tres bandidos me robaron el sello. Se esconden en el molino, al este. Sin él, nadie de aquí podrá presentarse."}]},
-      {"id": "vecina", "name": "Vecina", "look": "vecina", "cell": [7, 8], "lines": [
-        {"if": "sello", "text": "¿Tú solo contra los tres? ¡Si ayer te vi tropezar con una gallina!"},
-        {"text": "En el molino hay una arquera con muy mala idea. Si fuera yo, volcaría una mesa y me escondería detrás."}]},
-      {"id": "abuelo", "name": "Abuelo Tomé", "look": "abuelo", "cell": [16, 9], "lines": [
-        {"text": "Mis rodillas ya no me llevan al bosque. Mi abuelo sí iba, siempre al roble viejo, siempre con una pala... Bah, cosas de viejos. ¿Qué me decías?"}]}
+      {"id": "heraldo", "name": "Heraldo", "look": "heraldo", "cell": [14, 6], "dialogue": "heraldo"},
+      {"id": "vecina", "name": "Vecina", "look": "vecina", "cell": [7, 8], "lines": [{"if": "pelea", "text": "¿Tú contra los tres? ¡Si ayer te vi tropezar con una gallina!"}, {"if": "robo", "text": "Entraron gritando que yo les había robado un sello. ¡Yo! Me lo han quemado todo... ¿Tú sabes algo de eso?"}, {"if": "convencidos", "text": "Se han ido sin más. Dicen que solo hablaste con ellos. ¿Qué les dijiste?"}, {"if": "trato", "text": "Los bandidos se han marchado muy contentos. Demasiado, ¿no te parece?"}, {"if": "pago", "text": "¿Has pagado a esos sinvergüenzas? Bueno, al menos dormiremos tranquilos."}, {"text": "En el molino hay una arquera con muy mala idea. Si fuera yo, volcaría una mesa y me escondería detrás."}]},
+      {"id": "abuelo", "name": "Abuelo Tomé", "look": "abuelo", "cell": [16, 9], "lines": [{"text": "Mis rodillas ya no me llevan al bosque. Mi abuelo sí iba, siempre al roble viejo, siempre con una pala... Bah, cosas de viejos. ¿Qué me decías?"}]}
     ],
-    "objects": [{"cell": [23, 12], "name": "Roble viejo", "text": "Un roble enorme. Hay algo raro en la tierra, junto a las raíces."}]
+    "objects": [
+      {"cell": [23, 12], "name": "Roble viejo", "text": "Un roble enorme. Hay algo raro en la tierra, junto a las raíces."},
+      {"cell": [18, 5], "name": "Ventana del molino", "dialogue": "ventana"}
+    ],
+    "marks": [
+      {"if": "robo", "kind": "quemado", "cells": [[3, 10], [4, 10], [5, 10], [6, 10], [3, 11], [4, 11], [5, 11], [6, 11]]}
+    ]
   },
   "casa": {
-    "name": "Tu casa", "outdoor": false,
-    "map": ["########", "#Z....C#", "#Z.T...#", "#......#", "#......#", "###D####"],
-    "exits": [{"cell": [3, 5], "to": "aldea", "at": [3, 6]}],
+    "name": "Tu casa",
+    "outdoor": false,
+    "map": [
+      "########",
+      "#Z....C#",
+      "#Z.T...#",
+      "#......#",
+      "#......#",
+      "###D####"
+    ],
+    "exits": [
+      {"cell": [3, 5], "to": "aldea", "at": [3, 6]}
+    ],
     "objects": [
       {"cell": [1, 1], "name": "Tu cama", "text": "Duermes a pierna suelta. Recuperas toda la vida y se curan tus heridas.", "action": "sleep"},
       {"cell": [1, 2], "name": "Tu cama", "text": "Duermes a pierna suelta. Recuperas toda la vida y se curan tus heridas.", "action": "sleep"}
     ]
   },
   "taberna": {
-    "name": "Taberna", "outdoor": false,
-    "map": ["############", "#CC.CCCC.C.#", "#..........#", "#.T..T...T.#", "#..........#", "#.T....T...#", "#..........#", "#####D######"],
-    "exits": [{"cell": [5, 7], "to": "aldea", "at": [12, 4]}],
+    "name": "Taberna",
+    "outdoor": false,
+    "map": [
+      "############",
+      "#CC.CCCC.C.#",
+      "#..........#",
+      "#.T..T...T.#",
+      "#..........#",
+      "#.T....T...#",
+      "#..........#",
+      "#####D######"
+    ],
+    "exits": [
+      {"cell": [5, 7], "to": "aldea", "at": [12, 4]}
+    ],
     "npcs": [
-      {"id": "tabernera", "name": "Tabernera", "look": "tabernera", "cell": [3, 1], "lines": [
-        {"if": "sello", "text": "¡Mira quién viene! Hoy invita la casa. Dicen que en la capital ya hay más de un pretendiente... y que no todos llegan vivos."},
-        {"text": "Un rey muerto sin herederos y ahora cualquiera puede ser rey. Qué cosas. Mi madre juraba haber visto una cuna en palacio, pero nadie más la recuerda."}]}
+      {"id": "tabernera", "name": "Tabernera", "look": "tabernera", "cell": [3, 1], "lines": [{"if": "convencidos", "text": "Esa pelirroja del fondo ha pagado con oro y no deja de mirar a la puerta. ¿La conoces?"}, {"if": "pelea", "text": "¡Mira quién viene! Hoy invita la casa. Dicen que en la capital ya hay más de un pretendiente... y que no todos llegan vivos."}, {"text": "Un rey muerto sin herederos y ahora cualquiera puede ser rey. Qué cosas. Mi madre juraba haber visto una cuna en palacio, pero nadie más la recuerda."}]},
+      {"id": "jefa", "name": "Jefa", "look": "jefa", "cell": [9, 4], "if": "convencidos", "lines": [{"if": "amenaza", "text": "Tranquilo, solo estoy bebiendo. Pero el mundo es pequeño, y yo tengo muy buena memoria."}, {"text": "Te debo una. Si algún día un tipo del sur con buenos modales te ofrece oro, di que no. Hazme caso."}]}
     ]
   },
   "molino": {
-    "name": "Molino", "outdoor": false, "battle": "molino", "battle_flag": "sello", "trigger_x": 5,
-    "exits": [{"cell": [0, 4], "to": "aldea", "at": [20, 6]}]
+    "name": "Molino",
+    "outdoor": false,
+    "battle": "molino",
+    "trigger_x": 5,
+    "exits": [
+      {"cell": [0, 4], "to": "aldea", "at": [20, 6]}
+    ],
+    "win_flags": ["pelea", "sello", "molino_resuelto"],
+    "dialogue": "jefa",
+    "marks": [
+      {"if": "pelea", "kind": "roto", "cells": [[3, 2], [8, 3], [5, 5], [10, 6]]}
+    ]
   }
 }

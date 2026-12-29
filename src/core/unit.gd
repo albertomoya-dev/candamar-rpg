@@ -21,6 +21,7 @@ var abilities: Array[String] = []
 var cooldowns: Dictionary = {}
 var wounds: Dictionary = {}
 var moved := false
+var move_origin := Vector2i(-1, -1)  # adónde volver si se deshace el movimiento
 var acted := false
 
 static func create(unit_id: String, unit_kind: String, unit_team: int, at: Vector2i) -> Unit:

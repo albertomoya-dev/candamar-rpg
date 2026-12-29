@@ -6,6 +6,7 @@ const TILE := 64  # casillas de 32x32 al doble de tamaño
 const ORIGIN := Vector2(16, 16)
 const BOARD := Vector2(896, 576)
 const PANEL_X := 932.0
+const GOLD := Color("e8c872")
 ## 12x14. h pelo, s piel, o ojos, c ropa, d ropa oscura, b botas, w arma.
 const SPRITE: Array[String] = [
 	"...hhhhhh...",
@@ -37,6 +38,7 @@ const LOOKS := {
 }
 
 static var _textures: Dictionary = {}
+static var _theme: Theme
 
 static func texture(kind: String) -> Texture2D:
 	if not _textures.has(kind):
@@ -145,6 +147,45 @@ static func oak(ci: CanvasItem, p: Vector2) -> void:
 	ci.draw_rect(Rect2(p + Vector2(0, -34), Vector2(64, 36)), Color("66883a"))
 	ci.draw_rect(Rect2(p + Vector2(46, 56), Vector2(18, 8)), Color("6b4a2c"))
 
+## Señales que dejan las decisiones del jugador en el mapa.
+static func mark(ci: CanvasItem, p: Vector2, c: Vector2i, kind: String) -> void:
+	match kind:
+		"quemado":
+			ci.draw_rect(Rect2(p, Vector2(TILE, TILE)), Color(0.07, 0.05, 0.05, 0.78))
+			var h := absi(hash(c))
+			ci.draw_rect(Rect2(p + Vector2(h % 50, 20 + h / 60 % 36), Vector2(8, 6)), Color("e0702a"))
+			ci.draw_rect(Rect2(p + Vector2(h / 7 % 50, h / 90 % 30), Vector2(12, 12)), Color(0.5, 0.5, 0.52, 0.35))
+		"roto":
+			floor_tile(ci, p, c)
+			ci.draw_line(p + Vector2(8, 50), p + Vector2(38, 28), Color("b98448"), 9)
+			ci.draw_line(p + Vector2(28, 54), p + Vector2(56, 44), Color("7d5429"), 8)
+			ci.draw_line(p + Vector2(40, 20), p + Vector2(52, 30), Color("4b301b"), 6)
+
+static func _box(fill: Color, border: Color) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.border_color = border
+	box.set_border_width_all(3)
+	box.set_content_margin_all(4)
+	box.content_margin_left = 8
+	return box
+
+## Aspecto común de botones y paneles. Se asigna a cada control porque los
+## nodos Node2D intermedios cortan la herencia del tema.
+static func theme() -> Theme:
+	if _theme != null:
+		return _theme
+	var t := Theme.new()
+	_theme = t
+	t.set_stylebox("normal", "Button", _box(Color("4a3324"), Color("7d5a3a")))
+	t.set_stylebox("hover", "Button", _box(Color("63452f"), Color("e8c872")))
+	t.set_stylebox("pressed", "Button", _box(Color("33231a"), Color("e8c872")))
+	t.set_stylebox("disabled", "Button", _box(Color("2a2226"), Color("40343a")))
+	t.set_color("font_color", "Button", Color("f0e2c0"))
+	t.set_color("font_disabled_color", "Button", Color("7a6f6a"))
+	t.set_stylebox("panel", "Panel", _box(Color("2a1f1c"), Color("7d5a3a")))
+	return t
+
 static func label(text: String, font_size: int, color := Color("e9e2d6")) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -155,6 +196,7 @@ static func label(text: String, font_size: int, color := Color("e9e2d6")) -> Lab
 
 static func button(text: String, minimum: Vector2, action: Callable) -> Button:
 	var b := Button.new()
+	b.theme = theme()
 	b.text = text
 	b.custom_minimum_size = minimum
 	b.focus_mode = Control.FOCUS_NONE
@@ -162,6 +204,7 @@ static func button(text: String, minimum: Vector2, action: Callable) -> Button:
 	return b
 
 static func place(control: Control, at: Vector2, control_size: Vector2, parent: Node) -> void:
+	control.theme = theme()
 	parent.add_child(control)
 	control.position = at
 	control.size = control_size

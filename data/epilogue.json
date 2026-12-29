@@ -1,0 +1,15 @@
+{
+  "lines": [
+    {"if": "pelea", "text": "Venciste a los tres bandidos. En la aldea ya cantan tu nombre, aunque el molino tardará meses en volver a moler."},
+    {"if": ["convencidos", "amenaza"], "text": "Echaste a los bandidos con una mirada. La jefa bebe en la taberna y no te quita ojo: no va a olvidar esa amenaza."},
+    {"if": "convencidos", "unless": "amenaza", "text": "Convenciste a los bandidos sin derramar sangre. La jefa cree que te debe una."},
+    {"if": "robo", "text": "Robaste el sello sin que nadie te viera. Los bandidos culparon a tu vecina y quemaron su casa."},
+    {"if": "silencio", "text": "Podías haberlo contado. Elegiste callar."},
+    {"if": "trato", "text": "Vendiste el sello auténtico. Alguien del sur puede firmar ahora como si fuera el reino."},
+    {"if": "pago", "text": "Pagaste por el sello. Los bandidos ya saben que contigo se puede hacer negocio."},
+    {"if": "engano", "text": "El heraldo firmó tu convocatoria con un sello falso, y no lo sabe."},
+    {"if": "desconfia", "text": "El heraldo descubrió tu mentira. En la capital oirán hablar de ti antes de que llegues."},
+    {"if": "confeso", "text": "Confesaste el trato. El heraldo no lo aprueba, pero recuerda que dijiste la verdad."},
+    {"if": "derrota", "text": "Caíste en el molino y te volviste a levantar."}
+  ]
+}

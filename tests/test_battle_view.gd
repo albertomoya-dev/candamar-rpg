@@ -48,3 +48,24 @@ func test_full_game_through_the_view() -> void:
 	await view.start(Battle.create("molino", "orco", 6), Vector2(1, 4))
 	check(view.can_act() and not view.overlay.visible, "se puede repetir")
 	view.free()
+
+func test_undo_and_reach_preview() -> void:
+	var view: BattleView = await open()
+	equal(view.reach_from(Vector2i(6, 3)).keys(), ["honda"], "desde lejos solo llega la honda")
+	check(view.reach_from(Vector2i(9, 4)).has("tajo"), "al lado llega el tajo")
+	await view.click_cell(Vector2i(3, 4))
+	check(not view.undo_button.disabled, "botón activo")
+	await view.undo_move()
+	equal([view.player().cell, view.shown["jugador"].pos], [Vector2i(1, 4), Vector2(1, 4)], "vuelve")
+	check(view.undo_button.disabled, "botón apagado")
+	view.free()
+
+func test_cooldown_is_visible() -> void:
+	var view: BattleView = await open()
+	check((view.bar.get_child(3) as Button).text.contains("espera 3"), "se ve antes de usarla")
+	view.player().cooldowns["hoja_cargada"] = 2
+	view._refresh()
+	check((view.bar.get_child(3) as Button).text.contains("lista en\n2 turnos"), "cuenta atrás")
+	await tree.process_frame
+	check(view.bar.position.x + view.bar.size.x <= view.undo_button.position.x, "la barra no tapa otros botones")
+	view.free()

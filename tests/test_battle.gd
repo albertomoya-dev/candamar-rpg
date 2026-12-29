@@ -167,3 +167,24 @@ func test_same_seed_same_battle() -> void:
 			b.apply(EnemyAI.next_command(b))
 		results.append(b.snapshot())
 	equal(results[0], results[1], "misma semilla")
+
+func test_undo_move() -> void:
+	var b := make(["P....B"])
+	var undo := {"type": "undo_move", "unit": "jugador"}
+	equal(b.apply(undo), [], "nada que deshacer")
+	b.apply({"type": "move", "unit": "jugador", "to": Vector2i(3, 0)})
+	check(not b.apply(undo).is_empty(), "deshace")
+	equal(b.units[0].cell, Vector2i(0, 0), "vuelve al inicio")
+	equal(b.apply(undo), [], "solo una vez")
+	b.apply({"type": "move", "unit": "jugador", "to": Vector2i(4, 0)})
+	equal(b.units[0].cell, Vector2i(4, 0), "puede moverse de nuevo")
+	use(b, "tajo", Vector2i(5, 0))
+	equal(b.apply(undo), [], "no después de actuar")
+
+func test_undo_does_not_cross_turns() -> void:
+	var b := make(["P....B"])
+	b.apply({"type": "move", "unit": "jugador", "to": Vector2i(1, 0)})
+	b.apply({"type": "end_turn", "team": 0})
+	equal(b.apply({"type": "undo_move", "unit": "jugador"}), [], "turno ajeno")
+	b.apply({"type": "end_turn", "team": 1})
+	equal(b.apply({"type": "undo_move", "unit": "jugador"}), [], "turno siguiente")

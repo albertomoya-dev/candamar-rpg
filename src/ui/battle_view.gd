@@ -22,6 +22,7 @@ var status: Label
 var hint: Label
 var bar: HBoxContainer
 var end_button: Button
+var undo_button: Button
 var overlay: ColorRect
 var overlay_title: Label
 
@@ -42,8 +43,12 @@ func start(new_battle: Battle, from: Vector2) -> void:
 	shown[player().id].pos = from
 	_refresh()
 	await _slide(player().id, Vector2(player().cell), 0.15)
+	if battle.current_team == 1:
+		_log("¡Te han sorprendido! Los bandidos actúan primero.", "e06070")
+		await _enemy_turn()
 	busy = false
 	_refresh()
+	_check_end()
 
 func player() -> Unit:
 	return battle.units[0]
@@ -69,12 +74,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.button_index == MOUSE_BUTTON_LEFT:
 				click_cell(cell)
 			elif event.button_index == MOUSE_BUTTON_RIGHT:
-				_select("")
+				if selected != "":
+					_select("")
+				else:
+					undo_move()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode >= KEY_1 and event.keycode <= KEY_6:
 			choose_ability(player().abilities[event.keycode - KEY_1])
 		elif event.keycode == KEY_SPACE:
 			end_turn()
+		elif event.keycode == KEY_Z:
+			undo_move()
 		elif event.keycode == KEY_ESCAPE:
 			_select("")
 
@@ -105,6 +115,24 @@ func end_turn() -> void:
 	if can_act():
 		await _send({"type": "end_turn", "team": 0})
 
+func undo_move() -> void:
+	if can_act() and battle.can_undo_move(player()):
+		selected = ""
+		await _send({"type": "undo_move", "unit": player().id})
+
+## A quién alcanzaría cada ataque disponible si se moviera a esa casilla.
+func reach_from(c: Vector2i) -> Dictionary:
+	var result := {}
+	for id in player().abilities:
+		if GameData.ability(id).kind == "attack":
+			var cells := battle.targets_from(player(), id, c)
+			if not cells.is_empty():
+				result[id] = cells
+	return result
+
+func _is_move_option(c: Vector2i) -> bool:
+	return can_act() and selected == "" and not player().moved and c != player().cell and battle.reachable(player()).has(c)
+
 func _select(id: String) -> void:
 	selected = id
 	_refresh()
@@ -114,10 +142,16 @@ func _send(command: Dictionary) -> void:
 	busy = true
 	_refresh()
 	await _play(battle.apply(command))
-	while battle.winner == -1 and battle.current_team == 1:
-		await _play(battle.apply(EnemyAI.next_command(battle)))
+	await _enemy_turn()
 	busy = false
 	_refresh()
+	_check_end()
+
+func _enemy_turn() -> void:
+	while battle.winner == -1 and battle.current_team == 1:
+		await _play(battle.apply(EnemyAI.next_command(battle)))
+
+func _check_end() -> void:
 	if battle.winner != -1:
 		overlay_title.text = "¡Victoria!" if battle.winner == 0 else "Has caído..."
 		overlay.show()
@@ -130,6 +164,8 @@ func _play(events: Array[Dictionary]) -> void:
 			"move":
 				for c: Vector2i in e.path:
 					await _slide(e.unit, Vector2(c), 0.09)
+			"undo_move":
+				await _slide(e.unit, Vector2(e.to), 0.12)
 			"push":
 				await _slide(e.unit, Vector2(e.to), 0.14)
 			"attack":
@@ -271,6 +307,12 @@ func _draw_options() -> void:
 			if cells.has(hover):
 				for c in battle.path_to(u, hover):
 					draw_rect(_rect(c, 22), Color(0.8, 0.92, 1, 0.8))
+			if _is_move_option(hover):
+				var reach := reach_from(hover)
+				for id: String in reach:
+					for c: Vector2i in reach[id]:
+						draw_rect(_rect(c, 3), Color("ffb04a"), false, 4)
+				return
 		for c in battle.targets(u, "tajo"):
 			draw_rect(_rect(c, 3), Color("ff5a5a"), false, 3)
 
@@ -297,8 +339,10 @@ func _build_ui() -> void:
 	Art.place(bar, Vector2(16, 632), Vector2(896, 72), self)
 	hint = Art.label("", 16, Color("c9bfae"))
 	Art.place(hint, Vector2(16, 600), Vector2(1240, 26), self)
-	end_button = Art.button("Terminar turno\n[Espacio]", Vector2(332, 72), end_turn)
-	Art.place(end_button, Vector2(PANEL_X, 632), Vector2(332, 72), self)
+	undo_button = Art.button("Deshacer\n[Z]", Vector2(140, 72), undo_move)
+	Art.place(undo_button, Vector2(PANEL_X, 632), Vector2(140, 72), self)
+	end_button = Art.button("Terminar turno\n[Espacio]", Vector2(184, 72), end_turn)
+	Art.place(end_button, Vector2(PANEL_X + 148, 632), Vector2(184, 72), self)
 	overlay = ColorRect.new()
 	overlay.color = Color(0.06, 0.05, 0.08, 0.86)
 	overlay.z_index = 20
@@ -324,14 +368,23 @@ func _refresh() -> void:
 		var id := u.abilities[i]
 		var a := GameData.ability(id)
 		var wait: int = u.cooldowns.get(id, 0)
-		var detail := "espera %d" % wait if wait > 0 else "energía %d" % int(a.energy)
+		var detail := "energía %d" % int(a.energy)
+		if int(a.cooldown) > 0:
+			detail += "\nespera %d" % int(a.cooldown)
+		if wait > 0:
+			detail = "lista en\n%d %s" % [wait, "turno" if wait == 1 else "turnos"]
 		var button := Art.button("%d. %s\n%s" % [i + 1, a.name, detail], Vector2(144, 72), choose_ability.bind(id))
+		button.add_theme_font_size_override("font_size", 14)
+		button.add_theme_constant_override("line_spacing", -2)
 		button.tooltip_text = a.desc
 		button.disabled = not can_act() or not battle.can_use(u, id)
+		if wait > 0:
+			button.add_theme_color_override("font_disabled_color", Art.GOLD)
 		if id == selected:
 			button.modulate = Color("ffb27a")
 		bar.add_child(button)
 	end_button.disabled = not can_act()
+	undo_button.disabled = not can_act() or not battle.can_undo_move(u)
 	_refresh_hint()
 	queue_redraw()
 
@@ -344,9 +397,16 @@ func _refresh_hint() -> void:
 		if can_act() and battle.targets(player(), id).has(hover):
 			hint.text += " %s: unos %d de daño%s." % [GameData.ability(id).name, battle.attack_damage(player(), id),
 				", con cobertura" if GameData.ability(id).get("ranged", false) and battle.has_cover(player(), foe) else ""]
+	elif _is_move_option(hover):
+		var parts: Array[String] = []
+		var reach := reach_from(hover)
+		for id: String in reach:
+			var names: Array = reach[id].map(func(c: Vector2i) -> String: return battle.unit_at(c).name)
+			parts.append("%s (%s)" % [GameData.ability(id).name, ", ".join(names)])
+		hint.text = "Desde aquí llegas con: %s." % ", ".join(parts) if not parts.is_empty() else "Desde aquí no alcanzas a nadie."
 	elif not can_act():
 		hint.text = "Turno de los bandidos..." if battle.winner == -1 else ""
 	elif selected != "":
 		hint.text = "%s Elige objetivo. Clic derecho para cancelar." % GameData.ability(selected).desc
 	else:
-		hint.text = "Azul: moverte. Rojo: atacar. Teclas 1-6: habilidades. Espacio: terminar turno."
+		hint.text = "Azul: moverte. Rojo: atacar. Teclas 1-6: habilidades. Z o clic derecho: deshacer movimiento."

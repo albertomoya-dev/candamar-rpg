@@ -1,0 +1,108 @@
+{
+  "heraldo": {
+    "start": [
+      {"if": "fin", "to": "despedida"},
+      {"if": "sello", "to": "entrega"},
+      {"if": "sello_falso", "to": "entrega_falsa"},
+      {"if": "derrota", "to": "herido"},
+      {"if": "encargo", "to": "espera"},
+      {"to": "inicio"}
+    ],
+    "nodes": {
+      "inicio": {"speaker": "Heraldo", "text": "¡Una desgracia! El rey ha muerto sin herederos y yo traía la convocatoria: cualquiera puede optar al trono. ¡Cualquiera! Pero tres bandidos me han robado el sello real, y sin sello no hay convocatoria.", "options": [
+        {"text": "¿Cualquiera? ¿Hasta un campesino?", "to": "cualquiera"},
+        {"text": "¿Dónde están esos bandidos?", "to": "donde"},
+        {"text": "Yo recuperaré el sello.", "set": ["encargo"], "to": "gracias"}]},
+      "cualquiera": {"speaker": "Heraldo", "text": "Lo dice la Ley del Trono Vacío. Quien reúna los galardones del reino llevará la corona. A los nobles no les hace ninguna gracia, como imaginarás.", "options": [
+        {"text": "¿Dónde están los bandidos?", "to": "donde"},
+        {"text": "Entonces recuperaré ese sello.", "set": ["encargo"], "to": "gracias"}]},
+      "donde": {"speaker": "Heraldo", "text": "Se han metido en el molino, al este. Los manda una mujer pelirroja. No parecía tonta: quizá atienda a razones. O quizá tenga una ventana mal cerrada.", "options": [
+        {"text": "Yo me encargo.", "set": ["encargo"], "to": "gracias"},
+        {"text": "Me lo pensaré.", "to": ""}]},
+      "gracias": {"speaker": "Heraldo", "text": "¿De verdad? No me importa cómo lo hagas. Bueno... un poco sí. Pero tráelo."},
+      "espera": {"speaker": "Heraldo", "text": "El molino está al este, siguiendo el camino. Aquí te espero."},
+      "herido": {"speaker": "Heraldo", "text": "Te han dejado hecho una pena. Duerme antes de volver. Y si no puedes con ellos, esa clase de gente siempre tiene un precio."},
+      "entrega": {"speaker": "Heraldo", "text": "¡El sello real! No me lo puedo creer. ¿Cómo lo has conseguido?", "options": [
+        {"if": "pelea", "text": "Peleando contra los tres.", "to": "fin_pelea"},
+        {"if": "convencidos", "text": "Hablando. Se han marchado.", "to": "fin_convencidos"},
+        {"if": "robo", "text": "Entré por la ventana y lo cogí.", "to": "fin_robo"},
+        {"if": "robo", "text": "Prefiero no decirlo.", "to": "fin_silencio"},
+        {"if": "pago", "text": "Pagando.", "to": "fin_pago"}]},
+      "fin_pelea": {"speaker": "Heraldo", "text": "Contra los tres... En la capital hay caballeros que no pueden decir lo mismo. Toma la convocatoria: lleva tu nombre.", "set": ["fin"], "action": "end"},
+      "fin_convencidos": {"speaker": "Heraldo", "text": "¿Sin sangre? Eso es más raro que ganar una pelea, y a un rey le hace más falta. Toma la convocatoria: lleva tu nombre.", "set": ["fin"], "action": "end"},
+      "fin_robo": {"speaker": "Heraldo", "text": "Astuto. Aunque he visto humo en casa de la vecina... Dicen que los bandidos buscaban a un ladrón. Toma tu convocatoria, y piensa en ello por el camino.", "set": ["fin"], "action": "end"},
+      "fin_silencio": {"speaker": "Heraldo", "text": "Como quieras. Hay humo en casa de la vecina y nadie sabe por qué. Tú tampoco, supongo. Toma tu convocatoria.", "set": ["fin", "silencio"], "action": "end"},
+      "fin_pago": {"speaker": "Heraldo", "text": "Todo hombre tiene un precio, y todo sello también. No es una gesta para las canciones, pero la convocatoria es tuya.", "set": ["fin"], "action": "end"},
+      "entrega_falsa": {"speaker": "Heraldo", "text": "¿Lo tienes? Déjame verlo... Qué raro. Juraría que el león miraba hacia el otro lado.", "options": [
+        {"text": "Es el auténtico. Será la luz.", "check": {"skill": "enganar", "dc": 13}, "success": "falso_cuela", "fail": "falso_pillado"},
+        {"text": "Es falso. Hice un trato con ellos.", "set": ["confeso"], "to": "falso_verdad"}]},
+      "falso_cuela": {"speaker": "Heraldo", "text": "La luz, sí. Llevo muchos días de viaje. Toma, tu convocatoria. Con este sello la firmo.", "set": ["fin", "engano"], "action": "end"},
+      "falso_pillado": {"speaker": "Heraldo", "text": "La luz no le cambia la cara a un león. Te daré la convocatoria porque la ley me obliga, pero en la capital sabrán de esto.", "set": ["fin", "desconfia"], "action": "end"},
+      "falso_verdad": {"speaker": "Heraldo", "text": "Al menos eres sincero, que en este reino ya es algo. La ley me obliga a darte la convocatoria. Pero el auténtico sigue por ahí, y alguien lo usará.", "set": ["fin"], "action": "end"},
+      "despedida": {"speaker": "Heraldo", "text": "La capital está a varios días de camino. Descansa y despídete de los tuyos."}
+    }
+  },
+  "jefa": {
+    "start": [
+      {"if": "derrota", "to": "otra_vez"},
+      {"if": "alerta", "to": "alerta"},
+      {"to": "inicio"}
+    ],
+    "nodes": {
+      "inicio": {"speaker": "Jefa", "text": "Alto ahí. Vienes por el sello, ¿no? Eres la primera persona de esta aldea con agallas. Habla rápido, que mi arquera se aburre.", "options": [
+        {"text": "Pronto vendrán soldados. Marchaos ahora que podéis.", "check": {"skill": "persuadir", "dc": 13}, "success": "se_van", "fail": "se_rien"},
+        {"text": "Dame el sello o de aquí no sale nadie.", "check": {"skill": "intimidar", "dc": 14}, "success": "se_asustan", "fail": "se_ofenden"},
+        {"text": "Quedaos el sello. ¿Qué gano yo?", "to": "trato"},
+        {"text": "Basta de hablar. (Pelear)", "to": "", "action": "battle"},
+        {"text": "Me he equivocado de molino. (Irte)", "to": "", "enter": ["molino", 2, 4]}]},
+      "se_van": {"speaker": "Jefa", "text": "Soldados... Tiene sentido. Nadie manda un sello real sin que alguien lo busque. Toma. Me has ahorrado una soga, y yo no olvido esas cosas.", "set": ["convencidos", "sello", "molino_resuelto"], "enter": ["molino", 5, 3]},
+      "se_asustan": {"speaker": "Jefa", "text": "Tranquilidad... Lo dices en serio, ¿verdad? Coged las cosas, nos vamos. Quédate el sello. Pero me he quedado con tu cara.", "set": ["convencidos", "amenaza", "sello", "molino_resuelto"], "enter": ["molino", 5, 3]},
+      "se_rien": {"speaker": "Jefa", "text": "¿Soldados? ¿Por un campesino? Ja. Mientras hablabas, los míos ya te han rodeado.", "set": ["alerta"], "options": [
+        {"text": "Pues acércate tú primero.", "check": {"skill": "intimidar", "dc": 16}, "success": "se_asustan", "fail": "se_ofenden"},
+        {"text": "Espera, podemos hacer un trato.", "to": "trato_malo"},
+        {"text": "Pelear. (Ellos actúan primero)", "to": "", "action": "ambush"}]},
+      "se_ofenden": {"speaker": "Jefa", "text": "Qué mono. ¡A por él!", "set": ["alerta"], "options": [
+        {"text": "Pelear. (Ellos actúan primero)", "to": "", "action": "ambush"}]},
+      "alerta": {"speaker": "Jefa", "text": "¿Otra vez tú? Ya te oí la primera vez. O traes algo mejor que palabras o sacas el arma.", "options": [
+        {"text": "Traigo una propuesta.", "to": "trato_malo"},
+        {"text": "Pelear.", "to": "", "action": "battle"},
+        {"text": "Irte.", "to": "", "enter": ["molino", 2, 4]}]},
+      "otra_vez": {"speaker": "Jefa", "text": "Vaya, sigues con vida. Te propongo algo, porque me caes bien: diez monedas y el sello es tuyo.", "options": [
+        {"gold": 10, "text": "Pagar 10 monedas.", "gain": -10, "to": "pagado"},
+        {"text": "Mejor quedaos el sello y dadme una parte.", "to": "trato_malo"},
+        {"text": "Pelear.", "to": "", "action": "battle"},
+        {"text": "Irte.", "to": "", "enter": ["molino", 2, 4]}]},
+      "pagado": {"speaker": "Jefa", "text": "Un placer. Deberías dedicarte a los negocios y no a las peleas.", "set": ["pago", "sello", "molino_resuelto"], "enter": ["molino", 5, 3]},
+      "trato": {"speaker": "Jefa", "text": "Eso ya me gusta más. Tenemos un comprador para el auténtico. Tú te llevas esta copia y treinta monedas, le das la copia al heraldo y aquí no ha pasado nada.", "options": [
+        {"text": "Trato hecho.", "gain": 30, "to": "trato_hecho"},
+        {"text": "¿Quién lo compra?", "to": "comprador"},
+        {"text": "No. Quiero el auténtico. (Pelear)", "to": "", "action": "battle"}]},
+      "comprador": {"speaker": "Jefa", "text": "Alguien del sur con mucho oro y muy buenos modales. No preguntes más, que yo tampoco lo hice.", "set": ["sabe_comprador"], "options": [
+        {"text": "Trato hecho.", "gain": 30, "to": "trato_hecho"},
+        {"text": "No pienso vender el reino. (Pelear)", "to": "", "action": "battle"}]},
+      "trato_malo": {"speaker": "Jefa", "text": "¿Ahora quieres negociar? La copia y diez monedas. Lo toma o lo deja.", "options": [
+        {"text": "Lo tomo.", "gain": 10, "to": "trato_hecho"},
+        {"text": "Lo dejo. (Pelear)", "to": "", "action": "battle"}]},
+      "trato_hecho": {"speaker": "Jefa", "text": "Sabía que eras de los listos. No nos hemos visto nunca.", "set": ["trato", "sello_falso", "molino_resuelto"], "enter": ["molino", 5, 3]}
+    }
+  },
+  "ventana": {
+    "start": [
+      {"if": "molino_resuelto", "to": "vacio"},
+      {"if": "ventana_vigilada", "to": "vigilada"},
+      {"to": "inicio"}
+    ],
+    "nodes": {
+      "vacio": {"speaker": "", "text": "Dentro no queda nadie."},
+      "vigilada": {"speaker": "", "text": "Han atrancado la ventana con una mesa. Por aquí ya no se entra."},
+      "inicio": {"speaker": "", "text": "La ventana del molino está mal cerrada. Dentro, los tres bandidos juegan a los dados. El sello brilla sobre un barril, al alcance de la mano.", "options": [
+        {"text": "Colarte y coger el sello.", "check": {"skill": "sigilo", "dc": 13}, "success": "robado", "fail": "crujido"},
+        {"text": "Dejarlo estar.", "to": ""}]},
+      "robado": {"speaker": "", "text": "Contienes la respiración, estiras el brazo y lo tienes. Cuando te alejas, oyes gritos dentro. Buscarán al ladrón, pero nadie te ha visto.", "set": ["robo", "sello", "molino_resuelto"]},
+      "crujido": {"speaker": "", "text": "La madera cruje. Tres cabezas se giran a la vez. La arquera ya tiene una flecha en la mano.", "set": ["ventana_vigilada", "alerta"], "options": [
+        {"text": "Echar a correr. (Te hieren la pierna)", "wound": "pierna", "to": "huida"},
+        {"text": "Saltar dentro y pelear. (Ellos actúan primero)", "enter": ["molino", 5, 3], "to": "", "action": "ambush"}]},
+      "huida": {"speaker": "", "text": "La flecha te roza la pierna, pero no te siguen. Ahora saben que alguien quiere el sello."}
+    }
+  }
+}

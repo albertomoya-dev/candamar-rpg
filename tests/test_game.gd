@@ -5,6 +5,7 @@ func open() -> Game:
 	tree.root.add_child(game)
 	game.explore.set_process(false)  # la prueba marca el paso
 	game.battle_view.speed = 50.0
+	game.dialogue_view.speed = 50.0
 	game.new_game("humano")
 	game.explore.speech.hide()
 	return game
@@ -22,6 +23,15 @@ func go_to_mill(game: Game) -> void:
 	walk_to(game, Vector2i(20, 5))
 	equal(game.state.area_id, "molino", "entra en el molino")
 	walk_to(game, Vector2i(5, 3))
+	check(game.dialogue_view.visible and game.explore.paused, "la jefa habla primero")
+
+func pick(game: Game, text: String) -> void:
+	var options := game.dialogue_view.dialogue.options()
+	for i in options.size():
+		if str(options[i].text).contains(text):
+			await game.dialogue_view.choose(i)
+			return
+	check(false, "no existe la opción: " + text)
 
 func finish(game: Game, winner: int) -> void:
 	while game.battle_view.busy:
@@ -36,6 +46,7 @@ func finish(game: Game, winner: int) -> void:
 func test_story_from_bed_to_seal() -> void:
 	var game := open()
 	go_to_mill(game)
+	await pick(game, "Pelear")
 	check(game.battle_view.visible and not game.explore.visible, "empieza la pelea")
 	equal(game.battle_view.player().cell, Vector2i(5, 3), "en la casilla donde estaba")
 	await finish(game, 0)
@@ -46,12 +57,16 @@ func test_story_from_bed_to_seal() -> void:
 	check(not game.battle_view.visible, "no se repite")
 	walk_to(game, Vector2i(0, 4))
 	walk_to(game, Vector2i(14, 6))
-	check(game.explore.speech_text.text.contains("sello real"), "el heraldo lo reconoce")
+	await pick(game, "Peleando")
+	check(not game.epilogue.visible, "falta leer la respuesta")
+	await pick(game, "Continuar")
+	check(game.epilogue.visible and game.epilogue_text.text.contains("Venciste"), "final con resumen")
 	game.free()
 
 func test_defeat_sleep_and_return() -> void:
 	var game := open()
 	go_to_mill(game)
+	await pick(game, "Pelear")
 	await finish(game, 1)
 	equal([game.state.area_id, game.state.hp], ["casa", 20], "despierta en casa")
 	game.explore.speech.hide()
@@ -59,6 +74,7 @@ func test_defeat_sleep_and_return() -> void:
 	equal([game.state.hp, game.state.wounds.size()], [40, 0], "la cama está al alcance y cura")
 	game.explore.speech.hide()
 	go_to_mill(game)
+	await pick(game, "Pelear")
 	check(game.battle_view.visible, "puede volver a intentarlo")
 	while game.battle_view.busy:
 		await tree.process_frame
@@ -76,4 +92,41 @@ func test_keys_and_mouse() -> void:
 	click.position = tree.root.get_screen_transform() * game.explore.cell_to_screen(Vector2i(2, 4))
 	tree.root.push_input(click)
 	check(not game.explore.route.is_empty() and game.explore.route[-1] == Vector2i(2, 4), "clic real")
+	game.free()
+
+func test_rolling_ignores_input_and_leaving_works() -> void:
+	var game := open()
+	go_to_mill(game)
+	game.dialogue_view.choose(0)
+	check(game.dialogue_view.busy, "rueda el dado")
+	var node := game.dialogue_view.dialogue.node
+	game.dialogue_view.choose(0)
+	equal(game.dialogue_view.dialogue.node, node, "ignora otra opción")
+	while game.dialogue_view.busy:
+		await tree.process_frame
+	game.new_game("humano")
+	game.dialogue_view.hide()
+	game.explore.paused = false
+	game.explore.speech.hide()
+	go_to_mill(game)
+	await pick(game, "Irte")
+	equal([game.state.cell(), game.dialogue_view.visible, game.explore.paused], [Vector2i(2, 4), false, false], "se aparta y sigue")
+	game.free()
+
+func test_ambush_from_the_window() -> void:
+	var game := open()
+	walk_to(game, Vector2i(3, 5))
+	walk_to(game, Vector2i(18, 5))
+	check(game.dialogue_view.visible, "la ventana se puede mirar")
+	while not game.state.flags.has("ventana_vigilada"):
+		game.state.flags.clear()
+		game.dialogue_view.start(Dialogue.open("ventana", game.state, randi()))
+		await pick(game, "Colarte")
+		if not game.dialogue_view.visible:
+			break
+	await pick(game, "Saltar dentro")
+	check(game.battle_view.visible, "pelea")
+	while game.battle_view.busy:
+		await tree.process_frame
+	check(game.battle_view.battle.winner == 1 or game.battle_view.can_act(), "tras la emboscada juegas tú")
 	game.free()
