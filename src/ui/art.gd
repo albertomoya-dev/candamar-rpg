@@ -8,6 +8,7 @@ const BOARD := Vector2(896, 576)
 const PANEL_X := 932.0
 const GOLD := Color("e8c872")
 const INK := Color("1b1620")
+const PAPERS := 3
 ## 12x14. h pelo, s piel, o ojos, c ropa, d ropa oscura, b botas, w arma.
 const SPRITE: Array[String] = [
 	"...hhhhhh...",
@@ -77,6 +78,7 @@ const LOOKS := {
 
 static var _textures: Dictionary = {}
 static var _theme: Theme
+static var _made := 0  # botones hechos: decide qué papel le toca al siguiente
 static var _frames: Dictionary = {}
 static var _images: Dictionary = {}
 static var _font: FontVariation
@@ -250,8 +252,8 @@ static func frame(name: String, edge := 14.0, inside := 8.0) -> StyleBoxTexture:
 		box.texture = image(name)
 		box.set_texture_margin_all(edge)
 		box.set_content_margin_all(inside)
-		box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
-		box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+		box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+		box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 		_frames[name] = box
 	return _frames[name]
 
@@ -272,6 +274,7 @@ static func _variation(path: String) -> FontVariation:
 	var f := FontVariation.new()
 	f.base_font = load(path)
 	f.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("lnum"): 1}
+	f.spacing_space = 1  # los espacios de Alegreya son muy estrechos
 	return f
 
 static func _field(border: Color) -> StyleBoxFlat:
@@ -291,11 +294,10 @@ static func theme() -> Theme:
 	_theme = t
 	t.default_font = font()
 	t.default_font_size = 17
-	t.set_stylebox("normal", "Button", frame("boton"))
-	t.set_stylebox("hover", "Button", frame("boton_encima"))
-	t.set_stylebox("pressed", "Button", frame("boton_pulsado"))
-	t.set_stylebox("disabled", "Button", frame("boton_apagado"))
-	t.set_stylebox("focus", "Button", frame("boton_foco"))
+	for k in PAPERS:  # tiras de papel rotas de formas distintas, para que dos vecinas no sean iguales
+		t.set_type_variation("Papel%d" % k, "Button")
+		for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+			t.set_stylebox(state, "Papel%d" % k, frame("boton_%d_%s" % [k, state]))
 	for state: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
 		t.set_color(state, "Button", INK)  # tinta sobre papel
 	t.set_color("font_disabled_color", "Button", Color("a89c88"))
@@ -319,6 +321,8 @@ static func label(text: String, font_size: int, color := Color("e9e2d6"), headin
 static func button(text: String, minimum: Vector2, action: Callable, focusable := false) -> Button:
 	var b := Button.new()
 	b.theme = theme()
+	b.theme_type_variation = "Papel%d" % (_made % PAPERS)
+	_made += 1
 	b.text = text
 	b.custom_minimum_size = minimum
 	b.focus_mode = Control.FOCUS_ALL if focusable else Control.FOCUS_NONE
@@ -328,11 +332,11 @@ static func button(text: String, minimum: Vector2, action: Callable, focusable :
 ## El mismo botón con menos aire por arriba y por abajo, para listas.
 static func slim(b: Button) -> Button:
 	for state: String in ["normal", "hover", "pressed", "disabled"]:
-		var box := theme().get_stylebox(state, "Button").duplicate() as StyleBoxTexture
-		box.content_margin_top = 3
-		box.content_margin_left = 20
+		var box := theme().get_stylebox(state, b.theme_type_variation).duplicate() as StyleBoxTexture
+		box.content_margin_top = 2
+		box.content_margin_left = 24
 		box.content_margin_right = 20
-		box.content_margin_bottom = 3
+		box.content_margin_bottom = 5
 		b.add_theme_stylebox_override(state, box)
 	return b
 

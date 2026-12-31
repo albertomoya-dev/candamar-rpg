@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bbic12277rd7"
-path="res://.godot/imported/boton_foco.png-431ac9acbfc201ec64c7b4d942bd190d.ctex"
+uid="uid://0266v02x2l55"
+path="res://.godot/imported/boton_2_normal.png-25f838c22d44876c561893301a461f0a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/img/interfaz/boton_foco.png"
-dest_files=["res://.godot/imported/boton_foco.png-431ac9acbfc201ec64c7b4d942bd190d.ctex"]
+source_file="res://assets/img/interfaz/boton_2_normal.png"
+dest_files=["res://.godot/imported/boton_2_normal.png-25f838c22d44876c561893301a461f0a.ctex"]
 
 [params]
 

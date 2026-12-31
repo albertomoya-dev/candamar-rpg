@@ -3,7 +3,7 @@ extends Control
 ## El lienzo pequeño donde se dibuja el mundo: suelo, piezas, personajes, efectos y luz.
 ## Llena la pantalla entera, sea cual sea su forma. No sabe nada de reglas.
 
-const REACH: Array[float] = [360.0, 480.0, 640.0]  # píxeles de mundo que caben de arriba abajo: cerca, normal y lejos
+const REACH: Array[float] = [360.0, 480.0, 720.0]  # píxeles de mundo que caben de arriba abajo: cerca, normal y lejos
 const CELL := Vector2(32, 24)
 const FOOT := Vector2(16, 17)  # dónde pisa un personaje dentro de su casilla
 const RISE := 40.0  # lo que sube el muro del fondo en la imagen del suelo
@@ -117,11 +117,14 @@ func _sleep_when_hidden() -> void:
 
 ## Ajusta el lienzo a la pantalla y centra la sala a la altura 'middle'. Las dos medidas, en unidades de interfaz.
 ## Si puede, cada píxel del mundo ocupa un número entero de píxeles de pantalla.
+## En pantallas muy altas manda que quepa la sala; en las muy anchas, que lleguen los alrededores.
 func fit(screen: Vector2, middle: float) -> void:
 	var real := get_viewport().get_stretch_transform().get_scale().y  # píxeles de pantalla por unidad de interfaz
-	var wish := screen.y * real / REACH[reach]
+	var least := screen.x * real / _outside.texture.get_width()
+	var most := screen.x * real / (_map.x * CELL.x)
+	var wish := clampf(screen.y * real / REACH[reach], least, most)
 	var whole := maxf(1.0, roundf(wish))
-	zoom = (whole if absf(whole / wish - 1.0) < 0.17 else wish) / real
+	zoom = (whole if whole >= least and whole <= most and absf(whole / wish - 1.0) < 0.17 else wish) / real
 	canvas = (screen / zoom).ceil()
 	size = screen
 	_view.size = canvas
@@ -131,7 +134,14 @@ func fit(screen: Vector2, middle: float) -> void:
 	_picture.size = canvas * zoom
 	var center := origin + Vector2(_map.x * CELL.x, _map.y * CELL.y - RISE) / 2.0
 	_pan = (Vector2(canvas.x / 2.0, middle / zoom) - center).round()
-	_root.position = _pan
+	_follow(_pan)
+	_light()  # también en pausa, cuando no corre _process
+	_meadow.queue_redraw()
+
+func _follow(at: Vector2) -> void:
+	_root.position = at
+	_over.position = at
+	fx.bright.position = at
 
 ## Acerca (-1) o aleja (1) la cámara. Devuelve si ha cambiado.
 static func step_reach(way: int) -> bool:
@@ -191,6 +201,10 @@ func cell_center(cell: Vector2i) -> Vector2:
 
 func to_ui(at: Vector2) -> Vector2:
 	return (at + _root.position) * zoom
+
+## Lo mismo, sin las sacudidas: para lo que hay que leer.
+func to_ui_still(at: Vector2) -> Vector2:
+	return (at + _pan) * zoom
 
 ## Si ese punto de la pantalla cae sobre el cuerpo del personaje.
 func touches(actor: Actor, ui: Vector2) -> bool:
@@ -294,9 +308,7 @@ func _process(delta: float) -> void:
 	_clock += delta
 	_frozen = maxf(0.0, _frozen - delta)
 	_shake = maxf(0.0, _shake - delta * speed)
-	_root.position = _pan + (Vector2(randi_range(-2, 2), randi_range(-1, 1)) if _shake > 0.0 else Vector2.ZERO)
-	_over.position = _root.position
-	fx.bright.position = _root.position
+	_follow(_pan + (Vector2(randi_range(-2, 2), randi_range(-1, 1)) if _shake > 0.0 else Vector2.ZERO))
 	fx.speed = speed
 	for actor in actors:
 		actor.speed = 0.0 if _frozen > 0.0 else speed

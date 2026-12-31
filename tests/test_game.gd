@@ -292,3 +292,17 @@ func test_every_answer_fits_in_the_dialogue_box() -> void:
 			view._refresh()
 			check(view.choices.position.y + view.choices.get_combined_minimum_size().y <= view.size.y - 8, "%s/%s cabe" % [id, name])
 	game.free()
+
+func test_the_name_survives_a_pause() -> void:
+	var game := open()
+	game._to_title()
+	await tree.process_frame
+	press(KEY_N, 78)
+	press(KEY_ESCAPE)
+	check(game.pause.is_open(), "un solo Esc abre la pausa")
+	press(KEY_ESCAPE, 0, false)
+	press(KEY_ESCAPE)
+	check(not game.pause.is_open(), "y otro la cierra")
+	press(KEY_O, 111)
+	equal(game.name_edit.text, "No", "se puede seguir escribiendo")
+	game.free()

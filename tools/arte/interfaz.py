@@ -65,11 +65,6 @@ def papers():
                 t = 2.45 + (n[y, x] - 0.5) * 1.5 + (fine[y, x] - 0.5) * 0.5 - (0.9 if inside < 1.6 else 0) - y / h * 0.35
                 t += 1.6 * min(1, max(0, (y - 17 + (n[y, x] - 0.5) * 16) / 8)) if inside >= 1.6 and y < 53 + fine[y, x] * 4 else 0  # limpio donde se escribe
                 c.px(x, y, PAPER[int(np.clip(t, 1, 3))])
-        stain = (r.integers(5, 12), r.integers(18, 24), r.integers(4, 7))
-        for a in range(0, 360, 4):  # cerco de un vaso
-            x, y = stain[0] + math.cos(math.radians(a)) * stain[2], stain[1] + math.sin(math.radians(a)) * stain[2]
-            if y < 28 and c.filled(round(x), round(y)) and r.random() < 0.6:
-                c.px(x, y, PAPER[1])
         c.outline()
         x = 30 + int(r.integers(-3, 4))
         c.rect(x - 1, 2, 4, 4, INK); c.rect(x - 1, 1, 3, 3, STONE[2]); c.rect(x - 1, 1, 2, 1, STONE[4]); c.px(x - 1, 2, STONE[3])
@@ -126,36 +121,37 @@ def standards():
         c.rect(25, 1, 4, 4, INK); c.rect(26, 2, 2, 2, FIRE[2] if metal is BRASS else RED[2])
         save2(c, name)
     rim(c, "estandarte_luz")
+    rim(c, "estandarte_mira", ramp("efe6d2")[0])
 
 
 def strips():
-    """Botones: tiras de papel sujetas con dos clavos. Marco de nueve partes."""
-    w, h = 64, 26
-    n = noise(w, h, 5, 61)
-    edge = [noise(80, 1, 5, 70 + s)[0] * 2.6 for s in range(4)]
-    base = Canvas(w, h)
-    for y in range(h):
-        for x in range(w):
-            inside = min(x - edge[0][y], w - 1 - x - edge[1][y], y - edge[2][x] * 0.7, h - 1 - y - edge[3][x])
-            if inside >= 0:
-                t = 3.4 + (n[y, x] - 0.5) * 0.5 - max(0, 3.2 - inside) * 0.45 - (0.6 if y > h - 4 else 0)  # sucio solo por los bordes: en medio se escribe
-                base.px(x, y, PAPER[int(np.clip(t, 1, 3))])
-    base.outline()
-    for name, tone, light in (("boton", 0.94, None), ("boton_encima", 1.0, FIRE[2]), ("boton_pulsado", 0.80, FIRE[1]), ("boton_apagado", 0.42, None)):
-        c = Canvas(w, h)
-        c.a[:] = base.a
-        c.a[:, :, :3] = (c.a[:, :, :3] * tone).astype(np.uint8)
-        if light:
-            solid = c.a[:, :, 3] > 0
-            c.a[solid & ~(np.roll(solid, 1, 0) & np.roll(solid, -1, 0) & np.roll(solid, 1, 1) & np.roll(solid, -1, 1) & (YY(h, w) > 0))] = (*light, 255)
-        for x in (4, w - 7):
-            c.rect(x, 4, 3, 3, INK); c.rect(x, 3, 2, 2, STONE[2 if tone > 0.5 else 1]); c.px(x, 3, STONE[4 if tone > 0.5 else 2])
-        save2(c, name)
-    # El elegido con el teclado: solo el filo del papel, encendido. Se pinta encima del botón.
-    solid, c = base.a[:, :, 3] > 0, Canvas(w, h)
-    inner = np.roll(solid, 1, 0) & np.roll(solid, -1, 0) & np.roll(solid, 1, 1) & np.roll(solid, -1, 1) & (YY(h, w) > 0)
-    c.a[solid & ~inner] = (*FIRE[3], 255)
-    save2(c, "boton_foco")
+    """Botones: tres tiras de papel sujetas con dos clavos, cada una con cinco estados. Marco de nueve partes."""
+    w, h = 176, 26
+    for k in range(3):
+        n = noise(w, h, 5, 61 + k)
+        edge = [noise(w + 8, 1, 5, 70 + k * 4 + s)[0] * 2.6 for s in range(4)]
+        base = Canvas(w, h)
+        for y in range(h):
+            for x in range(w):
+                inside = min(x - edge[0][y], w - 1 - x - edge[1][y], y - edge[2][x] * 0.7, h - 1 - y - edge[3][x])
+                if inside >= 0:
+                    t = 3.4 + (n[y, x] - 0.5) * 0.5 - max(0, 3.2 - inside) * 0.45 - (0.6 if y > h - 4 else 0)  # sucio solo por los bordes: en medio se escribe
+                    base.px(x, y, PAPER[int(np.clip(t, 1, 3))])
+        base.outline()
+        solid = base.a[:, :, 3] > 0
+        rim_ = solid & ~(np.roll(solid, 1, 0) & np.roll(solid, -1, 0) & np.roll(solid, 1, 1) & np.roll(solid, -1, 1) & (YY(h, w) > 0))
+        for state, tone, light in (("normal", 0.94, None), ("hover", 1.0, FIRE[2]), ("pressed", 0.80, FIRE[1]), ("disabled", 0.42, None)):
+            c = Canvas(w, h)
+            c.a[:] = base.a
+            c.a[:, :, :3] = (c.a[:, :, :3] * tone).astype(np.uint8)
+            if light:
+                c.a[rim_] = (*light, 255)
+            for x in (4, w - 7):
+                c.rect(x, 4, 3, 3, INK); c.rect(x, 3, 2, 2, STONE[2 if tone > 0.5 else 1]); c.px(x, 3, STONE[4 if tone > 0.5 else 2])
+            save2(c, "boton_%d_%s" % (k, state))
+        c = Canvas(w, h)  # el elegido con el teclado: solo el filo, encendido; se pinta encima del botón
+        c.a[rim_] = (*FIRE[3], 255)
+        save2(c, "boton_%d_focus" % k)
 
 
 def YY(h, w):

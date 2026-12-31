@@ -57,6 +57,21 @@ def caps(c, cols, rows, gaps, tones, wide=9):
     return left, right, top, front
 
 
+def earth_rim(c, cols, rows, colors):
+    """El borde de una cámara excavada: tierra desmoronada, sin una sola línea recta."""
+    w, h = c.w, c.h
+    n, fine = noise(w, h, 9, 88), noise(w, h, 4, 89)
+    front = TALL + (rows - 1) * CH
+    for y in range(h):
+        for x in range(w):
+            d = math.hypot(max(CW - x, x - (w - CW) + 1, 0), max(5 - y, y - front + 1, 0))
+            if d > 5 + n[y, x] * 11:
+                c.a[y, x] = 0
+            elif d > 0:
+                shade = max(0, 1 - abs(d - 1 - n[y, x] * 6) / 3) * (0.10 + fine[y, x] * 0.35)  # el labio, a trozos en sombra
+                c.px(x, y, pick(colors, 0.42 + (fine[y, x] - 0.5) * 0.4 - shade, x, y, 0.25))
+
+
 def spill_door(c, cell, cols, rows, wide=9):
     """El hueco de una puerta y la claridad que entra por él."""
     x, y = cell[0] * CW, TALL + cell[1] * CH
@@ -308,6 +323,9 @@ def root_line(c, points, thick, dark=0.0, end=1.0, wood=None):
             c.px(px_, py, pick((wood or ROOT)[1:], 0.45 + lit * 0.4 - dark + (0.10 if thick > 6 and k % 13 < 2 else 0), int(px_), int(py), 0.1))
 
 
+WALL_ROOTS = ((60, 8, 11), (96, -14, 7), (150, 22, 13), (196, -6, 8), (262, 12, 9), (300, -20, 14), (352, 10, 8), (396, -12, 12))  # x, caída y grosor
+
+
 def cave():
     cols, rows = 14, 9
     w, h = cols * CW, TALL + rows * CH
@@ -323,7 +341,8 @@ def cave():
     for _ in range(34):
         x, y, size = int(r.integers(CW, w - CW)), int(r.integers(10, floor - 6)), int(r.integers(3, 8))
         c.rect(x, y, size, size * 0.6 + 1, STONE[1]); c.rect(x, y, size - 1, 1, STONE[2]); c.rect(x, y + size * 0.6 + 1, size, 1, INK)
-    for x, lean, thick in ((60, 8, 11), (96, -14, 7), (150, 22, 13), (196, -6, 8), (262, 12, 9), (300, -20, 14), (352, 10, 8), (396, -12, 12)):
+    earth_rim(c, cols, rows, mud)
+    for x, lean, thick in WALL_ROOTS:
         root_line(c, [(x, -4), (x + lean * 0.4, 22), (x + lean, 44), (x + lean * 1.6, floor + 4), (x + lean * 2.4, floor + 12)], thick, 0.12, thick * 0.3)
     for _ in range(46):  # raicillas colgantes
         x, long = int(r.integers(CW, w - CW)), int(r.integers(5, 22))
@@ -347,7 +366,7 @@ def cave():
             c.rect(x, y, 6, 3, WOOD[2]); c.rect(x, y - 3, 3, 3, WOOD[2]); c.rect(x, y - 3, 3, 1, WOOD[4]); c.rect(x, y + 3, 7, 1, INK)
         else:
             c.rect(x, y, 7, 3, APRON[0]); c.rect(x, y, 7, 1, APRON[2]); c.rect(x + 1, y + 3, 5, 1, INK)
-    left, right, _, front = caps(c, cols, rows, [], [INK, mud[1], mud[2], mud[3]], 7)
+    front = TALL + (rows - 1) * CH
     for y in range(6, front):  # cantos irregulares, de tierra
         for x, s_ in ((CW, 1), (w - CW - 1, -1)):
             for k in range(int(layers[y, x] * 9) - 1):
@@ -355,6 +374,9 @@ def cave():
     for x in range(CW, w - CW):
         for k in range(int(layers[front, x] * 8) - 1):
             c.px(x, front - k, mud[2] if k < 2 else mud[1])
+    for pts, thick in (([(150, 243), (104, 236), (70, 241), (40, 252)], 8), ([(150, 243), (196, 240), (232, 235), (266, 249)], 8), ([(362, 238), (330, 241), (296, 252)], 7), ([(362, 238), (408, 244), (442, 230)], 7),
+                       ([(424, 50), (423, 26), (436, -2)], 9), ([(424, 50), (427, 80), (444, 108)], 9), ([(24, 70), (22, 48), (8, 26)], 8), ([(24, 70), (22, 98), (5, 124)], 8)):
+        root_line(c, pts, thick, 0.08, 0.8)  # raíces que muerden el borde sin pisar casillas: del medio hacia las puntas
     # por la entrada baja claridad; al fondo, el nicho
     y = TALL + 4 * CH
     for j in range(-3, CH + 3):

@@ -376,7 +376,7 @@ func test_start_and_details_are_clean() -> void:
 
 func test_it_fills_any_screen() -> void:
 	var view: BattleView = await open()
-	for shape: Vector2i in [Vector2i(2560, 1440), Vector2i(2560, 1080), Vector2i(1920, 1080), Vector2i(1366, 768), Vector2i(1920, 1200), Vector2i(1024, 768)]:
+	for shape: Vector2i in [Vector2i(2560, 1440), Vector2i(2560, 1080), Vector2i(1920, 1080), Vector2i(1366, 768), Vector2i(1920, 1200), Vector2i(1024, 768), Vector2i(5120, 1440)]:
 		tree.root.size = shape
 		for reach in Stage.REACH.size():
 			Stage.reach = reach
@@ -413,4 +413,94 @@ func test_escape_pauses_only_when_nothing_is_chosen() -> void:
 	tree.root.push_input(key)
 	check(not pause.is_open() and not tree.paused, "y con otra sigue")
 	view.free()
+	pause.free()
+
+func test_a_tall_window_shows_the_whole_room() -> void:
+	var view: BattleView = await open()
+	for shape: Vector2i in [Vector2i(1080, 1920), Vector2i(600, 1000), Vector2i(1000, 1000)]:
+		tree.root.size = shape
+		for reach in Stage.REACH.size():
+			Stage.reach = reach
+			view.fit()
+			for c: Vector2i in [Vector2i(1, 1), Vector2i(12, 7)]:
+				check(Rect2(Vector2.ZERO, view.get_viewport_rect().size).has_point(view.cell_center(c)), "se ve %s en %s, distancia %d" % [c, shape, reach])
+	Stage.reach = 1
+	tree.root.size = Vector2i(1280, 720)
+	view.free()
+
+func turn_wheel(view: BattleView, at: Vector2, button: MouseButton) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = true
+	event.position = view.get_viewport().get_screen_transform() * at
+	tree.root.push_input(event)
+
+func test_the_wheel_looks_again_under_the_mouse() -> void:
+	var view: BattleView = await open()
+	var changed := 0
+	for x in range(1, 13):
+		for y in range(1, 8):
+			Stage.reach = 1
+			view.fit()
+			var at := view.cell_center(Vector2i(x, y))
+			for button: MouseButton in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_DOWN]:
+				var before := view.hover
+				turn_wheel(view, at, button)
+				equal(view.hover, view.aim(at), "señala lo que hay debajo desde %d,%d" % [x, y])
+				changed += int(before != view.hover)
+	check(changed > 100, "la rueda cambia lo que hay debajo: %d veces" % changed)
+	Stage.reach = 1
+	view.free()
+
+func test_figures_follow_the_camera() -> void:
+	var view: BattleView = await open()
+	var foe := view.actor("jefa") if view.shown.has("jefa") else view.actor(view.battle.units[1].id)
+	view.hud.pop(foe, "12", Color.WHITE, 34)
+	var spot := view.hud._pops.get_child(0) as Node2D
+	for reach in Stage.REACH.size():
+		Stage.reach = reach
+		view.fit()
+		equal(spot.position, view.hud._head(foe), "la cifra sigue sobre su cabeza a distancia %d" % reach)
+	Stage.reach = 1
+	view.free()
+
+func test_slow_taps_in_the_enemy_turn_do_not_end_yours() -> void:
+	var view: BattleView = await open()
+	view.speed = 1.0
+	view.battle.current_team = 1  # como si el enemigo estuviera jugando
+	view.busy = true
+	view.press_space()
+	view.battle.current_team = 0
+	view._hand_over()
+	await tree.create_timer(0.4).timeout  # más que la espera normal, menos que la alargada
+	view.press_space()
+	equal(view.asked_until, 0, "el toque que llega tarde no cuenta")
+	await tree.create_timer(0.7).timeout
+	view.press_space()
+	check(view.asked_until > 0, "el siguiente, ya tranquilo, sí")
+	view.free()
+
+func test_a_whole_enemy_turn_fits_in_the_chronicle() -> void:
+	var view: BattleView = await open()
+	view.hud._log.clear()
+	for line: String in ["Turno enemigo", "Arquera usa Arco contra Humano: golpe pleno (cubierto), 3 de daño.", "Jefa usa Látigo contra Humano: golpe pleno, 5 de daño.", "Bandido usa Garrote contra Humano: ¡CRÍTICO!, 6 de daño.", "Ronda 2: tu turno"]:
+		view.hud.record(line)
+	for i in 3:
+		await tree.process_frame
+	check(view.hud._log.size.y >= view.hud._log.get_content_height(), "caben %d de %d" % [view.hud._log.size.y, view.hud._log.get_content_height()])
+	view.free()
+
+func test_quitting_asks_twice() -> void:
+	var pause := PauseMenu.new()
+	tree.root.add_child(pause)
+	pause.open()
+	pause._quit.pressed.emit()
+	equal(pause._quit.text, PauseMenu.SURE, "la primera vez avisa")
+	pause._quit.focus_exited.emit()
+	check(pause._quit.text != PauseMenu.SURE, "si se elige otra cosa, se olvida")
+	pause._quit.pressed.emit()
+	pause.close()
+	pause.open()
+	check(pause._quit.text != PauseMenu.SURE, "y al volver a abrir, también")
+	pause.close()
 	pause.free()

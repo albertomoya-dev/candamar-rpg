@@ -28,7 +28,7 @@ func _ready() -> void:
 	roll_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	Art.place(roll_label, Vector2(428, 12), Vector2(800, 28), self)
 	choices = VBoxContainer.new()
-	choices.add_theme_constant_override("separation", 4)
+	choices.add_theme_constant_override("separation", 2)
 	Art.place(choices, Vector2(20, 104), Vector2(1208, 180), self)
 	hide()
 
@@ -73,7 +73,7 @@ func _refresh() -> void:
 		child.queue_free()
 	var options := dialogue.options()
 	for i in options.size():
-		var button := Art.slim(Art.button("%d. %s" % [i + 1, dialogue.label(options[i])], Vector2(1208, 32), choose.bind(i)))
+		var button := Art.slim(Art.button("%d. %s" % [i + 1, dialogue.label(options[i])], Vector2(1208, 34), choose.bind(i)))
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		choices.add_child(button)
 

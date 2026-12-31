@@ -175,6 +175,10 @@ func _build_title() -> void:
 	name_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Art.place(name_edit, Vector2(465, 290), Vector2(350, 48), title_page)
 	name_edit.text_changed.connect(_check_name)
+	name_edit.gui_input.connect(func(event: InputEvent) -> void:  # si no, el primer Esc solo deja de escribir
+		if event.is_action_pressed("ui_cancel"):
+			name_edit.accept_event()
+			pause.open())
 	name_edit.text_submitted.connect(func(text: String) -> void:
 		if GameState.name_problem(text) == "":
 			race_buttons[0].grab_focus())

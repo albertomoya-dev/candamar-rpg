@@ -7,7 +7,7 @@ import math
 import os
 import numpy as np
 from generar import APRON, BAYER, Canvas, EARTH, GRASS, INK, LEAF, OUT, STONE, WOOD, noise, ramp
-from lugares import CH, CW, FLOUR, IRON, ROOT, SACK, TALL, masonry, root_line
+from lugares import CH, CW, FLOUR, IRON, ROOT, SACK, TALL, WALL_ROOTS, masonry, root_line
 
 W, H, BX, BY = 1728, 816, 640, 272
 ROOM_W, ROOM_H = 14 * CW, TALL + 9 * CH
@@ -190,7 +190,7 @@ def flour_trail(c, x0, y0, x1, y1, seed):
     r = np.random.default_rng(seed)
     for _ in range(150):
         t = r.random()
-        c.rect(x0 + (x1 - x0) * t + r.normal(0, 5), y0 + (y1 - y0) * t + r.normal(0, 3), int(r.integers(1, 4)), 1, FLOUR[int(r.integers(1, 4))])
+        c.rect(x0 + (x1 - x0) * t + r.normal(0, 5), y0 + (y1 - y0) * t + r.normal(0, 3), int(r.integers(1, 4)), 1, FLOUR[int(r.integers(0, 3))])
 
 
 # --- El molino por fuera -------------------------------------------------------------------------------
@@ -227,8 +227,13 @@ def mill_yard():
             c.px(x, y, GRASS[1]); c.px(x, y - 1, light); c.px(x + 1, y - 2, light); c.px(x - 1, y - 1, GRASS[2])
     # sombra del edificio y zócalo de piedra bajo el muro de delante
     paint(c, (away > 0) & (away < 9) & (fine > 0.2), [EARTH[0]], tone)
-    masonry(c, BX + 23, BY + ROOM_H - 15, ROOM_W - 46, 12, 21)
-    c.rect(BX + 23, BY + ROOM_H - 3, ROOM_W - 46, 2, INK)
+    base = BY + ROOM_H - 15
+    c.rect(BX + 17, base + 12, ROOM_W - 34, 3, INK)
+    masonry(c, BX + 23, base, ROOM_W - 46, 12, 21)
+    for x in (BX + 17, BX + ROOM_W - 28):  # sillares que rematan las dos esquinas
+        for j, wide in ((-10, 11), (-3, 9), (4, 11)):
+            left = x if x < BX + 99 else x + 11 - wide
+            c.rect(left - 1, base + j - 1, wide + 2, 9, INK); c.rect(left, base + j, wide, 7, STONE[2]); c.rect(left, base + j, wide, 1, STONE[4]); c.rect(left, base + j, 1, 7, STONE[3]); c.rect(left, base + j + 6, wide, 1, STONE[1])
     things = [
         (BY - 6, lambda: [pine(c, BX + x, BY - 4 + d, t, s) for x, d, t, s in ((34, 0, 74, 1), (78, -14, 96, 2), (128, -4, 66, 3), (322, -10, 88, 4), (372, -2, 72, 5), (418, -16, 104, 6))]),
         (BY + 40, lambda: dead_tree(c, BX - 98, BY + 46, 112, 8, -16)),
@@ -286,6 +291,10 @@ def grass():
 
 # --- La tierra alrededor de la cueva ----------------------------------------------------------------------
 
+SKULL = ("....ooooooo.....", "..oo1112211oo...", ".o112222211110..", ".o1222221111110.", "o11222111110oo1o", "o1112111110oooo1", "o011111110oooo1o", ".o0111o1110oo11o",
+         ".eo001oo11111oo.", "eeeo00o1o1o1oe..", ".eeeeoooeoeoeeee")
+
+
 def under_oak():
     c, r = Canvas(W, H), np.random.default_rng(30)
     big, mid, fine = noise(W, H, 90, 41), noise(W, H, 22, 42), noise(W, H, 5, 43)
@@ -329,21 +338,28 @@ def under_oak():
             s, long = r.choice([-1, 1]), r.uniform(24, 70)
             root_line(c, [(x, y), (x + s * long * 0.5, y + long * 0.35), (x + s * long * 0.8, y + long * r.uniform(0.7, 1.1))], thick * 0.24, 0.12, 0.8)
     BONE = APRON
-    for x, y, kind in ((BX - 128, BY + 176, 0), (BX + 520, BY + 214, 1), (BX + 548, BY + 60, 2), (BX - 150, BY + 24, 3), (BX + 150, BY + 284, 0), (BX + 610, BY + 130, 0)):
-        if kind == 0:  # calavera y costillas
-            c.rect(x - 1, y - 1, 13, 11, INK); c.rect(x, y, 11, 7, BONE[1]); c.rect(x, y, 11, 1, BONE[2]); c.rect(x + 2, y + 7, 7, 2, BONE[0]); c.rect(x + 2, y + 3, 3, 3, INK); c.rect(x + 7, y + 3, 3, 3, INK)
-            for k in range(4):
-                c.rect(x + 16 + k * 4, y + 1, 1, 7 - k, BONE[1]); c.px(x + 17 + k * 4, y, BONE[2])
+    for x, y, kind in ((BX - 134, BY + 178, 0), (BX + 520, BY + 214, 1), (BX + 548, BY + 60, 2)):
+        if kind == 0:  # calavera de perfil, medio enterrada, y las costillas que asoman detrás
+            for j, row in enumerate(SKULL):
+                for i, tone in enumerate(row):
+                    if tone != ".":
+                        c.px(x + i, y + j, INK if tone == "o" else MUD[1] if tone == "e" else BONE[int(tone)])
+            for k, tall in enumerate((9, 11, 10, 7)):
+                for j in range(tall):
+                    i = x + 21 + k * 5 + math.sqrt(j) * 1.4
+                    c.px(i, y + 11 - tall + j, BONE[1 if j < tall * 0.6 else 0]); c.px(i + 1, y + 11 - tall + j, INK)
         elif kind == 1:
             wheel(c, x, y, 14, 0.9, [DEAD[0], DEAD[1], DEAD[2], DEAD[3], DEAD[3]])
-        elif kind == 2:  # espada oxidada
+        else:  # espada oxidada
             for k in range(26):
                 c.px(x + k, y + k * 0.5, IRON[2]); c.px(x + k, y + 1 + k * 0.5, IRON[1]); c.px(x + k, y + 2 + k * 0.5, INK)
             c.rect(x - 2, y - 4, 2, 8, IRON[1]); c.rect(x - 8, y - 4, 6, 2, WOOD[2])
-        else:  # vasija
-            c.rect(x - 1, y - 1, 14, 13, INK); c.rect(x, y + 2, 12, 9, EARTH[3]); c.rect(x, y + 2, 3, 8, EARTH[4]); c.rect(x + 3, y, 6, 3, EARTH[2]); c.rect(x + 7, y + 5, 5, 6, INK)
-    bank = (away > 0) & (away < 7 + (mid - 0.5) * 8) & (gap > 22)  # labio de tierra que rodea la cámara
-    paint(c, bank, MUD, 0.42 + (fine - 0.5) * 0.4)
+    dx = np.maximum(np.maximum(BX + CW - XS, XS - (BX + ROOM_W - CW)), 0)
+    dy = np.maximum(np.maximum(BY + 5 - YS, YS - (BY + TALL + 8 * CH)), 0)
+    bank = (np.hypot(dx, dy) < 13 + (mid - 0.5) * 16) & (gap > 22)  # labio de tierra que rodea la cámara
+    paint(c, bank, MUD, 0.40 + (fine - 0.5) * 0.4, 0.25)
+    for x, lean, thick in WALL_ROOTS[::2]:  # las del muro del fondo vienen de más arriba
+        root_line(c, [(BX + x - lean * 5, -12), (BX + x - lean * 4.2, BY - 190), (BX + x - lean * 1.2, BY - 110), (BX + x - lean * 1.6, BY - 46), (BX + x, BY + 4)], thick + 8, 0.10, thick)
     hollow = np.clip(1 - gap / 34, 0, 1)
     darken(c, np.clip(0.02 + away / 400, 0, 0.86) - hollow * np.clip((BX + 90 - XS) / 500, 0, 1) * 0.75, (0.90, 0.92, 1.0))
     c.save("cueva_fuera")

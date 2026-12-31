@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b8jf75hhd7aoo"
-path="res://.godot/imported/boton_apagado.png-49ddc8fe951d594c0e3edf29c7f3a7f9.ctex"
+uid="uid://dromo01rsffm8"
+path="res://.godot/imported/boton_2_pressed.png-734e915fdb7c985e2b28a278bbe4fef7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/img/interfaz/boton_apagado.png"
-dest_files=["res://.godot/imported/boton_apagado.png-49ddc8fe951d594c0e3edf29c7f3a7f9.ctex"]
+source_file="res://assets/img/interfaz/boton_2_pressed.png"
+dest_files=["res://.godot/imported/boton_2_pressed.png-734e915fdb7c985e2b28a278bbe4fef7.ctex"]
 
 [params]
 

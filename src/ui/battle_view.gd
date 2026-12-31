@@ -37,7 +37,13 @@ func _ready() -> void:
 	stage.paint_over = marks.over
 	add_child(stage)
 	add_child(hud)
-	get_viewport().size_changed.connect(fit)
+	get_viewport().size_changed.connect(func() -> void:
+		fit()
+		look_again())
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_UNPAUSED:  # el ratón ha podido moverse con el juego parado
+		look_again.call_deferred()
 
 ## Reparte la pantalla: el mundo la llena entera y la sala queda entre las fichas y la barra.
 func fit() -> void:
@@ -125,14 +131,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			finished.emit()
 		return
 	if event is InputEventMouse:
-		var cell := aim((make_input_local(event) as InputEventMouse).position)
-		if cell != hover:
-			_hover(cell)
-			hud.hush()  # un aviso viejo no debe tapar lo que se señala ahora
-			hud.refresh_hint()
+		var ui := (make_input_local(event) as InputEventMouse).position
+		_point(aim(ui))
 		if event is InputEventMouseButton and event.pressed:
 			if event.button_index == MOUSE_BUTTON_LEFT:
-				click_at((make_input_local(event) as InputEventMouse).position)
+				click_at(ui)
 			elif event.button_index == MOUSE_BUTTON_RIGHT:
 				if selected != "":
 					_select("")
@@ -141,6 +144,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 				if Stage.step_reach(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1):
 					fit()
+					_point(aim(ui))  # con el ratón quieto, debajo hay ahora otra casilla
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var number: int = event.keycode - KEY_1
 		if number >= 0 and number < player().abilities.size():
@@ -153,13 +157,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			_select("")
 			get_viewport().set_input_as_handled()
 
-## Espacio también acelera al enemigo: los toques que llegan justo después no cuentan, y alargan la espera.
+## Espacio también acelera al enemigo: los toques de su turno y los que llegan justo después
+## no cuentan, y alargan la espera.
 func press_space() -> void:
 	var now := Time.get_ticks_msec()
-	if now >= _ready_at:
-		ask_end_turn()
-	elif can_act():
+	if battle.current_team == 1 or (can_act() and now < _ready_at):
 		_ready_at = now + 2 * SETTLE_MS
+	elif now >= _ready_at:
+		ask_end_turn()
 
 ## Un clic en la ficha de un enemigo apunta; solo pega si ya había una habilidad elegida.
 func click_at(ui: Vector2) -> void:
@@ -187,6 +192,17 @@ func aim(ui: Vector2) -> Vector2i:
 	if body != null and not is_move_option(cell):
 		return body.cell
 	return cell
+
+## Vuelve a mirar qué hay bajo el ratón cuando el mundo se ha movido sin él.
+func look_again() -> void:
+	if battle != null and is_visible_in_tree() and not hud.overlay.visible:
+		_point(aim(get_local_mouse_position()))
+
+func _point(cell: Vector2i) -> void:
+	if cell != hover:
+		_hover(cell)
+		hud.hush()  # un aviso viejo no debe tapar lo que se señala ahora
+		hud.refresh_hint()
 
 func _hover(cell: Vector2i) -> void:
 	hover = cell
@@ -339,7 +355,7 @@ func _enemy_turn() -> void:
 ## Devuelve el control al jugador o cierra la pelea.
 func _hand_over() -> void:
 	busy = false
-	_ready_at = Time.get_ticks_msec() + SETTLE_MS
+	_ready_at = maxi(_ready_at, Time.get_ticks_msec() + SETTLE_MS)
 	_hover(hover)
 	hud.refresh()
 	if battle.winner != -1:

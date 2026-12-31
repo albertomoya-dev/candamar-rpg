@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bb3lma8chtbnq"
-path="res://.godot/imported/boton_encima.png-49410cf4f8fa59f54ccaf1da2717b9cd.ctex"
+uid="uid://b8yll4p2y60jk"
+path="res://.godot/imported/boton_0_hover.png-6ee2fdb7a2e0a07dfc9b274b1b20e13b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/img/interfaz/boton_encima.png"
-dest_files=["res://.godot/imported/boton_encima.png-49410cf4f8fa59f54ccaf1da2717b9cd.ctex"]
+source_file="res://assets/img/interfaz/boton_0_hover.png"
+dest_files=["res://.godot/imported/boton_0_hover.png-6ee2fdb7a2e0a07dfc9b274b1b20e13b.ctex"]
 
 [params]
 

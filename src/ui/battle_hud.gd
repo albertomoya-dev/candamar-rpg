@@ -22,6 +22,7 @@ var _top := 0.0  # el borde de arriba de la pantalla, visto desde aquí
 var _drape := TextureRect.new()
 var _page := Control.new()
 var _bars := Node2D.new()
+var _pops := Node2D.new()  # cifras sobre las cabezas, cada una en su punto del mundo
 var _strip := Control.new()
 var _pips := Control.new()
 var _chronicle := Panel.new()
@@ -43,6 +44,8 @@ func _init(battle_view: BattleView) -> void:
 func _ready() -> void:
 	_bars.draw.connect(_draw_bars)
 	add_child(_bars)
+	_pops.z_index = 10
+	add_child(_pops)
 	_strip.draw.connect(_draw_strip)
 	_ignore(_strip, Vector2.ZERO, Vector2(1280, 120), self)
 	_chronicle.theme = Art.theme()  # crece con lo que cuenta, hasta un tope
@@ -60,6 +63,7 @@ func _ready() -> void:
 	Art.place(_info_title, Vector2(14, 9), Vector2(170, 26), _info)
 	_info_text = Art.label("", 15, TEXT)
 	_info_text.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_info_text.add_theme_constant_override("line_spacing", 0)  # como la Crónica
 	Art.place(_info_text, Vector2(14, 38), Vector2(170, 180), _info)
 	_info.hide()
 	hint = Art.label("", 17, TEXT)
@@ -131,6 +135,7 @@ func arrange(screen: Vector2) -> void:
 		sheet.position.y = _top + 20
 	_banner.position.y = _top + 140
 	_bars.queue_redraw()  # también en pausa, cuando no corre _process
+	_place_pops()
 
 ## Prepara la interfaz para una pelea nueva.
 func open(intro: String) -> void:
@@ -157,12 +162,18 @@ func _process(_delta: float) -> void:
 	if _notice != "" and Time.get_ticks_msec() > _notice_until:
 		_notice = ""
 		refresh_hint()
-	_log.size.y = clampf(_log.get_content_height() + 2.0, 42.0, 200.0)
+	_log.size.y = clampf(_log.get_content_height() + 2.0, 42.0, 320.0)  # cabe un turno enemigo entero
 	_chronicle.size.y = _log.size.y + 48.0
 	end_button.asking = Time.get_ticks_msec() < view.asked_until
 	_bars.queue_redraw()
 	_strip.queue_redraw()
 	_pips.queue_redraw()
+	_place_pops()
+
+## La cámara puede moverse mientras una cifra sube.
+func _place_pops() -> void:
+	for spot: Node2D in _pops.get_children():
+		spot.position = (view.stage.to_ui_still(spot.get_meta("at")) - position).round()
 
 # --- Avisos ---
 
@@ -209,16 +220,18 @@ func pop(actor: Actor, text: String, color: Color, font_size: int, up := 0.0, si
 	label.add_theme_constant_override("outline_size", 9)
 	label.add_theme_color_override("font_outline_color", Color("120e16"))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.z_index = 10
-	_ignore(label, Vector2.ZERO, Vector2(200, font_size + 8), self)
-	label.position = _head(actor) + Vector2(-100 + side, -font_size - 32 - up)
+	var spot := Node2D.new()
+	spot.set_meta("at", actor.position - Vector2(0, actor.height()))
+	_pops.add_child(spot)
+	_ignore(label, Vector2(-100 + side, -font_size - 32 - up), Vector2(200, font_size + 8), spot)
+	_place_pops()
 	label.pivot_offset = Vector2(100, font_size * 0.6)
 	label.scale = Vector2(1.7, 1.7)
 	var tween := create_tween()
 	tween.tween_property(label, "scale", Vector2.ONE, 0.16 / view.pace()).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(label, "position:y", label.position.y - 26, 0.95 / view.pace()).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.95 / view.pace()).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tween.tween_callback(label.queue_free)
+	tween.tween_callback(spot.queue_free)
 
 func _head(actor: Actor) -> Vector2:
 	return (view.stage.to_ui(actor.position - Vector2(0, actor.height())) - position).round()
@@ -361,9 +374,10 @@ func _aimed_change(u: Unit) -> int:
 		loss += Battle.COLLISION_DAMAGE
 	return -mini(loss, u.hp)
 
-func _draw_bar(on: CanvasItem, u: Unit, box: Rect2, font_size: int) -> void:
+## brief: solo la vida que queda, sin el máximo.
+func _draw_bar(on: CanvasItem, u: Unit, box: Rect2, change: int, brief := false) -> void:
+	const FONT_SIZE := 13
 	var hp: int = view.shown[u.id].hp
-	var change := _aimed_change(u)
 	var tint := Color("5f7f9f") if u.team == 0 else Color("b03a3e")
 	on.draw_rect(box, Color("120e16"))
 	var inner := box.grow(-2)
@@ -374,19 +388,19 @@ func _draw_bar(on: CanvasItem, u: Unit, box: Rect2, font_size: int) -> void:
 		var part := inner.size.x * absi(change) / u.max_hp
 		var pulse := 0.45 + 0.35 * sin(Time.get_ticks_msec() / 130.0)
 		on.draw_rect(Rect2(inner.position + Vector2(full - part if change < 0 else full, 0), Vector2(part, inner.size.y)), Color(1, 0.9, 0.7, pulse) if change < 0 else Color(0.6, 0.95, 0.55, pulse))
-	var base := Vector2(box.position.x, box.get_center().y + font_size * 0.32)
-	if change == 0 or box.size.x < 36.0:  # con la cámara lejos solo cabe una cifra
-		_figure(on, base, "%d/%d" % [hp, u.max_hp] if box.size.x >= 36.0 else str(hp + change), box.size.x, font_size)
+	var base := Vector2(box.position.x, box.get_center().y + FONT_SIZE * 0.32)
+	if change == 0:
+		_figure(on, base, str(hp) if brief else "%d/%d" % [hp, u.max_hp], box.size.x, FONT_SIZE)
 		return
-	var was := str(hp)  # «13 ▸ 5»: la punta se dibuja, porque la flecha de la letra no se lee tan pequeña
-	var wide := Art.font().get_string_size(was, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	var after := Art.font().get_string_size(str(hp + change), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	base.x = roundf(box.get_center().x - (wide + 16.0 + after) / 2.0)
-	_figure(on, base, was, -1, font_size)
-	_figure(on, base + Vector2(wide + 16, 0), str(hp + change), -1, font_size)
-	var tip := Vector2(base.x + wide + 5, roundf(box.get_center().y))
-	on.draw_rect(Rect2(tip + Vector2(-1, -5), Vector2(8, 10)), Color("120e16"))
-	for k in 3:
+	var was := str(hp) if box.size.x >= 46.0 else ""  # «13 ▸ 5», o «▸ 5» con la cámara lejos
+	var wide := Art.font().get_string_size(was, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x + 5.0 if was != "" else 0.0
+	var after := Art.font().get_string_size(str(hp + change), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
+	base.x = roundf(box.get_center().x - (wide + 11.0 + after) / 2.0)
+	_figure(on, base, was, -1, FONT_SIZE)
+	_figure(on, base + Vector2(wide + 11, 0), str(hp + change), -1, FONT_SIZE)
+	var tip := Vector2(base.x + wide, roundf(box.get_center().y))  # la punta se dibuja: la de la letra no se lee tan pequeña
+	on.draw_rect(Rect2(tip + Vector2(-1, -5), Vector2(10, 10)), Color("120e16"))
+	for k in 4:
 		on.draw_rect(Rect2(tip + Vector2(k * 2, -4 + k), Vector2(2, 8 - k * 2)), Art.GOLD)
 
 func _figure(on: CanvasItem, base: Vector2, text: String, wide: float, font_size: int) -> void:
@@ -398,11 +412,17 @@ func _figure(on: CanvasItem, base: Vector2, text: String, wide: float, font_size
 func _draw_bars() -> void:
 	if view.battle == null:
 		return
-	for u in view.battle.units:
-		var data: Dictionary = view.shown[u.id]
-		if data.alive and u.id != view.striking and (data.hp < u.max_hp or u.cell == view.hover or u.id == view.acting):
-			var wide := clampf(Stage.CELL.x * view.stage.zoom - 4.0, 28.0, 52.0)
-			_draw_bar(_bars, u, Rect2(_head(data.actor) + Vector2(-roundf(wide / 2.0), -18), Vector2(wide, 14)), 13)
+	var cell := Stage.CELL.x * view.stage.zoom
+	for aimed: bool in [false, true]:  # la del apuntado, encima de sus vecinas
+		for u in view.battle.units:
+			var data: Dictionary = view.shown[u.id]
+			var change := _aimed_change(u)
+			if aimed != (change != 0) or not data.alive or u.id == view.striking or not (data.hp < u.max_hp or u.cell == view.hover or u.id == view.acting):
+				continue
+			var wide := clampf(cell - 4.0, 28.0, 52.0)
+			if aimed:
+				wide = maxf(wide, 48.0 if cell >= 36.0 else 32.0)
+			_draw_bar(_bars, u, Rect2(_head(data.actor) + Vector2(-roundf(wide / 2.0), -18), Vector2(wide, 14)), change, true)
 
 func _alive() -> Array[Unit]:
 	return view.battle.units.filter(func(u: Unit) -> bool: return view.shown[u.id].alive)
@@ -427,17 +447,23 @@ func _draw_strip() -> void:
 		var u := alive[i]
 		var now := u.id == view.acting
 		var card := _card_box(i, alive.size())
-		var at := card.position + Vector2(0, 8 if now else 0)  # el que actúa cuelga un poco más
-		if now or u.cell == view.hover:
-			_strip.draw_texture(Art.image("estandarte_luz"), at - Vector2(4, 4), Color.WHITE if now else Color("efe6d2", 0.75))
+		var aimed := u.cell == view.hover and not now
+		var at := card.position + Vector2(0, 8 if now else 4 if aimed else 0)  # el que actúa cuelga un poco más
+		if now or aimed:
+			_strip.draw_texture(Art.image("estandarte_luz" if now else "estandarte_mira"), at - Vector2(4, 4))
 		_strip.draw_rect(Rect2(at + Vector2(28, 8), Vector2(52, 56)), Color("120e16"))
 		Actor.portrait(_strip, u.kind, Rect2(at + Vector2(30, 14), Vector2(48, 50)))
 		_strip.draw_texture(Art.image("estandarte_aliado" if u.team == 0 else "estandarte_enemigo"), at)
 		_strip.draw_string(Art.heading_font(), at + Vector2(10, 84), u.name, HORIZONTAL_ALIGNMENT_CENTER, CARD.x - 20, 15, Art.GOLD if now else Color("efe6d2"))
-		_draw_bar(_strip, u, Rect2(at + Vector2(16, 88), Vector2(76, 14)), 13)
+		_draw_bar(_strip, u, Rect2(at + Vector2(16, 88), Vector2(76, 14)), _aimed_change(u))
 		var side := 0
-		for part: String in view.shown[u.id].wounds:  # las heridas, prendidas a los lados del respaldo
-			_strip.draw_texture(Art.image("herida_" + part), at + Vector2(0 if side == 0 else 84, 38))
+		for part: String in view.shown[u.id].wounds:  # las heridas cuelgan de un hilo, a los lados de la punta
+			var tag := Rect2(at + Vector2(2 if side == 0 else 78, 120), Vector2(28, 28))
+			_strip.draw_rect(Rect2(tag.position + Vector2(13, -14), Vector2(2, 16)), Color("8f6c42"))
+			_strip.draw_rect(tag, Color("120e16"))
+			_strip.draw_rect(tag.grow(-2), Color("33263f"))
+			_strip.draw_rect(Rect2(tag.position + Vector2(2, 2), Vector2(24, 2)), Color("6a4a7c"))
+			_strip.draw_texture(Art.image("herida_" + part), tag.position + Vector2(2, 2))
 			side += 1
 
 func _draw_pips() -> void:
