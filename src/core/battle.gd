@@ -165,6 +165,53 @@ func damage_range(unit: Unit, ability_id: String) -> Array[int]:
 func attack_damage(unit: Unit, ability_id: String) -> int:
 	return maxi(1, roundi(unit.power * float(GameData.ability(ability_id).mult) * unit.damage_factor()))
 
+## Probabilidad en tanto por ciento de roce, pleno y crítico.
+func odds(attacker: Unit, target: Unit, ability_id: String) -> Array[int]:
+	var covered: bool = GameData.ability(ability_id).get("ranged", false) and has_cover(attacker, target)
+	var graze := GRAZE_MAX_COVER if covered else GRAZE_MAX
+	var crit := 101 - CRIT_MIN
+	return [graze, 100 - graze - crit, crit]
+
+## Dónde acabaría una unidad al empujarla, si choca y contra quién.
+func push_result(target: Unit, from: Vector2i, steps: int) -> Dictionary:
+	var dir := (target.cell - from).sign()
+	var cell := target.cell
+	for i in steps:
+		var other := unit_at(cell + dir)
+		if is_solid(cell + dir) or other != null:
+			return {"to": cell, "hits": true, "other": other}
+		cell += dir
+	return {"to": cell, "hits": false, "other": null}
+
+## Alcanza con ese ataque de una casilla a otra, sin mirar energía ni espera.
+func in_reach(ability_id: String, from: Vector2i, to: Vector2i) -> bool:
+	var a := GameData.ability(ability_id)
+	var dist := distance(from, to)
+	return a.kind == "attack" and dist >= int(a.min_range) and dist <= int(a.range) and (dist == 1 or line_clear(from, to))
+
+## Casillas que una unidad podría atacar en su próximo turno, moviéndose antes.
+func threat(unit: Unit) -> Dictionary:
+	var cells := {}
+	for from: Vector2i in reachable(unit):
+		for y in size.y:
+			for x in size.x:
+				var to := Vector2i(x, y)
+				if not cells.has(to) and not walls.has(to) and unit.abilities.any(in_reach.bind(from, to)):
+					cells[to] = true
+	return cells
+
+## Quién podría atacar a la unidad en su próximo turno si estuviera en esa casilla.
+func who_reaches(unit: Unit, at: Vector2i) -> Array[Unit]:
+	var back := unit.cell
+	unit.cell = at
+	var result: Array[Unit] = []
+	for foe in units:
+		if foe.is_alive() and foe.team != unit.team and reachable(foe).keys().any(func(from: Vector2i) -> bool:
+				return foe.abilities.any(in_reach.bind(from, at))):
+			result.append(foe)
+	unit.cell = back
+	return result
+
 # --- Órdenes ---
 
 func apply(command: Dictionary) -> Array[Dictionary]:
@@ -257,25 +304,18 @@ func _attack(u: Unit, target: Unit, ability_id: String, a: Dictionary, events: A
 			target.wounds[part] = true
 			events.append({"type": "wound", "unit": target.id, "part": part})
 	if a.has("push"):
-		_push(target, (target.cell - u.cell).sign(), int(a.push), events)
+		_push(target, u.cell, int(a.push), events)
 
-func _push(target: Unit, dir: Vector2i, steps: int, events: Array[Dictionary]) -> void:
+func _push(target: Unit, attacker_cell: Vector2i, steps: int, events: Array[Dictionary]) -> void:
 	var from := target.cell
-	var other: Unit = null
-	var collided := false
-	for i in steps:
-		var next := target.cell + dir
-		other = unit_at(next)
-		if is_solid(next) or other != null:
-			collided = true
-			break
-		target.cell = next
+	var result := push_result(target, attacker_cell, steps)
+	target.cell = result.to
 	if target.cell != from:
 		events.append({"type": "push", "unit": target.id, "from": from, "to": target.cell})
-	if collided:
+	if result.hits:
 		_collide(target, events)
-		if other != null:
-			_collide(other, events)
+		if result.other != null:
+			_collide(result.other, events)
 
 func _collide(u: Unit, events: Array[Dictionary]) -> void:
 	u.hp = maxi(0, u.hp - COLLISION_DAMAGE)

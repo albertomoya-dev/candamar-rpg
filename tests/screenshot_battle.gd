@@ -17,8 +17,8 @@ func _run() -> void:
 	if part in ["", "1"]:
 		await _open("molino", "humano", 5)
 		await _shot("a_reposo")
-		view.hover = Vector2i(4, 3)
-		view._refresh()
+		view._hover(Vector2i(4, 3))
+		view.hud.refresh()
 		await _shot("a_mover")
 		await _ability("tajo", "humano", Vector2i(5, 4), Vector2i(6, 4), [0.28, 0.40])
 		await _ability("empujon", "orco", Vector2i(3, 3), Vector2i(4, 3), [0.20, 0.45])
@@ -44,9 +44,9 @@ func _run() -> void:
 		await create_timer(0.6).timeout
 		view._play([{"type": "death", "unit": root_foe.id}] as Array[Dictionary])
 		await _moments("muerte", [0.9])
-		view.overlay_title.text = "Victoria"
-		view.overlay.modulate.a = 1.0
-		view.overlay.show()
+		view.hud.overlay_title.text = "Victoria"
+		view.hud.overlay.modulate.a = 1.0
+		view.hud.overlay.show()
 		await _shot("d_victoria")
 	quit()
 
@@ -56,13 +56,14 @@ func _ability(id: String, race: String, from: Vector2i, target: Vector2i, second
 	if target != from:
 		_put(view.battle.units[1].id, target)
 	view.player().abilities[0] = id
+	(view.hud.bar.get_child(0) as AbilityCard).id = id
 	view.player().hp = 24
 	view.shown["jugador"].hp = 24
-	view._refresh()
+	view.hud.refresh()
 	view.choose_ability(id)
 	if target != from:
-		view.hover = target
-		view._refresh()
+		view._hover(target)
+		view.hud.refresh()
 		await _shot("b_%s_0" % id)
 		view.click_cell(target)
 	await _moments(id, seconds)

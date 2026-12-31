@@ -37,7 +37,7 @@ BLUE = ramp("1d2233 33415a 4f6685 8199ae")
 STRAW = ramp("3a2a1e 6a4f2c 9a7a44 c4a566")
 CRIMSON = ramp("3a1220 6e1f2a a5352f d2603f")
 PLUM = ramp("1e1626 35253d 523a58 7a5a78")
-ROOT = ramp("1c1519 3b2b2a 614a3a 8e7050")
+ROOT = ramp("1c1519 47312a 7a573c ab8457")  # madera viva: más cálida y clara que la del decorado
 
 
 def over(base, layer, sep=None):
@@ -302,8 +302,12 @@ def pose(spec, view, anim, i):
         p.update([dict(lean=3, shift=2, W=(152, 118), O=(20, -20), weapon=140, head=(2, -1)),
                   dict(crouch=4, W=(112, 100), O=(58, 160), weapon=115, head=(-1, 3))][i])
     elif anim == "caer":
-        p.update(dict(lean=5, crouch=leg - 4, W=(88, 84), O=(80, 70), feet=[(-8, 0), (-3, 0)], head=(2, 4), armed=False) if side else
-                 dict(crouch=leg - 4, W=(100, 86), O=(80, 94), head=(1, 4), armed=False))
+        p.update([dict(lean=-9, crouch=2, shift=-3, W=(30, -50), O=(-20, -70), weapon=-70, feet=[(-5, 0), (5, -2)], head=(-3, 0)),
+                  dict(lean=5, crouch=leg - 4, W=(88, 84), O=(80, 70), feet=[(-8, 0), (-3, 0)], head=(2, 4), armed=False),
+                  dict(lean=13, crouch=leg - 2, shift=2, W=(60, 24), O=(48, 14), feet=[(-10, 0), (-6, 0)], head=(5, 8), armed=False)][i] if side else
+                 [dict(lean=4, shift=2, W=(172, 128), O=(8, -40), weapon=150, head=(2, -2)),
+                  dict(crouch=leg - 4, W=(100, 86), O=(80, 94), head=(1, 4), armed=False),
+                  dict(lean=8, crouch=leg - 2, shift=2, W=(122, 96), O=(48, 70), head=(5, 8), armed=False)][i])
     elif anim == "muerto":
         p.update([dict(lean=-2, W=(-118, -84), O=(62, 118), feet=[(-1, 0), (6, -2)], head=(-1, 0), armed=False),
                   dict(lean=2, W=(-62, -100), O=(118, 80), feet=[(-3, 0), (1, 0)], head=(1, 1), armed=False)][i])
@@ -316,6 +320,9 @@ def draw(spec, view, anim="quieto", i=0, blink=False):
     p = pose(spec, view, anim, i)
     side, back = view == 2, view == 1
     arms = spec.get("heavy", spec.get("weapon")) if anim == "fuerte" else spec.get("weapon")
+    slung = "heavy" in spec and anim != "muerto" and not (anim == "fuerte" and i > 0)  # el arma grande, a la espalda
+    if "heavy" in spec and anim == "fuerte" and i == 0:
+        p["armed"] = False  # la mano va a buscarla
     rune = anim == "hoja" and i in (0, 1, 2, 3) or anim == "cargar" and i > 0
     p["armed_o"] = anim not in ("caer", "muerto")
     mirror = -1 if back else 1
@@ -329,6 +336,13 @@ def draw(spec, view, anim="quieto", i=0, blink=False):
     def mid(y):  # eje del cuerpo a esa altura
         return hip_x + lean * min(1.0, max(0.0, (hip_y - y) / spec["torso"]))
 
+    def sling():
+        s = 1 if back else -1
+        at_ = (mid(top + 9) + (5 if side else -5 * s), top + 12) if not side else (mid(top + 9) - 1, top + 13)
+        over(c, weapon(at_, -118 if side else -90 + 34 * -s, spec["heavy"], 1), INK)
+
+    if slung and not back:
+        sling()
     # piernas: 0 la izquierda de la pantalla (o la lejana), 1 la otra
     feet = p["feet"] if not back else [(-p["feet"][1][0], p["feet"][1][1]), (-p["feet"][0][0], p["feet"][0][1])]
     for k in sorted((0, 1), key=lambda n: feet[n][1] if not side else n):
@@ -430,6 +444,8 @@ def draw(spec, view, anim="quieto", i=0, blink=False):
                 arm(which)
     if "mantle" in spec:
         spec["mantle"](c, view, mid, top)
+    if slung and back:
+        sling()
     # cabeza
     layer, hx, hy = head(spec, view, blink or anim in ("muerto",) or (anim == "herido" and i == 0), mid(top), top, p)
     over(c, layer, INK if not side else None)
@@ -478,8 +494,8 @@ def head(spec, view, blink, x, top, p):
     return layer, hx, hy
 
 
-ANIMS = {"quieto": 2, "parpadeo": 1, "andar": WALK, "atacar": 5, "herido": 2, "caer": 1, "muerto": 2, "esquivar": 2}
-HERO = {"empujar": 4, "volcar": 4, "lanzar": 5, "cargar": 4, "hoja": 5, "aliento": 3}
+ANIMS = {"quieto": 2, "parpadeo": 1, "andar": WALK, "atacar": 5, "herido": 2, "caer": 3, "muerto": 2, "esquivar": 2}
+HERO = {"fuerte": 5, "empujar": 4, "volcar": 4, "lanzar": 5, "cargar": 4, "hoja": 5, "aliento": 3}
 
 
 def sheet(name):
@@ -1412,6 +1428,9 @@ JEFA = HUMAN | {
 
 # --- Raíces con hambre ---------------------------------------------------------
 
+LIVE = (206, 170, 118)
+
+
 def moss(c, seed, amount):
     """Musgo y tierra en las partes altas de la madera."""
     r = np.random.default_rng(seed)
@@ -1442,6 +1461,8 @@ def maw(c, x, y, rx, ry, embers, seed=0):
 def finish(c, seed, amount):
     moss(c, seed, amount)
     solid = c.a[:, :, 3] > 0
+    rim = solid & ~np.roll(np.roll(solid, 1, axis=0), 1, axis=1) & (c.a[:, :, :3].sum(axis=2) > 150) & (c.a[:, :, 1] <= c.a[:, :, 0])
+    c.a[rim] = (*LIVE, 255)  # filo claro arriba a la izquierda: las separa del fondo
     c.a[grow(solid) & ~solid] = (*INK, 255)
     return c
 
@@ -1460,8 +1481,8 @@ def raigon(view, anim="quieto", i=0, blink=False):
             over(c, limb([(x + d * a, y - h), (x + d * b, y - h + 8)], (1.2, 3.4), ROOT), ROOT[0])
         maw(c, x + d * 4, y - 9, 2.4, 5, ())
         return finish(c, 5, 0.25)
-    lean = {"atacar": (-3, -6, 7, 8, 3)[i % 5], "herido": (-6, -2)[i % 2], "esquivar": (-5, -2)[i % 2]}.get(anim, 0)
-    low = {"atacar": (0, -2, 7, 8, 3)[i % 5], "herido": (1, 4)[i % 2], "caer": 13, "esquivar": 2}.get(anim, 0) + (1 if anim == "quieto" and i == 1 else 0)
+    lean = {"atacar": (-3, -6, 7, 8, 3)[i % 5], "herido": (-6, -2)[i % 2], "caer": (-7, 2, 8)[i % 3], "esquivar": (-5, -2)[i % 2]}.get(anim, 0)
+    low = {"atacar": (0, -2, 7, 8, 3)[i % 5], "herido": (1, 4)[i % 2], "caer": (2, 13, 22)[i % 3], "esquivar": 2}.get(anim, 0) + (1 if anim == "quieto" and i == 1 else 0)
     if phase is not None:
         lean, low = 1.5 * math.sin(phase), round(abs(math.sin(phase)) * 2)
     dx, slim = lean * (1 if side else 0.35), 0.72 if side else 1.0
@@ -1518,7 +1539,7 @@ def raigon(view, anim="quieto", i=0, blink=False):
     if not back:
         gape = 2.5 if anim == "atacar" and i in (1, 2) else 0
         hx, hy = at(0, 34)
-        lit = () if blink or anim == "caer" else ((-2, -3, 2), (1, 2, 1)) if not side else ((0, -3, 2),)
+        lit = () if blink or anim == "caer" and i else ((-2, -3, 2), (1, 2, 1)) if not side else ((0, -3, 2),)
         maw(c, round(hx) + (7 if side else 0), round(hy), 3.6 + gape * 0.6, 8 + gape, lit)
     if side:
         arm(1, True)
@@ -1547,7 +1568,7 @@ def raicilla(view, anim="quieto", i=0, blink=False):
         return finish(c, 8, 0.28)
     jump = (0, 0, -10, -5, 0)[i % 5] if anim == "atacar" else 0
     dash = {"atacar": (-3, -6, 11, 10, 3)[i % 5], "herido": (-5, -2)[i % 2], "esquivar": (-7, -2)[i % 2]}.get(anim, 0)
-    low = {"atacar": (2, 4, 0, 1, 1)[i % 5], "herido": (-1, 3)[i % 2], "caer": 5}.get(anim, 0) + (1 if anim == "quieto" and i == 1 else 0)
+    low = {"atacar": (2, 4, 0, 1, 1)[i % 5], "herido": (-1, 3)[i % 2], "caer": (-3, 4, 6)[i % 3]}.get(anim, 0) + (1 if anim == "quieto" and i == 1 else 0)
     if phase is not None:
         low = -round(abs(math.sin(phase)) * 1.6)
     bx, by = x + (dash if side else 0), y - 11 + low + jump + (0 if side else dash * (-0.5 if back else 0.5))
@@ -1566,8 +1587,8 @@ def raicilla(view, anim="quieto", i=0, blink=False):
         over(c, limb([base, bend, polar(bend, a + (14 if k % 2 else -14), long * 0.5)], (3, 2, 0.8), ROOT, 0.1 * (k % 2)), ROOT[0])
     if not back:
         gape = 2.6 if anim == "atacar" and i in (1, 2) else 0
-        lit = () if blink or anim == "caer" else ((0, -2, 2),) if side else ((-1, -2, 2),)
-        maw(c, round(bx) + (4 if side else 0), round(by), 2.2 + gape, 5.6 + gape * 0.5, lit, 1)
+        lit = () if blink or anim == "caer" and i else ((-1, -3, 3),)
+        maw(c, round(bx) + (4 if side else 0), round(by), 3.4 + gape, 6.4 + gape * 0.5, lit, 1)
     return finish(c, 8, 0.28)
 
 

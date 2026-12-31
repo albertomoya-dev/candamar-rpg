@@ -9,7 +9,7 @@ from generar import BAYER, Canvas, INK, STONE, WOOD, EARTH, PLASTER, LEAF, GRASS
 CW, CH, TALL = 32, 24, 40
 IRON = ramp("23252f 454b58 737b86 b4bbbd")
 FLOUR = ramp("6d6463 8f8677 b3a88f d3c8b0")
-ROOT = ramp("1c1519 3b2b2a 614a3a 8e7050")
+ROOT = ramp("15141c 292430 43393f 645957")  # raíces muertas: frías y apagadas
 SACK = ramp("3a3029 5f4f3e 87735a ab9676")
 
 
@@ -284,7 +284,7 @@ def sacks():
 
 # --- Bajo el roble ---------------------------------------------------------------
 
-def root_line(c, points, thick, dark=0.0, end=1.0):
+def root_line(c, points, thick, dark=0.0, end=1.0, wood=None):
     """Una raíz redondeada que sigue los puntos y se afina hasta 'end'."""
     path = [points[0], *points, points[-1]]
     pts = []
@@ -306,7 +306,7 @@ def root_line(c, points, thick, dark=0.0, end=1.0):
         for t in np.arange(-half, half + 0.01, 0.5):
             px_, py = x + nx / long * t, y + ny / long * t
             lit = -(nx / long * t * 0.75 + ny / long * t * 0.55) / max(0.5, half)
-            c.px(px_, py, pick(ROOT[1:], 0.45 + lit * 0.4 - dark + (0.10 if thick > 6 and k % 13 < 2 else 0), int(px_), int(py), 0.1))
+            c.px(px_, py, pick((wood or ROOT)[1:], 0.45 + lit * 0.4 - dark + (0.10 if thick > 6 and k % 13 < 2 else 0), int(px_), int(py), 0.1))
 
 
 def cave():
@@ -334,8 +334,8 @@ def cave():
         edge = floor + int(layers[10, x] * 4) - 2
         c.rect(x, edge, 1, 3, INK if x % 3 else mud[0])
     # suelo: raíces que afloran, guijarros, huesecillos y pisadas viejas
-    for pts, thick in (([(40, 120), (92, 132), (130, 118), (182, 130)], 5), ([(410, 96), (360, 110), (322, 100), (270, 112)], 5), ([(180, 246), (236, 228), (300, 238), (352, 224)], 6),
-                       ([(60, 214), (110, 206), (150, 218)], 4), ([(420, 196), (380, 206), (330, 196)], 4), ([(250, 80), (262, 120), (240, 160)], 4)):
+    for pts, thick in (([(40, 120), (92, 132), (130, 118), (182, 130)], 5), ([(180, 246), (236, 228), (270, 240)], 5),
+                       ([(60, 214), (110, 206), (150, 218)], 4), ([(250, 80), (262, 120), (240, 160)], 4)):
         root_line(c, pts, thick, 0.05, 1.2)
     for _ in range(170):
         x, y, size = int(r.integers(CW, w - CW)), int(r.integers(floor + 4, h - CH - 2)), int(r.integers(1, 4))
@@ -362,14 +362,13 @@ def cave():
         for i in range(CW + 10):
             if abs(j - CH / 2) < CH / 2 + 3 - max(0, i - CW) * 0.6 and i / CW * 1.25 > BAYER[j % 4][i % 4] + 0.10 + abs(j - CH / 2) / CH * 0.5:
                 c.px(i, y + j, pick(mud, 0.30 + i / CW * 0.25, i, j, 0.4))
-    x = w - CW
-    for j in range(-5, 21):
-        for i in range(-2, 22):
-            if ((i - 9) / 11) ** 2 + ((j - 8) / 12) ** 2 < 1:
-                c.px(x + i, y + j, INK if j < 13 else STONE[2])
-            elif ((i - 9) / 13) ** 2 + ((j - 8) / 14) ** 2 < 1:
-                c.px(x + i, y + j, STONE[3 if j < 4 else 1])
-    c.rect(x + 7, y + 11, 4, 3, FIRE[1]); c.rect(x + 7, y + 11, 3, 1, FIRE[2]); c.px(x + 6, y + 9, FIRE[1]); c.px(x + 11, y + 9, FIRE[1])
+    for j in range(-6, CH + 5):  # el nicho, excavado en la pared del fondo
+        deep = 8.5 * math.sqrt(max(0, 1 - ((j - CH / 2) / 17) ** 2)) + (layers[y + j, 5] - 0.5) * 3
+        for i in range(-3, round(deep) + 1):
+            c.px(w - CW + i, y + j, mud[2] if i >= deep - 1 else mud[1] if i >= deep - 2.5 or j < -2 else INK if i > 1 else mud[0])
+    for j, half in ((15, 1), (16, 2), (17, 2)):  # la llama, en el suelo del nicho
+        c.rect(w - CW + 4 - half, y + j - 3, half * 2, 1, FIRE[1 if j > 15 else 2])
+    c.rect(w - CW + 3, y + 13, 2, 2, FIRE[3]); c.rect(w - CW + 1, y + 15, 6, 1, STONE[1])
     c.save("cueva")
     pillars(); mushrooms()
 

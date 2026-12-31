@@ -42,11 +42,11 @@ func test_full_game_through_the_view() -> void:
 			break
 		await view._send(EnemyAI.next_command(view.battle))
 	check(view.battle.winner != -1, "termina")
-	check(view.overlay.visible, "muestra el final")
+	check(view.hud.overlay.visible, "muestra el final")
 	for u in view.battle.units:
 		equal(view.shown[u.id].hp, u.hp, "vida mostrada de " + u.id)
 	await view.start(Battle.create("molino", "orco", 6), Vector2(1, 4))
-	check(view.can_act() and not view.overlay.visible, "se puede repetir")
+	check(view.can_act() and not view.hud.overlay.visible, "se puede repetir")
 	view.free()
 
 func test_undo_and_reach_preview() -> void:
@@ -54,29 +54,33 @@ func test_undo_and_reach_preview() -> void:
 	equal(view.reach_from(Vector2i(6, 3)).keys(), ["honda"], "desde lejos solo llega la honda")
 	check(view.reach_from(Vector2i(9, 4)).has("tajo"), "al lado llega el tajo")
 	await view.click_cell(Vector2i(3, 4))
-	check(not view.undo_button.disabled, "botón activo")
+	check(not view.hud.undo_button.disabled, "botón activo")
 	await view.undo_move()
 	equal([view.player().cell, view.shown["jugador"].pos], [Vector2i(1, 4), Vector2(1, 4)], "vuelve")
-	check(view.undo_button.disabled, "botón apagado")
+	check(view.hud.undo_button.disabled, "botón apagado")
 	view.free()
 
 func test_cooldown_is_visible() -> void:
 	var view: BattleView = await open()
-	check((view.bar.get_child(3) as Button).text.contains("espera 3"), "se ve antes de usarla")
+	var card := view.hud.bar.get_child(3) as AbilityCard
+	equal([card.cooldown, card.wait], [3, 0], "se ve antes de usarla")
 	view.player().cooldowns["hoja_cargada"] = 2
-	view._refresh()
-	check((view.bar.get_child(3) as Button).text.contains("lista en 2 turnos"), "cuenta atrás")
+	view.hud.refresh()
+	equal(card.wait, 2, "cuenta atrás")
+	view.player().cooldowns["hoja_cargada"] = 4  # recién usada: las reglas guardan uno más
+	view.hud.refresh()
+	equal(card.wait, 3, "nunca promete más espera de la anunciada")
 	await tree.process_frame
-	check(view.bar.position.x + view.bar.size.x <= view.undo_button.position.x, "la barra no tapa otros botones")
+	check(view.hud.bar.position.x + view.hud.bar.size.x <= view.hud.end_button.position.x, "la barra no tapa otros botones")
 	view.free()
 
 func test_damage_is_shown_before_attacking() -> void:
 	var view: BattleView = await open()
-	check((view.bar.get_child(0) as Button).text.contains("daño 8"), "en el botón")
+	equal((view.hud.bar.get_child(0) as AbilityCard).detail, "daño 8", "en el papel")
 	view.battle.units[1].cell = Vector2i(2, 4)
-	view.hover = Vector2i(2, 4)
-	view._refresh()
-	check(view.hint.text.contains("8 de daño (roce 4, crítico 12)"), "al apuntar: " + view.hint.text)
+	view._hover(Vector2i(2, 4))
+	view.hud.refresh()
+	check(view.hud.hint.text.contains("8 de daño (70 %) · roce 4 (20 %) · crítico 12 y herida (10 %)"), "al apuntar: " + view.hud.hint.text)
 	view.free()
 
 func wait_for(view: BattleView) -> void:
@@ -135,17 +139,18 @@ func test_every_ability_plays_to_the_end() -> void:
 			var foe := view.battle.units[1]
 			foe.cell = me.cell + Vector2i(maxi(1, int(a.min_range)), 0)
 			view._place(foe.id, Vector2(foe.cell))
+			view.choose_ability(id)
+			equal(view.selected, id, "elegida")
 			if a.kind == "heal":
 				await view.choose_ability(id)
 			else:
-				view.choose_ability(id)
-				equal(view.selected, id, "elegida")
 				await view.click_cell(foe.cell)
 			check(me.energy < me.max_energy or int(a.energy) == 0, "se ha usado " + id)
 			for u in view.battle.units:
 				equal(view.shown[u.id].hp, u.hp, "%s: vida de %s" % [id, u.id])
 				equal(view.shown[u.id].pos, Vector2(u.cell), "%s: sitio de %s" % [id, u.id])
 				check((view.shown[u.id].actor as Actor).position.is_equal_approx(view.stage.foot(Vector2(u.cell))), "%s: dibujo de %s" % [id, u.id])
+				equal(view.shown[u.id].wounds, u.wounds, "%s: heridas de %s" % [id, u.id])
 				equal(view.shown[u.id].alive, u.is_alive(), "%s: %s en pie" % [id, u.id])
 	view.free()
 
@@ -182,4 +187,125 @@ func test_a_new_battle_leaves_nothing_behind() -> void:
 	equal(view.shown.size(), view.battle.units.size(), "fichas")
 	equal(view.stage._world.get_children().filter(func(n: Node) -> bool: return n is Actor).size(), view.battle.units.size(), "dibujos")
 	check(view.stage._tables.is_empty(), "la cueva no tiene mesas")
+	view.free()
+
+## Coloca a la primera enemiga en esa casilla y devuelve su unidad.
+func bring_foe(view: BattleView, cell: Vector2i) -> Unit:
+	var foe := view.battle.units[1]
+	foe.cell = cell
+	view._place(foe.id, Vector2(cell))
+	return foe
+
+func test_clicking_the_body_hits_that_enemy() -> void:
+	var view: BattleView = await open()
+	var foe := bring_foe(view, Vector2i(2, 4))
+	var face := view.stage.to_ui(view.actor(foe.id).position - Vector2(0, view.actor(foe.id).height() - 6))
+	check(view.stage.cell_at(face) != foe.cell, "la cara cae en la casilla de arriba")
+	equal(view.aim(face), foe.cell, "pero apunta al enemigo")
+	equal(view.aim(view.cell_center(Vector2i(4, 2))), Vector2i(4, 2), "el suelo libre sigue siendo suelo")
+	var card := view.hud._card_box(1, 4).get_center()
+	equal(view.aim(card), foe.cell, "su ficha también vale")
+	view.free()
+
+func test_push_forecast_matches_the_rules() -> void:
+	var view: BattleView = await open()
+	var hits := 0
+	for y in range(1, 8):
+		for x in range(2, 13):
+			for id: String in ["empujon", "embate"]:
+				var battle := Battle.create("molino", "humano", x * y)
+				if battle.is_solid(Vector2i(x, y)) or battle.is_solid(Vector2i(x - 1, y)) or battle.unit_at(Vector2i(x, y)) != null:
+					continue
+				battle.units[0].abilities[1] = id
+				battle.units[0].cell = Vector2i(x - 1, y)
+				var foe := battle.units[3]
+				foe.cell = Vector2i(x, y)
+				foe.hp = 500
+				var forecast := battle.push_result(foe, battle.units[0].cell, int(GameData.ability(id).push))
+				var events := battle.apply({"type": "ability", "unit": "jugador", "ability": id, "target": foe.cell})
+				equal(foe.cell, forecast.to, "cae donde se anuncia")
+				equal(events.any(func(e: Dictionary) -> bool: return e.type == "collide" and e.unit == foe.id), forecast.hits, "choca si se anuncia")
+				hits += int(forecast.hits)
+	check(hits > 5, "hay choques de los que hablar")
+	view.free()
+
+func test_enemy_reach_covers_what_they_really_do() -> void:
+	for id: String in ["molino", "cueva"]:
+		for dice in 12:
+			var battle := Battle.create(id, "humano", dice)
+			for step in 200:
+				if battle.winner != -1:
+					break
+				if battle.current_team == 0:
+					var before := battle.snapshot()
+					var me := battle.units[0]
+					var reached := battle.who_reaches(me, me.cell).map(func(u: Unit) -> String: return u.id)
+					var threats := {}
+					for foe in battle.units.slice(1):
+						if foe.is_alive():
+							threats[foe.id] = battle.threat(foe).has(me.cell)
+							equal(threats[foe.id], reached.has(foe.id), "las dos cuentas coinciden")
+					equal(battle.snapshot(), before, "mirar no cambia nada")
+				battle.apply(EnemyAI.next_command(battle))
+	var alone := Battle.create("molino", "humano", 1)  # sin nadie que estorbe, quien ataca estaba anunciado
+	for foe in alone.units.slice(2):
+		foe.hp = 0
+	alone.units[1].cell = Vector2i(9, 2)
+	for step in 60:
+		var me := alone.units[0]
+		var warned := alone.who_reaches(me, me.cell).size() > 0
+		alone.apply({"type": "end_turn", "team": 0})
+		var attacked := false
+		while alone.current_team == 1 and alone.winner == -1:
+			for e in alone.apply(EnemyAI.next_command(alone)):
+				attacked = attacked or e.type == "attack"
+		check(warned or not attacked, "nadie ataca sin aviso")
+		me.hp = me.max_hp
+
+func test_unusable_abilities_say_why() -> void:
+	var view: BattleView = await open()
+	equal(view.pointless("aliento"), "vida completa", "aliento sano")
+	equal(view.pointless("tajo"), "nadie al alcance", "tajo lejos")
+	equal(view.blocked("tajo"), "", "pero se puede mirar su alcance")
+	view.choose_ability("aliento")
+	equal(view.selected, "", "no se elige")
+	check(view.hud.hint.text.contains("vida completa"), "lo explica: " + view.hud.hint.text)
+	view.player().energy = 0
+	equal(view.blocked("hoja_cargada"), "falta energía", "sin energía")
+	var foe := bring_foe(view, Vector2i(5, 4))
+	await view.click_cell(foe.cell)
+	check(view.hud.hint.text.contains("demasiado lejos"), "un clic lejano no se pierde: " + view.hud.hint.text)
+	equal(view.player().cell, Vector2i(1, 4), "y no mueve a nadie")
+	view.battle.tables.clear()
+	view.player().energy = 8
+	equal(view.blocked("volcar_mesa"), "no hay mesas", "sin mesas")
+	view.free()
+
+func test_ending_the_turn_asks_when_something_is_left() -> void:
+	var view: BattleView = await open()
+	await view.ask_end_turn()
+	equal(view.battle.round_number, 1, "la primera vez solo avisa")
+	check(view.hud.hint.text.contains("otra vez"), "avisa: " + view.hud.hint.text)
+	await view.ask_end_turn()
+	equal(view.battle.round_number, 2, "la segunda termina")
+	view.player().moved = true
+	view.player().acted = true
+	await view.ask_end_turn()
+	check(view.battle.round_number == 3 or view.battle.winner != -1, "sin nada pendiente no pregunta")
+	view.free()
+
+func test_start_and_details_are_clean() -> void:
+	var view: BattleView = await open()
+	for id: String in view.shown:
+		equal(view.actor(id).gesture, "quieto", "en reposo al empezar")
+	var foe := bring_foe(view, Vector2i(2, 4))
+	view._hover(foe.cell)
+	view.point_at_ability("honda")
+	equal(view.pointed_foe(), null, "al pasar a un papel se suelta al enemigo")
+	equal(view.hud._info_title.text, "Honda", "la ficha es la del papel")
+	view.battle.winner = 0
+	view._hand_over()
+	check(view.hud.overlay.visible and view.hud.continue_button.disabled, "un clic con prisa no se salta el final")
+	while view.hud.continue_button.disabled:
+		await tree.process_frame
 	view.free()

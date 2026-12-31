@@ -25,6 +25,7 @@ var place: Dictionary
 var fx := Effects.new()
 var actors: Array[Actor] = []
 var speed := 1.0
+var watched: Array[Actor] = []  # a quienes ninguna criatura enorme debe tapar
 var paint_ground := Callable()  # lo que quien la usa dibuja en el suelo
 var paint_over := Callable()  # y por encima de la luz
 
@@ -80,13 +81,27 @@ func _ready() -> void:
 	add_child(fx)
 	var picture := TextureRect.new()
 	picture.texture = _view.get_texture()
-	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	picture.material = ShaderMaterial.new()
+	(picture.material as ShaderMaterial).shader = _sharp()
 	picture.stretch_mode = TextureRect.STRETCH_SCALE
 	picture.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(picture)
 	picture.size = SIZE * ZOOM
 	visibility_changed.connect(_sleep_when_hidden)
 	_sleep_when_hidden()
+
+## Píxeles nítidos e iguales también cuando la ventana no es múltiplo exacto (1366x768).
+static func _sharp() -> Shader:
+	var shader := Shader.new()
+	shader.code = """shader_type canvas_item;
+void fragment() {
+	vec2 size = 1.0 / TEXTURE_PIXEL_SIZE;
+	vec2 at = UV * size;
+	vec2 seam = floor(at + 0.5);
+	COLOR = texture(TEXTURE, (seam + clamp((at - seam) / fwidth(at), -0.5, 0.5)) / size);
+}"""
+	return shader
 
 func _sleep_when_hidden() -> void:
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if is_visible_in_tree() else SubViewport.UPDATE_DISABLED
@@ -100,6 +115,7 @@ func open(id: String, map_size: Vector2i, walls: Array, tables: Array) -> void:
 		child.queue_free()
 	fx.clear()
 	actors.clear()
+	watched.clear()
 	_tall.clear()
 	_tables.clear()
 	_glows.clear()
@@ -139,6 +155,11 @@ func cell_center(cell: Vector2i) -> Vector2:
 
 func to_ui(at: Vector2) -> Vector2:
 	return (at + _root.position) * ZOOM
+
+## Si ese punto de la pantalla cae sobre el cuerpo del personaje.
+func touches(actor: Actor, ui: Vector2) -> bool:
+	var local := ui / ZOOM - _root.position - actor.position
+	return absf(local.x) <= 13.0 and local.y <= 4.0 and local.y >= -actor.height()
 
 func add_actor(kind: String, cell: Vector2) -> Actor:
 	var actor := Actor.new(kind)
@@ -183,6 +204,30 @@ func flip_table(cell: Vector2i) -> void:
 	fx.dust(rest, 14)
 	fx.splinters(rest, 5)
 	shake(0.10)
+
+## Raíces que revientan el suelo: las puntas salen por detrás de quien está encima
+## y solo una franja baja queda por delante, para que se le siga viendo.
+func sprout(at: Vector2, seconds: float) -> void:
+	const FRAMES := 5
+	const FRONT := 11
+	var texture := Art.picture(Effects.FOLDER + "brote.png")
+	var size_ := Vector2(texture.get_width() / float(FRAMES), texture.get_height())
+	for front: bool in [false, true]:
+		var node := Node2D.new()
+		node.position = at + Vector2(0, 0.6 if front else -0.6)
+		node.set_meta("frame", 0)
+		node.draw.connect(func() -> void:
+			var top := size_.y - FRONT if front else 0.0
+			var tall := float(FRONT) if front else size_.y - FRONT
+			node.draw_texture_rect_region(texture, Rect2(-size_.x / 2, top - size_.y + 5, size_.x, tall), Rect2(int(node.get_meta("frame")) * size_.x, top, size_.x, tall)))
+		_world.add_child(node)
+		var tween := node.create_tween()
+		for i in FRAMES:
+			tween.tween_callback(func() -> void:
+				node.set_meta("frame", i)
+				node.queue_redraw())
+			tween.tween_interval(seconds / FRAMES / speed)
+		tween.tween_callback(node.queue_free)
 
 # --- Luz, sacudida y pausa ---
 
@@ -237,6 +282,13 @@ func _see_through(delta: float) -> void:
 			var gap := node.position - a.position
 			return a.gesture != "muerto" and gap.y > 0 and gap.y < sprite.texture.get_height() - 8 and absf(gap.x) < sprite.texture.get_width() * 0.5)
 		sprite.modulate.a = move_toward(sprite.modulate.a, 0.38 if hides else 1.0, delta * 4.0)
+	for big in actors:  # las criaturas enormes no esconden a quien importa en ese momento
+		if big.height() < 50.0 or big.gesture == "muerto":
+			continue
+		var covers := watched.any(func(a: Actor) -> bool:
+			var gap := big.position - a.position
+			return a != big and a.gesture != "muerto" and gap.y > 2.0 and gap.y < big.height() - 12.0 and absf(gap.x) < 26.0)
+		big.fade = move_toward(big.fade, 0.45 if covers else 1.0, delta * 4.0)
 
 func _light() -> void:
 	var m := _shade.material as ShaderMaterial
@@ -273,7 +325,7 @@ func _draw_ground() -> void:
 		paint_ground.call(_ground)
 	fx.draw_ground(_ground)
 	for node in _world.get_children():
-		if node is Actor and node.gesture == "muerto":
+		if (node is Actor and node.gesture == "muerto") or (not node is Actor and node.get_child_count() == 0):
 			continue
 		var wide: float = 10.0 if node is Actor else (node.get_child(0) as Sprite2D).texture.get_width() * 0.5
 		_ground.draw_set_transform(node.position.round(), 0.0, Vector2(1, 0.34))

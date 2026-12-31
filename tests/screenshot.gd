@@ -30,8 +30,8 @@ func _run() -> void:
 	while game.battle_view.busy:
 		await process_frame
 	game.battle_view.player().cooldowns["hoja_cargada"] = 2
-	game.battle_view.hover = Vector2i(8, 2)
-	game.battle_view._refresh()
+	game.battle_view._hover(Vector2i(8, 2))
+	game.battle_view.hud.refresh()
 	await _shot("8_pelea")
 	game.battle_view.hide()
 	game.explore.show()

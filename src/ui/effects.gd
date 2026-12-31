@@ -142,7 +142,8 @@ func pool(at: Vector2, kind: String) -> void:
 ## Un proyectil. Con arco, la piedra sube y baja; las runas van rectas y dejan estela.
 func fly(kind: String, from: Vector2, to: Vector2, up: float, seconds: float) -> void:
 	var node := Node2D.new()
-	var texture: Texture2D = Art.picture(FOLDER + kind + ".png")
+	var straight := kind == "certera"  # la misma piedra, pero tensa y con estela
+	var texture: Texture2D = Art.picture(FOLDER + ("piedra" if straight else kind) + ".png")
 	var glows := kind == "media_luna"
 	var path := to - from
 	node.draw.connect(func() -> void:
@@ -157,7 +158,12 @@ func fly(kind: String, from: Vector2, to: Vector2, up: float, seconds: float) ->
 		if glows and randf() < 0.8:
 			var b := _bit(ground + Vector2(randf_range(-6, 6), randf_range(-8, 8)), -path.normalized() * 20.0, up, 0.0, RUNES.pick_random(), 0.35)
 			b.weight = 0.0
-			b.glows = true, 0.0, 1.0, seconds / speed)
+			b.glows = true
+		if straight:
+			for i in 3:
+				var b := _bit(ground - path.normalized() * i * 4.0, Vector2.ZERO, up, 0.0, Color("e6dfca") if i < 2 else DUST[1], 0.16)
+				b.weight = 0.0
+				b.size = 2.0, 0.0, 1.0, seconds / speed)
 	await tween.finished
 	node.queue_free()
 

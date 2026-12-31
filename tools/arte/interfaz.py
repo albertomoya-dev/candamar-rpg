@@ -42,14 +42,91 @@ def frame(name, size, fill, border, corner=True, grain=0.0, glow=None):
     save2(c, name)
 
 
+def folds(x, y, h, grain):
+    """Pliegues que caen a plomo: cresta clara, valle oscuro, y algo más anchos cuanto más abajo."""
+    wave = math.sin((x + math.sin(x * 0.045) * 9) * math.tau / 15 + y * 0.012)
+    return int(np.clip(1.55 + wave * 1.25 - y / h * 0.35 + (grain - 0.5) * 0.7, 0, 3))
+
+
+def drape():
+    """El paño que cubre el pie de la pantalla: dobladillo bordado y pliegues. Encima se clavan los papeles."""
+    w, h = 640, 68
+    c, n = Canvas(w, h), noise(w, h, 7, 11)
+    for x in range(w):
+        sag = round(1.5 + 1.5 * math.sin(x * math.tau / 80))  # cuelga de clavos
+        for y in range(sag, h):
+            t = folds(x, y, h, n[y, x])
+            c.px(x, y, CLOTH[max(0, t - (1 if y > 9 else 0))])
+        c.px(x, sag, INK); c.px(x, sag + 1, CLOTH[3]); c.px(x, sag + 2, BRASS[2 if x % 4 else 3]); c.px(x, sag + 3, CLOTH[0])
+        c.px(x, sag + 6, BRASS[1 if x % 6 < 3 else 2]) if x % 6 not in (2, 5) else None
+    for x in range(0, w, 80):
+        c.rect(x + 59, 2, 3, 3, STONE[3]); c.px(x + 59, 2, STONE[4]); c.rect(x + 59, 5, 3, 1, INK)
+    save2(c, "pano_barra")
+
+
+PAPER = ramp("3b2c22 8c7454 b59c72 cfba8c")
+
+
+def papers():
+    """Seis papeles rotos, clavados con un clavo: cada habilidad es una nota distinta."""
+    for k in range(6):
+        w, h = 60, 59
+        c, r = Canvas(w, h), np.random.default_rng(40 + k)
+        n, fine = noise(w, h, 13, 20 + k), noise(w, h, 3, 30 + k)
+        edge = [noise(80, 1, 6, 50 + k * 4 + s)[0] * 3.4 + noise(80, 1, 2, 90 + k * 4 + s)[0] * 1.6 for s in range(4)]
+        torn = int(r.integers(0, 4))  # una esquina que falta
+        for y in range(h):
+            for x in range(w):
+                inside = min(x - edge[0][y] + 1, w - 2 - x - edge[1][y] + 1, y - edge[2][x] + 1, h - 2 - y - edge[3][x] + 1)
+                cx, cy = (x if torn % 2 == 0 else w - 1 - x), (y if torn > 1 else h - 1 - y)
+                inside = min(inside, cx + cy - 5 - k % 3)
+                if inside < 0:
+                    continue
+                t = 2.45 + (n[y, x] - 0.5) * 1.5 + (fine[y, x] - 0.5) * 0.5 - (0.9 if inside < 1.6 else 0) - y / h * 0.35
+                c.px(x, y, PAPER[int(np.clip(t, 1, 3))])
+        stain = (r.integers(12, 48), r.integers(34, 52), r.integers(4, 8))
+        for a in range(0, 360, 4):  # cerco de un vaso
+            x, y = stain[0] + math.cos(math.radians(a)) * stain[2], stain[1] + math.sin(math.radians(a)) * stain[2]
+            if c.filled(round(x), round(y)) and r.random() < 0.6:
+                c.px(x, y, PAPER[1])
+        c.outline()
+        x = 30 + int(r.integers(-3, 4))
+        c.rect(x - 1, 2, 4, 4, INK); c.rect(x - 1, 1, 3, 3, STONE[2]); c.rect(x - 1, 1, 2, 1, STONE[4]); c.px(x - 1, 2, STONE[3])
+        save2(c, "papel_%d" % (k + 1))
+        light = Canvas(w + 4, h + 4)  # el filo de luz de la elegida
+        solid = np.zeros((h + 4, w + 4), bool); solid[2:-2, 2:-2] = c.a[:, :, 3] > 0
+        for _ in range(2):
+            solid = P.grow(solid)
+        light.a[solid] = (*FIRE[2], 255)
+        save2(light, "papel_%d_luz" % (k + 1))
+
+
+def seal():
+    """Sello de lacre con el trono vacío: termina el turno."""
+    wax = ramp("3a0f18 6f1f2a 9c2f35 c9564a")
+    c, n = Canvas(40, 40), noise(400, 1, 40, 8)[0]
+    for y in range(40):
+        for x in range(40):
+            dx, dy = x - 19.5, y - 19.5
+            a, r = math.atan2(dy, dx), math.hypot(dx, dy)
+            rim = 16.6 + math.sin(a * 3 + 1) * 1.1 + math.sin(a * 7) * 0.7
+            if r < rim:
+                light = -(dx + dy) / 34
+                t = 1.75 + light * 1.4 if r > 12.6 else 1.25 + light * 0.4
+                t += 0.9 if 12.6 < r < 13.8 and light < -0.1 else -1.0 if 12.0 < r <= 12.8 and light > 0.1 else 0
+                c.px(x, y, wax[int(np.clip(t, 0, 3))])
+    for x, y, w, h in ((14, 11, 2, 18), (24, 11, 2, 18), (16, 12, 8, 1), (16, 21, 8, 2), (16, 23, 1, 1), (23, 23, 1, 1), (14, 9, 2, 2), (24, 9, 2, 2), (19, 9, 2, 3), (17, 10, 6, 1)):
+        c.rect(x + 1, y + 1, w, h, wax[0]); c.rect(x, y, w, h, wax[3])
+    c.outline(); save2(c, "lacre")
+
+
 def cloth(name, w, h):
     """Tira de paño de luto, deshilachada por los lados: lleva los avisos."""
     c, r, n = Canvas(w, h), np.random.default_rng(5), noise(w, h, 9, 6)
     for y in range(h):
         left, right = 3 + int(r.integers(0, 5)), w - 4 - int(r.integers(0, 5))
         for x in range(left, right):
-            fold = math.sin(x * 0.21 + n[y, x] * 3) * 0.14 + (n[y, x] - 0.5) * 0.3
-            c.px(x, y, CLOTH[int(np.clip((0.52 + fold - abs(y - h / 2) / h * 0.5) * 4, 0, 3))])
+            c.px(x, y, CLOTH[folds(x, y, h, n[y, x])])
         if r.random() < 0.5:
             c.px(left - 2, y, CLOTH[1]); c.px(right + 1, y, CLOTH[1])
     c.rect(7, 2, w - 14, 1, CLOTH[3]); c.rect(7, h - 3, w - 14, 1, CLOTH[0])
@@ -152,7 +229,15 @@ def icons():
 
 
 def small():
-    """Señales pequeñas: energía, heridas, y si queda moverse o actuar."""
+    """Señales pequeñas: energía, espera, heridas, y si queda moverse o actuar."""
+    c = Canvas(9, 11)  # reloj de arena
+    c.rect(1, 0, 7, 1, WOOD[2]); c.rect(1, 10, 7, 1, WOOD[1])
+    for y in range(1, 10):
+        half = abs(y - 5) * 0.62 + 0.5
+        c.rect(4.5 - half, y, half * 2, 1, APRON[2] if y < 5 else APRON[1])
+        if y in (3, 4) or y > 6:
+            c.rect(4.5 - half * 0.7, y, max(1, half * 1.4), 1, FIRE[1])
+    c.outline(); save2(c, "espera")
     for name, colors in (("energia", (RUNE[1], RUNE[3], RUNE[0])), ("energia_vacia", (NIGHT[2], NIGHT[3], NIGHT[1]))):
         c = Canvas(9, 11)
         for y in range(9):
@@ -181,7 +266,7 @@ def effects():
         part = Canvas(44, 48)
         for n, (x, lean, tall, thick) in enumerate(((14, -9, 24, 5), (30, 10, 22, 5), (22, -3, 38, 7), (25, 7, 30, 5), (18, -14, 15, 4))):
             up = tall * grow_
-            root_line(part, [(x, 44), (x + lean * 0.3, 44 - up * 0.5), (x + lean, 44 - up)], thick, 0.08 * (n % 3), 0.8)
+            root_line(part, [(x, 44), (x + lean * 0.3, 44 - up * 0.5), (x + lean, 44 - up)], thick, 0.08 * (n % 3), 0.8, P.ROOT)
         for x in range(6, 39):  # tierra levantada
             high = 3 + 2 * math.sin(x * 0.9 + f) - abs(x - 22) * 0.12
             part.rect(x, 45 - high, 1, high + 1, ramp("3d302f 54423a 6e5846")[(x + f) % 3])
@@ -221,5 +306,5 @@ if __name__ == "__main__":
     frame("boton_apagado", 16, NIGHT[1], [NIGHT[0], NIGHT[2], NIGHT[3], NIGHT[3]], corner=False)
     ally, foe = ramp("16202c 2d4359 4f7192 9db8d6"), ramp("2a1216 571f2c 8f2f35 d9594a")
     frame("ficha_aliado", 16, NIGHT[1], ally, corner=False); frame("ficha_enemigo", 16, NIGHT[1], foe, corner=False); frame("ficha_activa", 16, NIGHT[2], [BRASS[1], BRASS[3], BRASS[3], FIRE[2]], corner=False)
-    cloth("pano", 180, 22); cloth("pano_grande", 360, 44)
+    cloth("pano", 180, 22); cloth("pano_grande", 360, 44); drape(); papers(); seal()
     icons(); small(); effects()

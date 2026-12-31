@@ -17,7 +17,7 @@ const TIMES := {
 	"cargar": [0.14, 0.14, 0.16, 0.16],
 	"aliento": [0.26, 0.30, 0.34],
 	"esquivar": [0.16, 0.14], "herido": [0.14, 0.22],
-	"caer": [0.34], "muerto": [1.0],
+	"caer": [0.16, 0.30, 0.13], "muerto": [1.0],
 }
 const HIT_FRAME := {"atacar": 2, "hoja": 2, "fuerte": 2, "empujar": 1, "volcar": 2, "lanzar": 3, "aliento": 1}
 const STAYS: Array[String] = ["caer", "muerto", "cargar"]

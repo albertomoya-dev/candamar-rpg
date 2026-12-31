@@ -9,7 +9,7 @@
     ],
     "spills": [{"at": [2.84, 1.0], "half": 9, "power": 0.30, "tint": "dia"}, {"at": [11.15, 1.0], "half": 11, "power": 0.45, "tint": "dia"}],
     "pieces": {"7,1": "pilar", "7,4": "", "7,5": "muela", "7,7": "pilar2"},
-    "props": [{"img": "sacos", "at": [11.9, 8.9]}, {"img": "sacos", "at": [2.4, 9.0]}]
+    "props": [{"img": "sacos", "at": [11.3, 1.12]}, {"img": "sacos", "at": [1.8, 1.12]}]
   },
   "cueva": {
     "floor": "cueva",
@@ -18,10 +18,10 @@
       {"at": [0.2, 4.4], "radius": 150, "power": 0.75, "tint": "dia"},
       {"at": [13.3, 4.3], "radius": 150, "power": 0.95, "tint": "fuego"},
       {"at": [4.0, 1.0], "radius": 74, "power": 0.55, "tint": "setas"},
-      {"at": [10.6, 8.0], "radius": 88, "power": 0.60, "tint": "setas"},
+      {"at": [12.7, 1.0], "radius": 74, "power": 0.55, "tint": "setas"},
       {"at": [9.4, 1.0], "radius": 96, "power": 0.60, "tint": "setas"}
     ],
     "pieces": {"7,1": "raiz_2", "7,2": "raiz_1", "6,4": "raiz_3", "7,6": "raiz_2", "7,7": "raiz_1"},
-    "props": [{"img": "setas", "at": [4.0, 1.0]}, {"img": "setas2", "at": [9.4, 1.0]}, {"img": "setas", "at": [10.6, 8.7]}, {"img": "setas2", "at": [2.2, 8.6]}]
+    "props": [{"img": "setas", "at": [4.0, 1.0]}, {"img": "setas2", "at": [9.4, 1.0]}, {"img": "setas", "at": [12.7, 1.05]}, {"img": "setas2", "at": [1.5, 1.05]}]
   }
 }

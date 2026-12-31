@@ -13,9 +13,11 @@ uniform int light_count = 0;
 uniform float clock = 0.0;
 uniform bool lit = true; // de día, los cristales y faroles se ven apagados
 
-// Colores que brillan solos: el fuego y las runas (FIRE y RUNE en tools/arte/generar.py).
-const vec3 GLOW[8] = {vec3(184.0, 86.0, 43.0), vec3(235.0, 156.0, 63.0), vec3(255.0, 216.0, 121.0), vec3(255.0, 244.0, 196.0),
-	vec3(63.0, 127.0, 147.0), vec3(127.0, 196.0, 196.0), vec3(196.0, 240.0, 220.0), vec3(244.0, 255.0, 240.0)};
+// Colores que brillan solos: el fuego y las runas (FIRE y RUNE en tools/arte/generar.py)
+// y los dos aros de BattleMarks (quién actúa y quién es enemigo).
+const vec3 GLOW[10] = {vec3(184.0, 86.0, 43.0), vec3(235.0, 156.0, 63.0), vec3(255.0, 216.0, 121.0), vec3(255.0, 244.0, 196.0),
+	vec3(63.0, 127.0, 147.0), vec3(127.0, 196.0, 196.0), vec3(196.0, 240.0, 220.0), vec3(244.0, 255.0, 240.0),
+	vec3(240.0, 197.0, 92.0), vec3(226.0, 88.0, 70.0)};
 
 float bayer(ivec2 p) {
 	int m[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
@@ -33,9 +35,9 @@ void fragment() {
 	vec3 base = texture(screen, SCREEN_UV).rgb;
 	vec2 p = floor(UV * size);
 	float d = 0.5 + (bayer(ivec2(p)) - 0.5) * 0.45; // tramado solo en el borde de cada banda
-	int which = 8;
-	for (int i = 0; i < 8; i++) if (distance(base * 255.0, GLOW[i]) < 1.5) which = i;
-	bool glows = which < 8;
+	int which = 10;
+	for (int i = 0; i < 10; i++) if (distance(base * 255.0, GLOW[i]) < 1.5) which = i;
+	bool glows = which < 10;
 	if (which < 4 && !lit) {
 		glows = false;
 		base = dot(base, vec3(0.33)) > 0.75 ? vec3(0.42, 0.47, 0.50) : vec3(0.24, 0.28, 0.33);

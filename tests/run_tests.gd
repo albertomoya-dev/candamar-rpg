@@ -35,6 +35,10 @@ func _run() -> void:
 		if not (file.begins_with("test_") and file.ends_with(".gd")) or file == "test_case.gd" or (filter != "" and not file.contains(filter)):
 			continue
 		var script: GDScript = load("res://tests/" + file)
+		if script == null or not script.can_instantiate():
+			failed += 1
+			print("FALLA %s: no compila\n   %s" % [file, "\n   ".join(catcher.take())])
+			continue
 		for method in script.get_script_method_list():
 			if not str(method.name).begins_with("test_"):
 				continue
@@ -43,6 +47,7 @@ func _run() -> void:
 			await case.call(method.name)
 			if case.checks == 0:
 				case.failures.append("no comprobó nada")
+			await process_frame  # los errores que llegan tarde son de esta prueba
 			for error in catcher.take():
 				if not case.failures.has(error):
 					case.failures.append(error)
@@ -51,6 +56,11 @@ func _run() -> void:
 			else:
 				failed += 1
 				print("FALLA %s.%s\n   %s" % [file, method.name, "\n   ".join(case.failures)])
+	await process_frame
+	var late := catcher.take()
+	if not late.is_empty():
+		failed += 1
+		print("FALLA al terminar\n   " + "\n   ".join(late))
 	print("%d correctas, %d fallidas" % [passed, failed])
 	OS.remove_logger(catcher)
 	quit(1 if failed > 0 or passed == 0 else 0)

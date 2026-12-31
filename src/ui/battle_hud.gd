@@ -1,0 +1,405 @@
+class_name BattleHud
+extends Control
+## La interfaz del combate: fichas de turno, barras de vida, papeles de habilidades y avisos.
+## Solo enseña lo que sabe BattleView; no da órdenes por su cuenta.
+
+const SCREEN := Vector2(1280, 720)
+const WARN := Color("ffb04a")
+const TEXT := Color("e0d8c8")
+const CARD := Vector2(186, 58)
+const WOUND_TEXT := {"brazo": "Brazo herido: pega un cuarto menos.", "pierna": "Pierna herida: se mueve 2 casillas menos."}
+
+var view: BattleView
+var bar := HBoxContainer.new()
+var hint: Label
+var end_button := SealButton.new()
+var undo_button: Button
+var overlay := ColorRect.new()
+var overlay_title: Label
+var continue_button: Button
+
+var _bars := Node2D.new()
+var _strip := Control.new()
+var _pips := Control.new()
+var _log := RichTextLabel.new()
+var _info := Panel.new()
+var _info_title: Label
+var _info_text: Label
+var _banner := TextureRect.new()
+var _banner_text: Label
+var _banner_tween: Tween
+var _notice := ""
+var _notice_until := 0
+
+func _init(battle_view: BattleView) -> void:
+	view = battle_view
+	mouse_filter = MOUSE_FILTER_IGNORE
+	size = SCREEN
+
+func _ready() -> void:
+	_bars.draw.connect(_draw_bars)
+	add_child(_bars)
+	_strip.draw.connect(_draw_strip)
+	_ignore(_strip, Vector2.ZERO, Vector2(1280, 72), self)
+	var record := Panel.new()  # la crónica de la pelea
+	record.theme = Art.theme()
+	_ignore(record, Vector2(1060, 92), Vector2(196, 452), self)
+	Art.place(Art.label("Crónica", 17, Art.GOLD, true), Vector2(14, 8), Vector2(160, 24), record)
+	_log.theme = Art.theme()
+	_log.bbcode_enabled = true
+	_log.scroll_following = true
+	_log.scroll_active = false
+	_log.add_theme_font_size_override("normal_font_size", 15)
+	_ignore(_log, Vector2(14, 36), Vector2(170, 402), record)
+	_info.theme = Art.theme()
+	_ignore(_info, Vector2(24, 92), Vector2(196, 230), self)
+	_info_title = Art.label("", 19, Art.GOLD, true)
+	Art.place(_info_title, Vector2(14, 9), Vector2(170, 26), _info)
+	_info_text = Art.label("", 15, TEXT)
+	_info_text.autowrap_mode = TextServer.AUTOWRAP_WORD
+	Art.place(_info_text, Vector2(14, 38), Vector2(170, 180), _info)
+	_info.hide()
+	hint = Art.label("", 17, TEXT)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_constant_override("outline_size", 8)
+	hint.add_theme_color_override("font_outline_color", Color("120e16"))
+	Art.place(hint, Vector2(24, 557), Vector2(1232, 26), self)
+	var drape := TextureRect.new()
+	drape.texture = Art.image("pano_barra")
+	_ignore(drape, Vector2(0, 586), Vector2(1280, 136), self)
+	bar.add_theme_constant_override("separation", 6)
+	Art.place(bar, Vector2(264, 598), Vector2(750, 118), self)
+	_pips.draw.connect(_draw_pips)
+	_ignore(_pips, Vector2(48, 610), Vector2(200, 100), self)
+	end_button.pressed.connect(view.ask_end_turn)
+	Art.place(end_button, Vector2(1040, 594), Vector2(216, 80), self)
+	undo_button = Art.slim(Art.button("Deshacer  [Z]", Vector2(166, 30), view.undo_move))
+	Art.place(undo_button, Vector2(1090, 678), Vector2(166, 30), self)
+	_banner.texture = Art.image("pano")
+	_ignore(_banner, Vector2(460, 92), Vector2(360, 44), self)
+	_banner_text = Art.label("", 26, Color("efe6d2"), true)
+	_banner_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner_text.add_theme_constant_override("outline_size", 8)
+	_banner_text.add_theme_color_override("font_outline_color", Color("1f1426"))
+	Art.place(_banner_text, Vector2(0, 3), Vector2(360, 36), _banner)
+	_banner.hide()
+	_build_overlay()
+
+func _ignore(control: Control, at: Vector2, box: Vector2, parent: Node) -> void:
+	control.mouse_filter = MOUSE_FILTER_IGNORE
+	Art.place(control, at, box, parent)
+
+func _build_overlay() -> void:
+	overlay.color = Color(0.05, 0.04, 0.07, 0.78)
+	overlay.z_index = 20
+	Art.place(overlay, Vector2.ZERO, SCREEN, self)
+	var cloth := TextureRect.new()
+	cloth.texture = Art.image("pano_grande")
+	Art.place(cloth, Vector2(280, 250), Vector2(720, 88), overlay)
+	overlay_title = Art.label("", 48, Color("f0c55c"), true)
+	overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	overlay_title.add_theme_constant_override("outline_size", 12)
+	overlay_title.add_theme_color_override("font_outline_color", Color("1f1426"))
+	Art.place(overlay_title, Vector2(0, 258), Vector2(1280, 64), overlay)
+	continue_button = Art.button("Continuar  [Espacio]", Vector2(270, 60), view.finished.emit)
+	Art.place(continue_button, Vector2(505, 380), Vector2(270, 60), overlay)
+	overlay.hide()
+
+## Prepara la interfaz para una pelea nueva.
+func open(intro: String) -> void:
+	_log.clear()
+	record(intro, "e8c872")
+	overlay.hide()
+	_banner.hide()
+	_notice = ""
+	for child in bar.get_children():
+		bar.remove_child(child)
+		child.queue_free()
+	for i in view.player().abilities.size():
+		var card := AbilityCard.new()
+		card.id = view.player().abilities[i]
+		card.number = i + 1
+		card.pressed.connect(func() -> void: view.choose_ability(card.id))
+		card.mouse_entered.connect(func() -> void: view.point_at_ability(card.id))
+		card.mouse_exited.connect(func() -> void: view.point_at_ability(""))
+		bar.add_child(card)
+
+func _process(_delta: float) -> void:
+	if not is_visible_in_tree() or view.battle == null:
+		return
+	if _notice != "" and Time.get_ticks_msec() > _notice_until:
+		_notice = ""
+		refresh_hint()
+	_bars.queue_redraw()
+	_strip.queue_redraw()
+	_pips.queue_redraw()
+
+# --- Avisos ---
+
+func record(text: String, color := "d8d0c4") -> void:
+	_log.append_text("[color=#%s]%s[/color]\n" % [color, text])
+
+## Un aviso breve en el lugar de la ayuda, por ejemplo por qué algo no se puede.
+func say(text: String, seconds := 1.8) -> void:
+	_notice = text
+	_notice_until = Time.get_ticks_msec() + int(seconds * 1000)
+	refresh_hint()
+
+func hush() -> void:
+	_notice = ""
+
+## Paño que cruza la pantalla. No detiene el juego.
+func announce(text: String) -> void:
+	if _banner_tween != null:
+		_banner_tween.kill()
+	_banner_text.text = text
+	_banner.show()
+	_banner.modulate.a = 0.0
+	_banner.position.x = 430
+	_banner_tween = create_tween()
+	_banner_tween.tween_property(_banner, "modulate:a", 1.0, 0.12 / view.pace())
+	_banner_tween.parallel().tween_property(_banner, "position:x", 460, 0.2 / view.pace()).set_ease(Tween.EASE_OUT)
+	_banner_tween.tween_interval(0.75 / view.pace())
+	_banner_tween.tween_property(_banner, "modulate:a", 0.0, 0.3 / view.pace())
+	_banner_tween.tween_callback(_banner.hide)
+
+func finish(title: String) -> void:
+	overlay_title.text = title
+	overlay.modulate.a = 0.0
+	overlay.show()
+	continue_button.disabled = true  # que un clic con prisa no se salte el final
+	var tween := create_tween()
+	tween.tween_property(overlay, "modulate:a", 1.0, 0.5 / view.pace())
+	tween.tween_callback(func() -> void: continue_button.disabled = false)
+
+## Cifra o aviso sobre la cabeza: aparece grande, se asienta y sube.
+func pop(actor: Actor, text: String, color: Color, font_size: int, up := 0.0, side := 0.0) -> void:
+	var label := Art.label(text, font_size, color, true)
+	label.add_theme_constant_override("outline_size", 9)
+	label.add_theme_color_override("font_outline_color", Color("120e16"))
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.z_index = 10
+	_ignore(label, Vector2.ZERO, Vector2(200, font_size + 8), self)
+	label.position = _head(actor) + Vector2(-100 + side, -font_size - 32 - up)
+	label.pivot_offset = Vector2(100, font_size * 0.6)
+	label.scale = Vector2(1.7, 1.7)
+	var tween := create_tween()
+	tween.tween_property(label, "scale", Vector2.ONE, 0.16 / view.pace()).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label, "position:y", label.position.y - 26, 0.95 / view.pace()).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.95 / view.pace()).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tween.tween_callback(label.queue_free)
+
+func _head(actor: Actor) -> Vector2:
+	return view.stage.to_ui(actor.position - Vector2(0, actor.height())).round()
+
+# --- Al cambiar algo ---
+
+func refresh() -> void:
+	var u := view.player()
+	for card: AbilityCard in bar.get_children():
+		var a := GameData.ability(card.id)
+		card.blocked = not view.can_act() or view.blocked(card.id) != ""
+		card.reason = "" if u.acted or not view.can_act() else view.blocked(card.id)
+		card.idle = not card.blocked and view.pointless(card.id) != ""
+		card.chosen = card.id == view.selected
+		card.faded = view.selected != "" and not card.chosen
+		card.cost = int(a.energy)
+		card.energy = u.energy
+		card.cooldown = int(a.cooldown)
+		card.wait = mini(u.cooldowns.get(card.id, 0), int(a.cooldown))  # el turno en que se usa no cuenta de más
+		match a.kind:
+			"attack": card.detail = "daño %d" % view.battle.attack_damage(u, card.id)
+			"heal": card.detail = "cura %d" % int(a.heal)
+			_: card.detail = "cobertura"
+		card.queue_redraw()
+	end_button.disabled = not view.can_act()
+	end_button.queue_redraw()
+	undo_button.disabled = not view.can_act() or not view.battle.can_undo_move(u)
+	refresh_hint()
+
+func refresh_hint() -> void:
+	hint.text = _notice if _notice != "" else _help()
+	hint.add_theme_color_override("font_color", WARN if _notice != "" else TEXT)
+	_refresh_info()
+
+func _help() -> String:
+	var u := view.player()
+	var foe := view.pointed_foe()
+	if not view.can_act():
+		if foe != null:
+			return "%s: %d/%d de vida." % [foe.name, view.shown[foe.id].hp, foe.max_hp]
+		return "Turno enemigo. Mantén Espacio para acelerar." if view.battle.winner == -1 and view.battle.current_team == 1 else ""
+	var id := view.selected if view.selected != "" else "tajo"
+	if foe != null:
+		if view.battle.targets(u, id).has(foe.cell):
+			return _forecast(id, foe)
+		return "%s. En rojo, las casillas que puede atacar en su próximo turno." % foe.name if view.selected == "" else view.why_not(id, foe)
+	if view.selected != "":
+		var a := GameData.ability(id)
+		if a.kind == "heal":
+			return "%s: recuperas %d de vida. Pulsa otra vez para confirmar." % [a.name, mini(int(a.heal), u.max_hp - u.hp)]
+		return "%s Elige objetivo. Clic derecho para cancelar." % a.desc
+	if view.is_move_option(view.hover):
+		return _forecast_move(view.hover)
+	if u.moved and u.acted:
+		return "Has hecho todo lo de este turno. Espacio para terminarlo."
+	var parts: Array[String] = []
+	if not u.moved:
+		parts.append("Clic en una casilla marcada: moverte.")
+	if not u.acted:
+		parts.append("Clic en un enemigo al lado: atacar. Teclas 1-%d: habilidades." % u.abilities.size())
+	return " ".join(parts)
+
+## Todo lo que puede pasar si confirmas el ataque.
+func _forecast(id: String, foe: Unit) -> String:
+	var a := GameData.ability(id)
+	var u := view.player()
+	var damage := view.battle.damage_range(u, id)
+	var odds := view.battle.odds(u, foe, id)
+	var text := "%s contra %s: %d de daño (%d %%) · roce %d (%d %%) · crítico %d y herida (%d %%)" % [a.name, foe.name, damage[1], odds[1], damage[0], odds[0], damage[2], odds[2]]
+	if a.get("ranged", false) and view.battle.has_cover(u, foe):
+		text += " · a cubierto"
+	if a.has("push"):
+		var result := view.battle.push_result(foe, u.cell, int(a.push))
+		if result.other != null:
+			text += " · choca con %s: +%d a cada uno" % [result.other.name, Battle.COLLISION_DAMAGE]
+		elif result.hits:
+			text += " · choca: +%d" % Battle.COLLISION_DAMAGE
+	return text
+
+func _forecast_move(cell: Vector2i) -> String:
+	var parts: Array[String] = []
+	var reach := view.reach_from(cell)
+	for id: String in reach:
+		var names: Array = reach[id].map(func(c: Vector2i) -> String: return view.battle.unit_at(c).name)
+		parts.append("%s (%s)" % [GameData.ability(id).name, ", ".join(names)])
+	var text := "Desde aquí llegas con: %s." % ", ".join(parts) if not parts.is_empty() else "Desde aquí no alcanzas a nadie."
+	var foes := view.battle.who_reaches(view.player(), cell).map(func(u: Unit) -> String: return u.name)
+	return text + (" Te podrían atacar: %s." % ", ".join(foes) if not foes.is_empty() else " Nadie te alcanzaría.")
+
+## Ficha de la izquierda: el enemigo o la habilidad que señalas.
+func _refresh_info() -> void:
+	var foe := view.pointed_foe()
+	var id := view.hover_ability if view.hover_ability != "" else view.selected
+	var lines: Array[String] = []
+	if foe != null:
+		_info_title.text = foe.name
+		lines.append("Se mueve %d casillas." % foe.move_range())
+		for ability in foe.abilities:
+			var a := GameData.ability(ability)
+			lines.append("%s: %d de daño%s." % [a.name, view.battle.attack_damage(foe, ability), ", a %d-%d casillas" % [int(a.min_range), int(a.range)] if int(a.range) > 1 else ""])
+		for part: String in view.shown[foe.id].wounds:
+			lines.append(WOUND_TEXT[part])
+	elif id != "":
+		var a := GameData.ability(id)
+		_info_title.text = a.name
+		lines.append(a.desc)
+		if a.kind == "attack":
+			var damage := view.battle.damage_range(view.player(), id)
+			lines.append("Roce %d, pleno %d, crítico %d." % damage)
+			if int(a.range) > 1:
+				lines.append("A %d-%d casillas." % [int(a.min_range), int(a.range)])
+		if int(a.energy) > 0:
+			lines.append("Cuesta %d de energía." % int(a.energy))
+		if int(a.cooldown) > 0:
+			lines.append("Después descansa %d %s." % [int(a.cooldown), "turno" if int(a.cooldown) == 1 else "turnos"])
+		var why := view.pointless(id) if view.can_act() else ""
+		if why != "":
+			lines.append("Ahora no sirve: %s." % why)
+	_info.visible = not lines.is_empty()
+	_info_text.text = "\n".join(lines)
+	_info.size.y = 54 + _info_text.get_line_count() * _info_text.get_line_height()
+
+# --- Dibujo ---
+
+## Vida que ganaría o perdería la unidad con lo que se está apuntando.
+func _aimed_change(u: Unit) -> int:
+	if not view.can_act():
+		return 0
+	var me := view.player()
+	var id := view.selected if view.selected != "" else "tajo"
+	var a := GameData.ability(id)
+	if u == me:
+		return mini(int(a.heal), u.max_hp - u.hp) if a.kind == "heal" else 0
+	if u.cell != view.hover or not view.battle.targets(me, id).has(u.cell):
+		return 0
+	var loss := view.battle.attack_damage(me, id)
+	if a.has("push") and loss < u.hp and view.battle.push_result(u, me.cell, int(a.push)).hits:
+		loss += Battle.COLLISION_DAMAGE
+	return -mini(loss, u.hp)
+
+func _draw_bar(on: CanvasItem, u: Unit, box: Rect2, font_size: int) -> void:
+	var hp: int = view.shown[u.id].hp
+	var change := _aimed_change(u)
+	var tint := Color("5f7f9f") if u.team == 0 else Color("b03a3e")
+	on.draw_rect(box, Color("120e16"))
+	var inner := box.grow(-2)
+	var full := inner.size.x * hp / u.max_hp
+	on.draw_rect(Rect2(inner.position, Vector2(full, inner.size.y)), tint)
+	on.draw_rect(Rect2(inner.position, Vector2(full, 2)), tint.lightened(0.35))
+	if change != 0:
+		var part := inner.size.x * absi(change) / u.max_hp
+		var pulse := 0.45 + 0.35 * sin(Time.get_ticks_msec() / 130.0)
+		on.draw_rect(Rect2(inner.position + Vector2(full - part if change < 0 else full, 0), Vector2(part, inner.size.y)), Color(1, 0.9, 0.7, pulse) if change < 0 else Color(0.6, 0.95, 0.55, pulse))
+	var text := "%d/%d" % [hp, u.max_hp] if change == 0 else "%d→%d" % [hp, hp + change]
+	var base := Vector2(box.position.x, box.get_center().y + font_size * 0.32)
+	on.draw_string_outline(Art.font(), base, text, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, font_size, 5, Color("120e16"))
+	on.draw_string(Art.font(), base, text, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, font_size, Color("f4ecd4"))
+
+## En el campo solo llevan barra los heridos, el que apuntas y el que actúa; quien golpea la esconde.
+func _draw_bars() -> void:
+	if view.battle == null:
+		return
+	for u in view.battle.units:
+		var data: Dictionary = view.shown[u.id]
+		if data.alive and u.id != view.striking and (data.hp < u.max_hp or u.cell == view.hover or u.id == view.acting):
+			_draw_bar(_bars, u, Rect2(_head(data.actor) + Vector2(-26, -18), Vector2(52, 14)), 13)
+
+func _alive() -> Array[Unit]:
+	return view.battle.units.filter(func(u: Unit) -> bool: return view.shown[u.id].alive)
+
+func _card_box(index: int, count: int) -> Rect2:
+	return Rect2(640.0 - (count * (CARD.x + 8) - 8) / 2.0 + index * (CARD.x + 8), 8, CARD.x, CARD.y)
+
+## La unidad cuya ficha está en ese punto de la pantalla.
+func unit_card_at(at: Vector2) -> Unit:
+	var alive := _alive()
+	for i in alive.size():
+		if _card_box(i, alive.size()).has_point(at):
+			return alive[i]
+	return null
+
+func _draw_strip() -> void:
+	if view.battle == null:
+		return
+	var alive := _alive()
+	for i in alive.size():
+		var u := alive[i]
+		var now := u.id == view.acting
+		var card := _card_box(i, alive.size())
+		_strip.draw_style_box(Art.frame("ficha_activa" if now else "ficha_aliado" if u.team == 0 else "ficha_enemigo"), card)
+		if u.cell == view.hover:
+			_strip.draw_rect(card.grow(-1), Color("efe6d2"), false, 2.0)
+		Actor.portrait(_strip, u.kind, Rect2(card.position + Vector2(8, 8), Vector2(42, 42)))
+		_strip.draw_string(Art.heading_font(), card.position + Vector2(58, 25), u.name, HORIZONTAL_ALIGNMENT_LEFT, CARD.x - 64, 17, Art.GOLD if now else Color("efe6d2"))
+		var wounds: Dictionary = view.shown[u.id].wounds
+		_draw_bar(_strip, u, Rect2(card.position + Vector2(56, 32), Vector2(84 if not wounds.is_empty() else 120, 16)), 14)
+		var at := card.position + Vector2(142, 28)
+		for part: String in wounds:
+			_strip.draw_texture(Art.image("herida_" + part), at)
+			at.x += 19
+
+func _draw_pips() -> void:
+	if view.battle == null:
+		return
+	var u := view.player()
+	_pips.draw_string(Art.font(), Vector2(0, 14), "Energía", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, TEXT)
+	for i in u.max_energy:
+		_pips.draw_texture(Art.image("energia" if i < u.energy else "energia_vacia"), Vector2(i * 23, 22))
+	for data: Array in [["mover", "Moverte", u.moved, 0.0], ["actuar", "Actuar", u.acted, 104.0]]:
+		var ready: bool = not data[2] and view.can_act()
+		var ink := Color("efe6d2") if ready else Color("a39a94")
+		_pips.draw_texture(Art.image(data[0]), Vector2(data[3], 58), Color.WHITE if ready else Color(0.5, 0.48, 0.52))
+		_pips.draw_string(Art.font(), Vector2(data[3] + 33, 76), data[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
+		if data[2]:  # gastado: tachado
+			_pips.draw_rect(Rect2(data[3] - 2, 70, 92, 2), Color("d9594a"))
