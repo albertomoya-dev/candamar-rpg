@@ -71,7 +71,7 @@ func _refresh() -> void:
 		child.queue_free()
 	var options := dialogue.options()
 	for i in options.size():
-		var button := Art.button("%d. %s" % [i + 1, dialogue.label(options[i])], Vector2(1208, 32), choose.bind(i))
+		var button := Art.slim(Art.button("%d. %s" % [i + 1, dialogue.label(options[i])], Vector2(1208, 32), choose.bind(i)))
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		choices.add_child(button)
 

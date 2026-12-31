@@ -1,9 +1,9 @@
-"""Dibuja los sprites de la prueba de arte. Uso: python generar.py (escribe en img/)."""
+"""Paleta, lienzo y piezas de exterior. Uso: python generar.py (escribe en assets/img/lugares)."""
 import math, os
 import numpy as np
 from PIL import Image
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "img")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "img")
 
 def ramp(text):
     return [tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) for h in text.split()]
@@ -24,7 +24,8 @@ IRON_ = (115, 123, 134)
 APRON = ramp("6d6463 a39888 d3c8b0")
 RED = ramp("571f2c 8f2f35 bf4b41")
 SHOE = ramp("2a1c1e 4a3029")
-FIRE = ramp("b8562b eb9c3f ffd879 fff4c4")
+FIRE = ramp("b8562b eb9c3f ffd879 fff4c4")  # estos y los de RUNE brillan: la luz no los oscurece (luz.gdshader)
+RUNE = ramp("3f7f93 7fc4c4 c4f0dc f4fff0")
 
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
 
@@ -57,8 +58,9 @@ class Canvas:
                 if any(0 <= x + i < self.w and 0 <= y + j < self.h and old[y + j, x + i] for i, j in near):
                     self.px(x, y, c)
 
-    def save(self, name):
-        Image.fromarray(self.a, "RGBA").save(os.path.join(OUT, name + ".png"))
+    def save(self, name, folder="lugares"):
+        os.makedirs(os.path.join(OUT, folder), exist_ok=True)
+        Image.fromarray(self.a, "RGBA").save(os.path.join(OUT, folder, name + ".png"))
 
 
 def noise(w, h, scale, seed, octaves=3):
@@ -784,6 +786,5 @@ def clearing():
 
 
 if __name__ == "__main__":
-    os.makedirs(OUT, exist_ok=True)
     for draw in (ground, house, lambda: house("casa_quemada", True), tree, props, hen, clearing, room):
         draw()

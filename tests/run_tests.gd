@@ -1,7 +1,29 @@
 extends SceneTree
 ## godot --headless --path . -s tests/run_tests.gd [-- filtro de nombre de archivo]
 
+## Guarda los errores de Godot: una prueba que los provoca no está bien aunque cumpla lo demás.
+class ErrorCatcher extends Logger:
+	var found: Array[String] = []
+	var lock := Mutex.new()
+
+	func _log_error(_function: String, file: String, line: int, code: String, rationale: String, _notify: bool, type: int, _traces: Array[ScriptBacktrace]) -> void:
+		if type == ERROR_TYPE_WARNING:
+			return
+		lock.lock()
+		found.append("%s (%s:%d)" % [rationale if rationale != "" else code, file, line])
+		lock.unlock()
+
+	func take() -> Array[String]:
+		lock.lock()
+		var result: Array[String] = found.duplicate()
+		found.clear()
+		lock.unlock()
+		return result
+
+var catcher := ErrorCatcher.new()
+
 func _initialize() -> void:
+	OS.add_logger(catcher)
 	_run.call_deferred()
 
 func _run() -> void:
@@ -21,10 +43,14 @@ func _run() -> void:
 			await case.call(method.name)
 			if case.checks == 0:
 				case.failures.append("no comprobó nada")
+			for error in catcher.take():
+				if not case.failures.has(error):
+					case.failures.append(error)
 			if case.failures.is_empty():
 				passed += 1
 			else:
 				failed += 1
 				print("FALLA %s.%s\n   %s" % [file, method.name, "\n   ".join(case.failures)])
 	print("%d correctas, %d fallidas" % [passed, failed])
+	OS.remove_logger(catcher)
 	quit(1 if failed > 0 or passed == 0 else 0)

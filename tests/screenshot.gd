@@ -52,7 +52,6 @@ func _run() -> void:
 	game._start_battle(false)
 	while game.battle_view.busy:
 		await process_frame
-	game.battle_view._hurt(game.battle_view.battle.units[1].id, 5, "-4 roce", Color.WHITE)
 	await _shot("12_cueva")
 	game.battle_view.hide()
 	game.explore.show()

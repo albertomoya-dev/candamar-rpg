@@ -76,6 +76,10 @@ const LOOKS := {
 
 static var _textures: Dictionary = {}
 static var _theme: Theme
+static var _frames: Dictionary = {}
+static var _images: Dictionary = {}
+static var _font: FontVariation
+static var _heading: FontVariation
 
 static func texture(kind: String) -> Texture2D:
 	if not _textures.has(kind):
@@ -229,13 +233,50 @@ static func mark(ci: CanvasItem, p: Vector2, c: Vector2i, kind: String) -> void:
 			ci.draw_line(p + Vector2(28, 54), p + Vector2(56, 44), Color("7d5429"), 8)
 			ci.draw_line(p + Vector2(40, 20), p + Vector2(52, 30), Color("4b301b"), 6)
 
-static func _box(fill: Color, border: Color) -> StyleBoxFlat:
+## Carga una imagen y la conserva: las que se pintan a mano salen en blanco si nadie las guarda.
+static func picture(path: String) -> Texture2D:
+	if not _images.has(path):
+		_images[path] = load(path)
+	return _images[path]
+
+static func image(name: String) -> Texture2D:
+	return picture("res://assets/img/interfaz/%s.png" % name)
+
+## Marco de nueve partes a partir de una imagen de tools/arte/interfaz.py.
+static func frame(name: String, edge := 8.0, inside := 8.0) -> StyleBoxTexture:
+	if not _frames.has(name):
+		var box := StyleBoxTexture.new()
+		box.texture = image(name)
+		box.set_texture_margin_all(edge)
+		box.set_content_margin_all(inside)
+		_frames[name] = box
+	return _frames[name]
+
+## Letra de los textos, con cifras alineadas.
+static func font() -> Font:
+	if _font == null:
+		_font = _variation("res://assets/fuentes/Alegreya.ttf")
+		_font.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 500}
+	return _font
+
+## Letra de títulos y cifras grandes.
+static func heading_font() -> Font:
+	if _heading == null:
+		_heading = _variation("res://assets/fuentes/AlegreyaSC-Bold.ttf")
+	return _heading
+
+static func _variation(path: String) -> FontVariation:
+	var f := FontVariation.new()
+	f.base_font = load(path)
+	f.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("lnum"): 1}
+	return f
+
+static func _field(border: Color) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
-	box.bg_color = fill
+	box.bg_color = Color("120e16")
 	box.border_color = border
-	box.set_border_width_all(3)
-	box.set_content_margin_all(4)
-	box.content_margin_left = 8
+	box.set_border_width_all(2)
+	box.set_content_margin_all(6)
 	return box
 
 ## Aspecto común de botones y paneles. Se asigna a cada control porque los
@@ -245,21 +286,30 @@ static func theme() -> Theme:
 		return _theme
 	var t := Theme.new()
 	_theme = t
-	t.set_stylebox("normal", "Button", _box(Color("4a3324"), Color("7d5a3a")))
-	t.set_stylebox("hover", "Button", _box(Color("63452f"), Color("e8c872")))
-	t.set_stylebox("pressed", "Button", _box(Color("33231a"), Color("e8c872")))
-	t.set_stylebox("focus", "Button", _box(Color(0, 0, 0, 0), Color("e8c872")))
-	t.set_stylebox("disabled", "Button", _box(Color("2a2226"), Color("40343a")))
+	t.default_font = font()
+	t.default_font_size = 17
+	t.set_stylebox("normal", "Button", frame("boton"))
+	t.set_stylebox("hover", "Button", frame("boton_encima"))
+	t.set_stylebox("pressed", "Button", frame("boton_pulsado"))
+	t.set_stylebox("disabled", "Button", frame("boton_apagado"))
+	var focus := StyleBoxFlat.new()
+	focus.draw_center = false
+	focus.border_color = GOLD
+	focus.set_border_width_all(2)
+	focus.set_expand_margin_all(2)
+	t.set_stylebox("focus", "Button", focus)
 	t.set_color("font_color", "Button", Color("f0e2c0"))
-	t.set_color("font_disabled_color", "Button", Color("9a8f88"))
-	t.set_stylebox("normal", "LineEdit", _box(Color("17110f"), Color("7d5a3a")))
-	t.set_stylebox("focus", "LineEdit", _box(Color("17110f"), Color("e8c872")))
+	t.set_color("font_disabled_color", "Button", Color("8a8290"))
+	t.set_stylebox("normal", "LineEdit", _field(Color("8f6c42")))
+	t.set_stylebox("focus", "LineEdit", _field(GOLD))
 	t.set_color("font_color", "LineEdit", Color("f0e2c0"))
-	t.set_stylebox("panel", "Panel", _box(Color("2a1f1c"), Color("7d5a3a")))
+	t.set_stylebox("panel", "Panel", frame("panel", 16.0))
 	return t
 
-static func label(text: String, font_size: int, color := Color("e9e2d6")) -> Label:
+static func label(text: String, font_size: int, color := Color("e9e2d6"), heading := false) -> Label:
 	var l := Label.new()
+	if heading:
+		l.add_theme_font_override("font", heading_font())
 	l.text = text
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
@@ -274,6 +324,15 @@ static func button(text: String, minimum: Vector2, action: Callable, focusable :
 	b.custom_minimum_size = minimum
 	b.focus_mode = Control.FOCUS_ALL if focusable else Control.FOCUS_NONE
 	b.pressed.connect(action)
+	return b
+
+## El mismo botón con menos aire por arriba y por abajo, para listas.
+static func slim(b: Button) -> Button:
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		var box := theme().get_stylebox(state, "Button").duplicate() as StyleBoxTexture
+		box.content_margin_top = 3
+		box.content_margin_bottom = 3
+		b.add_theme_stylebox_override(state, box)
 	return b
 
 static func line_edit(limit: int, placeholder: String) -> LineEdit:

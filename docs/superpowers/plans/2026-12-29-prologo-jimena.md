@@ -31,12 +31,14 @@ Dos rondas: ocho agentes en la primera y cuatro en la segunda. Todos los fallos 
 ## Siguiente fase (acordada con el autor el 2026-12-30)
 Antes de Hartura, el prólogo se lleva al aspecto y sonido finales y sirve de modelo para las demás regiones: dirección visual, mundo vivo, interfaz y diálogos, sonido, dificultad y guardado. Se parte de packs de sprites con licencia que permita vender el juego. No se compra nada sin preguntar al autor. Primer paso: dos o tres estilos de la misma escena de la aldea para que elija.
 
-### Prueba de arte propio (2026-12-30, pendiente de que decida el autor)
+### Prueba de arte propio (2026-12-30)
+**El autor eligió arte propio el 2026-12-31.** Sigue en `2026-12-31-arte-en-el-prologo.md`.
+
 El autor prefirió intentar sprites propios antes que comprar un pack. La prueba está en `prototipos/arte/` y se abre con `probar_arte.bat`: aldea, pelea en rejilla e interior.
 
 Cuatro rondas de la mesa de arte. Notas finales del director de arte (vendible: 7): escenario 7, personajes 7, animación 6,5, luz 7,5, tono 7,5, pelea 6. Veredicto: arte propio para todo, sin comprar pack. Han juzgado imágenes fijas y código, no el movimiento.
 
-Si el autor lo elige, por orden:
+Arreglos que pidió la mesa, por orden:
 1. Lienzo: el mundo a 480×270 (casillas de 32×24) y los textos a resolución nativa; decidir qué pasa a 720p y 1440p, que no son múltiplos enteros.
 2. Cuerpo a cuerpo legible: muertos apagados y debajo, cifra por encima de la cabeza, vida bajo cada retrato y objetivos posibles marcados.
 3. Cuartos por piezas, con tamaño, puertas y ventanas variables.

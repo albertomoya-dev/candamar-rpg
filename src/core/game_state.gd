@@ -138,6 +138,7 @@ func epilogue() -> String:
 ## Con ambushed, el enemigo actúa primero.
 func start_battle(battle_id: String, battle_seed: int, ambushed := false) -> Battle:
 	var battle := Battle.create(battle_id, race, battle_seed)
+	battle.units[0].name = hero_name
 	battle.units[0].cell = cell()
 	battle.units[0].hp = hp
 	battle.units[0].wounds = wounds.duplicate()

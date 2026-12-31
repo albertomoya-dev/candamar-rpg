@@ -1,0 +1,296 @@
+class_name Stage
+extends Control
+## El lienzo pequeño donde se dibuja el mundo: suelo, piezas, personajes, efectos y luz.
+## Se amplía por un número entero para no deformar los píxeles. No sabe nada de reglas.
+
+const SIZE := Vector2(640, 360)
+const ZOOM := 2.0  # del lienzo a las medidas de la interfaz (1280x720)
+const CELL := Vector2(32, 24)
+const FOOT := Vector2(16, 17)  # dónde pisa un personaje dentro de su casilla
+const RISE := 40.0  # lo que sube el muro del fondo en la imagen del suelo
+const TOP := 76.0
+const FOLDER := "res://assets/img/lugares/"
+const TINTS := {"fuego": Vector3(1.0, 0.63, 0.29), "dia": Vector3(0.78, 0.86, 1.0), "setas": Vector3(0.55, 0.95, 0.70), "runas": Vector3(0.45, 0.95, 0.95)}
+
+class Glow:
+	var at: Vector2
+	var radius: float
+	var power: float
+	var tint: Vector3
+	var left := INF  # segundos que le quedan; al apagarse baja poco a poco
+	var total := 1.0
+
+var origin := Vector2.ZERO
+var place: Dictionary
+var fx := Effects.new()
+var actors: Array[Actor] = []
+var speed := 1.0
+var paint_ground := Callable()  # lo que quien la usa dibuja en el suelo
+var paint_over := Callable()  # y por encima de la luz
+
+var _view := SubViewport.new()
+var _root := Node2D.new()
+var _floor := Sprite2D.new()
+var _ground := Node2D.new()
+var _world := Node2D.new()
+var _over := Node2D.new()
+var _shade := ColorRect.new()
+var _glows: Array[Glow] = []
+var _tall: Array[Node2D] = []
+var _tables: Dictionary = {}
+var _clock := 0.0
+var _shake := 0.0
+var _frozen := 0.0
+
+func _ready() -> void:
+	size = SIZE * ZOOM
+	mouse_filter = MOUSE_FILTER_IGNORE
+	_view.size = SIZE
+	_view.disable_3d = true
+	_view.snap_2d_transforms_to_pixel = true
+	_view.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	add_child(_view)
+	var background := ColorRect.new()
+	background.color = Color("140f18")
+	background.size = SIZE
+	background.z_index = -10
+	_view.add_child(background)
+	_view.add_child(_root)
+	_floor.centered = false
+	_world.y_sort_enabled = true
+	_ground.draw.connect(_draw_ground)
+	_floor.z_index = -3  # entre el suelo y los vivos quedan los caídos, en -1
+	_ground.z_index = -2
+	for node: Node2D in [_floor, _ground, _world, fx.lit]:
+		_root.add_child(node)
+	var light := CanvasLayer.new()
+	_view.add_child(light)
+	_shade.size = SIZE
+	_shade.material = ShaderMaterial.new()
+	(_shade.material as ShaderMaterial).shader = load("res://src/ui/luz.gdshader")
+	light.add_child(_shade)
+	var above := CanvasLayer.new()
+	above.layer = 2
+	_view.add_child(above)
+	_over.draw.connect(func() -> void:
+		if paint_over.is_valid():
+			paint_over.call(_over))
+	above.add_child(fx.bright)
+	above.add_child(_over)
+	add_child(fx)
+	var picture := TextureRect.new()
+	picture.texture = _view.get_texture()
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	picture.stretch_mode = TextureRect.STRETCH_SCALE
+	picture.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(picture)
+	picture.size = SIZE * ZOOM
+	visibility_changed.connect(_sleep_when_hidden)
+	_sleep_when_hidden()
+
+func _sleep_when_hidden() -> void:
+	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if is_visible_in_tree() else SubViewport.UPDATE_DISABLED
+
+# --- Montaje ---
+
+## Prepara un lugar. walls y tables son casillas del mapa.
+func open(id: String, map_size: Vector2i, walls: Array, tables: Array) -> void:
+	place = GameData.table("scenery")[id]
+	for child in _world.get_children():
+		child.queue_free()
+	fx.clear()
+	actors.clear()
+	_tall.clear()
+	_tables.clear()
+	_glows.clear()
+	_shake = 0.0
+	_frozen = 0.0
+	origin = Vector2(roundf((SIZE.x - map_size.x * CELL.x) / 2.0), TOP)
+	_floor.texture = load(FOLDER + place.floor + ".png")
+	_floor.position = origin - Vector2(0, RISE)
+	for lamp: Dictionary in place.lamps:
+		glow(spot(lamp.at), lamp.radius, lamp.power, lamp.tint)
+	for prop: Dictionary in place.get("props", []):
+		_piece(prop.img, spot(prop.at))
+	for cell: Vector2i in walls:
+		if cell.x > 0 and cell.y > 0 and cell.x < map_size.x - 1 and cell.y < map_size.y - 1:
+			var img: String = place.pieces.get("%d,%d" % [cell.x, cell.y], "pilar2")
+			if img != "":
+				_piece(img, _cell_base(cell))
+	for i in tables.size():
+		_tables[tables[i]] = _piece("mesa_%d" % (i % 3 + 1), _cell_base(tables[i]))
+
+func _cell_base(cell: Vector2i) -> Vector2:
+	return spot([cell.x + 0.5, cell.y + 0.9])
+
+## De casillas (con decimales) a píxeles del lienzo.
+func spot(cells: Array) -> Vector2:
+	return (origin + Vector2(cells[0], cells[1]) * CELL).round()
+
+func foot(cell: Vector2) -> Vector2:
+	return origin + cell * CELL + FOOT
+
+## De las medidas de la interfaz a la casilla, y al revés (al centro).
+func cell_at(ui: Vector2) -> Vector2i:
+	return Vector2i(((ui / ZOOM - origin) / CELL).floor())
+
+func cell_center(cell: Vector2i) -> Vector2:
+	return (origin + (Vector2(cell) + Vector2(0.5, 0.5)) * CELL) * ZOOM
+
+func to_ui(at: Vector2) -> Vector2:
+	return (at + _root.position) * ZOOM
+
+func add_actor(kind: String, cell: Vector2) -> Actor:
+	var actor := Actor.new(kind)
+	actor.position = foot(cell)
+	actor.lying = actors.size() % 2
+	actors.append(actor)
+	_world.add_child(actor)
+	return actor
+
+## Una pieza apoyada en ese punto: decide sola qué queda delante.
+func _piece(img: String, at: Vector2) -> Node2D:
+	var node := Node2D.new()
+	node.position = at
+	_world.add_child(node)
+	_dress(node, img)
+	return node
+
+func _dress(node: Node2D, img: String) -> void:
+	for child in node.get_children():
+		child.free()
+	var sprite := Sprite2D.new()
+	sprite.texture = load(FOLDER + img + ".png")
+	sprite.centered = false
+	sprite.offset = Vector2(-floorf(sprite.texture.get_width() / 2.0), -sprite.texture.get_height() + 2)
+	node.add_child(sprite)
+	if sprite.texture.get_height() > 40 and node not in _tall:
+		_tall.append(node)
+
+## La mesa salta, gira y queda de canto.
+func flip_table(cell: Vector2i) -> void:
+	var node: Node2D = _tables.get(cell)
+	if node == null:
+		return
+	var rest := node.position
+	_dress(node, "mesa_vuelo")
+	fx.dust(rest, 8)
+	var tween := create_tween()
+	tween.tween_property(node, "position:y", rest.y - 9, 0.10 / speed)
+	tween.tween_property(node, "position:y", rest.y, 0.09 / speed)
+	await tween.finished
+	_dress(node, "mesa_volcada")
+	fx.dust(rest, 14)
+	fx.splinters(rest, 5)
+	shake(0.10)
+
+# --- Luz, sacudida y pausa ---
+
+func glow(at: Vector2, radius: float, power: float, tint: String, seconds := INF) -> Glow:
+	var g := Glow.new()
+	g.at = at
+	g.radius = radius
+	g.power = power
+	g.tint = TINTS[tint]
+	g.left = seconds
+	g.total = seconds
+	_glows.append(g)
+	return g
+
+func dim(g: Glow) -> void:
+	_glows.erase(g)
+
+func shake(seconds: float) -> void:
+	_shake = maxf(_shake, seconds)
+
+## Detiene un instante a todos en el momento del golpe.
+func freeze(seconds: float) -> void:
+	_frozen = seconds / speed
+
+func _process(delta: float) -> void:
+	if place.is_empty() or not is_visible_in_tree():
+		return
+	_clock += delta
+	_frozen = maxf(0.0, _frozen - delta)
+	_shake = maxf(0.0, _shake - delta * speed)
+	_root.position = Vector2(randi_range(-2, 2), randi_range(-1, 1)) if _shake > 0.0 else Vector2.ZERO
+	_over.position = _root.position
+	fx.bright.position = _root.position
+	fx.speed = speed
+	for actor in actors:
+		actor.speed = 0.0 if _frozen > 0.0 else speed
+	if _frozen <= 0.0:
+		fx.advance(delta * speed)
+	for g in _glows:
+		g.left -= delta * speed
+	_glows = _glows.filter(func(g: Glow) -> bool: return g.left > 0.0)
+	_see_through(delta)
+	_light()
+	_ground.queue_redraw()
+	_over.queue_redraw()
+
+## Lo que tapa a un personaje se vuelve translúcido.
+func _see_through(delta: float) -> void:
+	for node in _tall:
+		var sprite := node.get_child(0) as Sprite2D
+		var hides := actors.any(func(a: Actor) -> bool:
+			var gap := node.position - a.position
+			return a.gesture != "muerto" and gap.y > 0 and gap.y < sprite.texture.get_height() - 8 and absf(gap.x) < sprite.texture.get_width() * 0.5)
+		sprite.modulate.a = move_toward(sprite.modulate.a, 0.38 if hides else 1.0, delta * 4.0)
+
+func _light() -> void:
+	var m := _shade.material as ShaderMaterial
+	var lights: Array[Vector4] = []
+	var tints: Array[Vector3] = []
+	for i in mini(_glows.size(), 32):
+		var g := _glows[i]
+		var flicker := 1.0 + 0.05 * sin(_clock * 9.0 + i * 4.0) + 0.04 * sin(_clock * 23.0 + i) if g.tint == TINTS.fuego else 1.0
+		var fading := 1.0 if g.left == INF else clampf(g.left / g.total, 0.0, 1.0)
+		var at := g.at + _root.position
+		lights.append(Vector4(at.x, at.y, g.radius * flicker, g.power * fading))
+		tints.append(g.tint)
+	m.set_shader_parameter("light_count", lights.size())
+	m.set_shader_parameter("lights", lights)
+	m.set_shader_parameter("tints", tints)
+	var spills: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO]
+	var spill_tints: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var data: Array = place.get("spills", [])
+	for i in data.size():
+		var at := spot(data[i].at)
+		spills[i] = Vector4(at.x, at.y, data[i].half, data[i].power)
+		spill_tints[i] = TINTS[data[i].tint]
+	m.set_shader_parameter("spills", spills)
+	m.set_shader_parameter("spill_tints", spill_tints)
+	m.set_shader_parameter("clock", _clock)
+	for key: String in ["ambient", "fog_color"]:
+		m.set_shader_parameter(key, Vector3(place[key][0], place[key][1], place[key][2]))
+	m.set_shader_parameter("fog", place.fog)
+
+func _draw_ground() -> void:
+	if place.is_empty():
+		return
+	if paint_ground.is_valid():
+		paint_ground.call(_ground)
+	fx.draw_ground(_ground)
+	for node in _world.get_children():
+		if node is Actor and node.gesture == "muerto":
+			continue
+		var wide: float = 10.0 if node is Actor else (node.get_child(0) as Sprite2D).texture.get_width() * 0.5
+		_ground.draw_set_transform(node.position.round(), 0.0, Vector2(1, 0.34))
+		_ground.draw_circle(Vector2.ZERO, wide, Color(0.05, 0.03, 0.08, 0.42))
+	for actor in actors:  # sombra alargada, al lado contrario de la luz más cercana
+		if actor.gesture == "muerto":
+			continue
+		var near: Glow = null
+		for g in _glows:
+			if g.left == INF and (near == null or g.at.distance_to(actor.position) < near.at.distance_to(actor.position)):
+				near = g
+		if near == null:
+			continue
+		var away := actor.position - near.at
+		var strength := clampf(1.0 - away.length() / (near.radius * 1.2), 0.0, 1.0) * near.power
+		if strength > 0.05 and away.length() > 8.0:
+			var along := away.normalized() * Vector2(1.0, 0.7)
+			_ground.draw_set_transform_matrix(Transform2D(Vector2(1 if absf(along.y) > 0.2 else 0.6, 0), -along, actor.position.round()))
+			actor.paint(_ground, Color(0.05, 0.03, 0.08, 0.45 * strength))
+	_ground.draw_set_transform_matrix(Transform2D.IDENTITY)

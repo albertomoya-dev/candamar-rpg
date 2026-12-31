@@ -280,3 +280,15 @@ func test_path_is_announced_after_battle_text() -> void:
 	game.explore.dismiss()
 	check(game.explore.speech_name.text.contains("Acero"), "luego el camino")
 	game.free()
+
+func test_every_answer_fits_in_the_dialogue_box() -> void:
+	var game := open()
+	var view := game.dialogue_view
+	var data := GameData.table("dialogues")
+	for id: String in data:
+		view.start(Dialogue.open(id, game.state, 1))
+		for name: String in data[id].nodes:
+			view.dialogue.node = data[id].nodes[name]
+			view._refresh()
+			check(view.choices.position.y + view.choices.get_combined_minimum_size().y <= view.size.y - 8, "%s/%s cabe" % [id, name])
+	game.free()
