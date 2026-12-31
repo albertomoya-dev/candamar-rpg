@@ -7,6 +7,7 @@ const ORIGIN := Vector2(16, 16)
 const BOARD := Vector2(896, 576)
 const PANEL_X := 932.0
 const GOLD := Color("e8c872")
+const INK := Color("1b1620")
 ## 12x14. h pelo, s piel, o ojos, c ropa, d ropa oscura, b botas, w arma.
 const SPRITE: Array[String] = [
 	"...hhhhhh...",
@@ -242,13 +243,15 @@ static func picture(path: String) -> Texture2D:
 static func image(name: String) -> Texture2D:
 	return picture("res://assets/img/interfaz/%s.png" % name)
 
-## Marco de nueve partes a partir de una imagen de tools/arte/interfaz.py.
-static func frame(name: String, edge := 8.0, inside := 8.0) -> StyleBoxTexture:
+## Marco de nueve partes a partir de una imagen de tools/arte/interfaz.py. El centro se repite, no se estira.
+static func frame(name: String, edge := 14.0, inside := 8.0) -> StyleBoxTexture:
 	if not _frames.has(name):
 		var box := StyleBoxTexture.new()
 		box.texture = image(name)
 		box.set_texture_margin_all(edge)
 		box.set_content_margin_all(inside)
+		box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+		box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
 		_frames[name] = box
 	return _frames[name]
 
@@ -292,18 +295,14 @@ static func theme() -> Theme:
 	t.set_stylebox("hover", "Button", frame("boton_encima"))
 	t.set_stylebox("pressed", "Button", frame("boton_pulsado"))
 	t.set_stylebox("disabled", "Button", frame("boton_apagado"))
-	var focus := StyleBoxFlat.new()
-	focus.draw_center = false
-	focus.border_color = GOLD
-	focus.set_border_width_all(2)
-	focus.set_expand_margin_all(2)
-	t.set_stylebox("focus", "Button", focus)
-	t.set_color("font_color", "Button", Color("f0e2c0"))
-	t.set_color("font_disabled_color", "Button", Color("8a8290"))
+	t.set_stylebox("focus", "Button", frame("boton_foco"))
+	for state: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+		t.set_color(state, "Button", INK)  # tinta sobre papel
+	t.set_color("font_disabled_color", "Button", Color("a89c88"))
 	t.set_stylebox("normal", "LineEdit", _field(Color("8f6c42")))
 	t.set_stylebox("focus", "LineEdit", _field(GOLD))
 	t.set_color("font_color", "LineEdit", Color("f0e2c0"))
-	t.set_stylebox("panel", "Panel", frame("panel", 16.0))
+	t.set_stylebox("panel", "Panel", frame("panel", 18.0, 16.0))
 	return t
 
 static func label(text: String, font_size: int, color := Color("e9e2d6"), heading := false) -> Label:
@@ -331,6 +330,8 @@ static func slim(b: Button) -> Button:
 	for state: String in ["normal", "hover", "pressed", "disabled"]:
 		var box := theme().get_stylebox(state, "Button").duplicate() as StyleBoxTexture
 		box.content_margin_top = 3
+		box.content_margin_left = 20
+		box.content_margin_right = 20
 		box.content_margin_bottom = 3
 		b.add_theme_stylebox_override(state, box)
 	return b

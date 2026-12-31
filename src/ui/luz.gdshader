@@ -4,7 +4,7 @@ uniform sampler2D screen : hint_screen_texture, filter_nearest;
 uniform vec3 ambient = vec3(0.3, 0.34, 0.55);
 uniform vec3 fog_color = vec3(0.16, 0.2, 0.32);
 uniform float fog = 0.3;
-uniform vec2 size = vec2(640.0, 360.0);
+uniform vec2 size = vec2(640.0, 360.0); // lo pone Stage.fit
 uniform vec4 spills[2]; // luz de ventana en el suelo: x centro, y inicio, medio ancho, fuerza
 uniform vec3 spill_tints[2];
 uniform vec4 lights[32]; // x, y, radio, fuerza

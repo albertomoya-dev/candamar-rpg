@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d1fym3kmiwvfw"
-path="res://.godot/imported/ficha_enemigo.png-bca1c40cb78a3d6e00060c309b1cd241.ctex"
+uid="uid://bbic12277rd7"
+path="res://.godot/imported/boton_foco.png-431ac9acbfc201ec64c7b4d942bd190d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/img/interfaz/ficha_enemigo.png"
-dest_files=["res://.godot/imported/ficha_enemigo.png-bca1c40cb78a3d6e00060c309b1cd241.ctex"]
+source_file="res://assets/img/interfaz/boton_foco.png"
+dest_files=["res://.godot/imported/boton_foco.png-431ac9acbfc201ec64c7b4d942bd190d.ctex"]
 
 [params]
 

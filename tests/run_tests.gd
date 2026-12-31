@@ -27,6 +27,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	root.size = Vector2i(1280, 720)  # sin pantalla, la ventana nace diminuta y cuadrada
 	var args := OS.get_cmdline_user_args()
 	var filter: String = args[0] if not args.is_empty() else ""
 	var passed := 0

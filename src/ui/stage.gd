@@ -1,14 +1,13 @@
 class_name Stage
 extends Control
 ## El lienzo pequeño donde se dibuja el mundo: suelo, piezas, personajes, efectos y luz.
-## Se amplía por un número entero para no deformar los píxeles. No sabe nada de reglas.
+## Llena la pantalla entera, sea cual sea su forma. No sabe nada de reglas.
 
-const SIZE := Vector2(640, 360)
-const ZOOM := 2.0  # del lienzo a las medidas de la interfaz (1280x720)
+const REACH: Array[float] = [360.0, 480.0, 640.0]  # píxeles de mundo que caben de arriba abajo: cerca, normal y lejos
 const CELL := Vector2(32, 24)
 const FOOT := Vector2(16, 17)  # dónde pisa un personaje dentro de su casilla
 const RISE := 40.0  # lo que sube el muro del fondo en la imagen del suelo
-const TOP := 76.0
+const OUTSIDE := Vector2(640, 272)  # dónde cae la sala dentro de la imagen de alrededores
 const FOLDER := "res://assets/img/lugares/"
 const TINTS := {"fuego": Vector3(1.0, 0.63, 0.29), "dia": Vector3(0.78, 0.86, 1.0), "setas": Vector3(0.55, 0.95, 0.70), "runas": Vector3(0.45, 0.95, 0.95)}
 
@@ -20,7 +19,10 @@ class Glow:
 	var left := INF  # segundos que le quedan; al apagarse baja poco a poco
 	var total := 1.0
 
-var origin := Vector2.ZERO
+var origin := Vector2(0, RISE)  # la sala empieza en el (0, 0) del mundo
+var zoom := 2.0  # del lienzo a las medidas de la interfaz
+var canvas := Vector2(640, 360)
+static var reach := 1  # lo que ha elegido el jugador con la rueda; vale para todas las peleas
 var place: Dictionary
 var fx := Effects.new()
 var actors: Array[Actor] = []
@@ -31,7 +33,14 @@ var paint_over := Callable()  # y por encima de la luz
 
 var _view := SubViewport.new()
 var _root := Node2D.new()
+var _outside := Sprite2D.new()
+var _meadow := Node2D.new()
+var _tufts: Array = []  # matas que mueve el viento: [x, y, clase]
 var _floor := Sprite2D.new()
+var _background := ColorRect.new()
+var _picture := TextureRect.new()
+var _map := Vector2.ZERO
+var _pan := Vector2.ZERO  # lo que se corre el mundo para centrar la sala
 var _ground := Node2D.new()
 var _world := Node2D.new()
 var _over := Node2D.new()
@@ -44,29 +53,28 @@ var _shake := 0.0
 var _frozen := 0.0
 
 func _ready() -> void:
-	size = SIZE * ZOOM
 	mouse_filter = MOUSE_FILTER_IGNORE
-	_view.size = SIZE
 	_view.disable_3d = true
 	_view.snap_2d_transforms_to_pixel = true
 	_view.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	add_child(_view)
-	var background := ColorRect.new()
-	background.color = Color("140f18")
-	background.size = SIZE
-	background.z_index = -10
-	_view.add_child(background)
+	_background.color = Color("0d0a10")
+	_background.z_index = -10
+	_view.add_child(_background)
 	_view.add_child(_root)
 	_floor.centered = false
+	_outside.centered = false
+	_outside.z_index = -5
+	_meadow.z_index = -4
+	_meadow.draw.connect(_draw_meadow)
 	_world.y_sort_enabled = true
 	_ground.draw.connect(_draw_ground)
 	_floor.z_index = -3  # entre el suelo y los vivos quedan los caídos, en -1
 	_ground.z_index = -2
-	for node: Node2D in [_floor, _ground, _world, fx.lit]:
+	for node: Node2D in [_outside, _meadow, _floor, _ground, _world, fx.lit]:
 		_root.add_child(node)
 	var light := CanvasLayer.new()
 	_view.add_child(light)
-	_shade.size = SIZE
 	_shade.material = ShaderMaterial.new()
 	(_shade.material as ShaderMaterial).shader = load("res://src/ui/luz.gdshader")
 	light.add_child(_shade)
@@ -79,15 +87,14 @@ func _ready() -> void:
 	above.add_child(fx.bright)
 	above.add_child(_over)
 	add_child(fx)
-	var picture := TextureRect.new()
-	picture.texture = _view.get_texture()
-	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	picture.material = ShaderMaterial.new()
-	(picture.material as ShaderMaterial).shader = _sharp()
-	picture.stretch_mode = TextureRect.STRETCH_SCALE
-	picture.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(picture)
-	picture.size = SIZE * ZOOM
+	_picture.texture = _view.get_texture()
+	_picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_picture.material = ShaderMaterial.new()
+	(_picture.material as ShaderMaterial).shader = _sharp()
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_picture.stretch_mode = TextureRect.STRETCH_SCALE
+	_picture.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_picture)
 	visibility_changed.connect(_sleep_when_hidden)
 	_sleep_when_hidden()
 
@@ -106,6 +113,32 @@ void fragment() {
 func _sleep_when_hidden() -> void:
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if is_visible_in_tree() else SubViewport.UPDATE_DISABLED
 
+# --- Cámara ---
+
+## Ajusta el lienzo a la pantalla y centra la sala a la altura 'middle'. Las dos medidas, en unidades de interfaz.
+## Si puede, cada píxel del mundo ocupa un número entero de píxeles de pantalla.
+func fit(screen: Vector2, middle: float) -> void:
+	var real := get_viewport().get_stretch_transform().get_scale().y  # píxeles de pantalla por unidad de interfaz
+	var wish := screen.y * real / REACH[reach]
+	var whole := maxf(1.0, roundf(wish))
+	zoom = (whole if absf(whole / wish - 1.0) < 0.17 else wish) / real
+	canvas = (screen / zoom).ceil()
+	size = screen
+	_view.size = canvas
+	_background.size = canvas
+	_shade.size = canvas
+	(_shade.material as ShaderMaterial).set_shader_parameter("size", canvas)
+	_picture.size = canvas * zoom
+	var center := origin + Vector2(_map.x * CELL.x, _map.y * CELL.y - RISE) / 2.0
+	_pan = (Vector2(canvas.x / 2.0, middle / zoom) - center).round()
+	_root.position = _pan
+
+## Acerca (-1) o aleja (1) la cámara. Devuelve si ha cambiado.
+static func step_reach(way: int) -> bool:
+	var before := reach
+	reach = clampi(reach + way, 0, REACH.size() - 1)
+	return reach != before
+
 # --- Montaje ---
 
 ## Prepara un lugar. walls y tables son casillas del mapa.
@@ -121,9 +154,12 @@ func open(id: String, map_size: Vector2i, walls: Array, tables: Array) -> void:
 	_glows.clear()
 	_shake = 0.0
 	_frozen = 0.0
-	origin = Vector2(roundf((SIZE.x - map_size.x * CELL.x) / 2.0), TOP)
+	_map = Vector2(map_size)
 	_floor.texture = load(FOLDER + place.floor + ".png")
 	_floor.position = origin - Vector2(0, RISE)
+	_outside.texture = load(FOLDER + place.floor + "_fuera.png")
+	_outside.position = -OUTSIDE
+	_tufts = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + place.floor + "_fuera.json")).tufts
 	for lamp: Dictionary in place.lamps:
 		glow(spot(lamp.at), lamp.radius, lamp.power, lamp.tint)
 	for prop: Dictionary in place.get("props", []):
@@ -148,17 +184,17 @@ func foot(cell: Vector2) -> Vector2:
 
 ## De las medidas de la interfaz a la casilla, y al revés (al centro).
 func cell_at(ui: Vector2) -> Vector2i:
-	return Vector2i(((ui / ZOOM - origin) / CELL).floor())
+	return Vector2i(((ui / zoom - _pan - origin) / CELL).floor())
 
 func cell_center(cell: Vector2i) -> Vector2:
-	return (origin + (Vector2(cell) + Vector2(0.5, 0.5)) * CELL) * ZOOM
+	return (_pan + origin + (Vector2(cell) + Vector2(0.5, 0.5)) * CELL) * zoom
 
 func to_ui(at: Vector2) -> Vector2:
-	return (at + _root.position) * ZOOM
+	return (at + _root.position) * zoom
 
 ## Si ese punto de la pantalla cae sobre el cuerpo del personaje.
 func touches(actor: Actor, ui: Vector2) -> bool:
-	var local := ui / ZOOM - _root.position - actor.position
+	var local := ui / zoom - _root.position - actor.position
 	return absf(local.x) <= 13.0 and local.y <= 4.0 and local.y >= -actor.height()
 
 func add_actor(kind: String, cell: Vector2) -> Actor:
@@ -258,7 +294,7 @@ func _process(delta: float) -> void:
 	_clock += delta
 	_frozen = maxf(0.0, _frozen - delta)
 	_shake = maxf(0.0, _shake - delta * speed)
-	_root.position = Vector2(randi_range(-2, 2), randi_range(-1, 1)) if _shake > 0.0 else Vector2.ZERO
+	_root.position = _pan + (Vector2(randi_range(-2, 2), randi_range(-1, 1)) if _shake > 0.0 else Vector2.ZERO)
 	_over.position = _root.position
 	fx.bright.position = _root.position
 	fx.speed = speed
@@ -273,6 +309,8 @@ func _process(delta: float) -> void:
 	_light()
 	_ground.queue_redraw()
 	_over.queue_redraw()
+	if int(_clock * 8.0) != int((_clock - delta) * 8.0):  # el viento, a ocho dibujos por segundo
+		_meadow.queue_redraw()
 
 ## Lo que tapa a un personaje se vuelve translúcido.
 func _see_through(delta: float) -> void:
@@ -309,6 +347,7 @@ func _light() -> void:
 	var data: Array = place.get("spills", [])
 	for i in data.size():
 		var at := spot(data[i].at)
+		at += _pan
 		spills[i] = Vector4(at.x, at.y, data[i].half, data[i].power)
 		spill_tints[i] = TINTS[data[i].tint]
 	m.set_shader_parameter("spills", spills)
@@ -317,6 +356,18 @@ func _light() -> void:
 	for key: String in ["ambient", "fog_color"]:
 		m.set_shader_parameter(key, Vector3(place[key][0], place[key][1], place[key][2]))
 	m.set_shader_parameter("fog", place.fog)
+
+## Matas de hierba: cada racha las tumba al pasar, de izquierda a derecha.
+func _draw_meadow() -> void:
+	var sheet := Art.picture(FOLDER + "hierba.png")
+	var seen := Rect2(-_pan, canvas).grow(14.0)
+	for tuft: Array in _tufts:
+		var at := Vector2(tuft[0], tuft[1])
+		if not seen.has_point(at):
+			continue
+		var gust := sin(at.x * 0.016 + at.y * 0.007 - _clock * 1.5) + 0.45 * sin(at.x * 0.05 - _clock * 2.7 + at.y)
+		var lean := 3 if gust > 1.0 else 2 if gust > 0.35 else 1 if gust > -0.7 else 0
+		_meadow.draw_texture_rect_region(sheet, Rect2(at - Vector2(5, 12), Vector2(12, 14)), Rect2(lean * 12, int(tuft[2]) * 14, 12, 14), Color(0.80, 0.82, 0.88))
 
 func _draw_ground() -> void:
 	if place.is_empty():

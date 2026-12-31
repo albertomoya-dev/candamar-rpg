@@ -6,7 +6,7 @@ extends Control
 const SCREEN := Vector2(1280, 720)
 const WARN := Color("ffb04a")
 const TEXT := Color("e0d8c8")
-const CARD := Vector2(186, 58)
+const CARD := Vector2(108, 114)
 const WOUND_TEXT := {"brazo": "Brazo herido: pega un cuarto menos.", "pierna": "Pierna herida: se mueve 2 casillas menos."}
 
 var view: BattleView
@@ -18,6 +18,9 @@ var overlay := ColorRect.new()
 var overlay_title: Label
 var continue_button: Button
 
+var _top := 0.0  # el borde de arriba de la pantalla, visto desde aquí
+var _drape := TextureRect.new()
+var _page := Control.new()
 var _bars := Node2D.new()
 var _strip := Control.new()
 var _pips := Control.new()
@@ -41,9 +44,9 @@ func _ready() -> void:
 	_bars.draw.connect(_draw_bars)
 	add_child(_bars)
 	_strip.draw.connect(_draw_strip)
-	_ignore(_strip, Vector2.ZERO, Vector2(1280, 72), self)
+	_ignore(_strip, Vector2.ZERO, Vector2(1280, 120), self)
 	_chronicle.theme = Art.theme()  # crece con lo que cuenta, hasta un tope
-	_ignore(_chronicle, Vector2(1060, 92), Vector2(196, 90), self)
+	_ignore(_chronicle, Vector2(1060, 20), Vector2(196, 90), self)
 	Art.place(Art.label("Crónica", 17, Art.GOLD, true), Vector2(14, 8), Vector2(160, 24), _chronicle)
 	_log.theme = Art.theme()
 	_log.bbcode_enabled = true
@@ -52,7 +55,7 @@ func _ready() -> void:
 	_log.add_theme_font_size_override("normal_font_size", 15)
 	_ignore(_log, Vector2(14, 36), Vector2(170, 42), _chronicle)
 	_info.theme = Art.theme()
-	_ignore(_info, Vector2(24, 92), Vector2(196, 230), self)
+	_ignore(_info, Vector2(24, 20), Vector2(196, 230), self)
 	_info_title = Art.label("", 19, Art.GOLD, true)
 	Art.place(_info_title, Vector2(14, 9), Vector2(170, 26), _info)
 	_info_text = Art.label("", 15, TEXT)
@@ -61,12 +64,17 @@ func _ready() -> void:
 	_info.hide()
 	hint = Art.label("", 17, TEXT)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_constant_override("outline_size", 8)
-	hint.add_theme_color_override("font_outline_color", Color("120e16"))
-	Art.place(hint, Vector2(24, 557), Vector2(1232, 26), self)
-	var drape := TextureRect.new()
-	drape.texture = Art.image("pano_barra")
-	_ignore(drape, Vector2(0, 586), Vector2(1280, 136), self)
+	var shade := StyleBoxFlat.new()  # detrás hay mundo: un velo para que se lea
+	shade.bg_color = Color(0.07, 0.055, 0.09, 0.74)
+	shade.content_margin_left = 14
+	shade.content_margin_right = 14
+	hint.add_theme_stylebox_override("normal", shade)
+	var middle := CenterContainer.new()
+	_ignore(middle, Vector2(0, 552), Vector2(1280, 28), self)
+	middle.add_child(hint)
+	_drape.texture = Art.image("pano_barra")
+	_drape.stretch_mode = TextureRect.STRETCH_TILE
+	_ignore(_drape, Vector2(0, 586), Vector2(1280, 136), self)
 	bar.add_theme_constant_override("separation", 6)
 	Art.place(bar, Vector2(264, 598), Vector2(750, 118), self)
 	_pips.draw.connect(_draw_pips)
@@ -74,11 +82,13 @@ func _ready() -> void:
 	end_button.pressed.connect(view.ask_end_turn)
 	end_button.mouse_entered.connect(view.look_away)
 	Art.place(end_button, Vector2(1040, 594), Vector2(216, 80), self)
-	undo_button = Art.slim(Art.button("Deshacer  [Z]", Vector2(166, 30), view.undo_move))
+	undo_button = Art.slim(Art.button("Deshacer (Z)", Vector2(166, 34), view.undo_move))
+	undo_button.icon = Art.image("deshacer")
+	undo_button.add_theme_constant_override("h_separation", 6)
 	undo_button.mouse_entered.connect(view.look_away)
-	Art.place(undo_button, Vector2(1090, 678), Vector2(166, 30), self)
+	Art.place(undo_button, Vector2(1086, 676), Vector2(166, 34), self)
 	_banner.texture = Art.image("pano")
-	_ignore(_banner, Vector2(460, 92), Vector2(360, 44), self)
+	_ignore(_banner, Vector2(460, 140), Vector2(360, 44), self)
 	_banner_text = Art.label("", 26, Color("efe6d2"), true)
 	_banner_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner_text.add_theme_constant_override("outline_size", 8)
@@ -95,17 +105,32 @@ func _build_overlay() -> void:
 	overlay.color = Color(0.05, 0.04, 0.07, 0.78)
 	overlay.z_index = 20
 	Art.place(overlay, Vector2.ZERO, SCREEN, self)
+	overlay.add_child(_page)
 	var cloth := TextureRect.new()
 	cloth.texture = Art.image("pano_grande")
-	Art.place(cloth, Vector2(280, 250), Vector2(720, 88), overlay)
+	Art.place(cloth, Vector2(280, 250), Vector2(720, 88), _page)
 	overlay_title = Art.label("", 48, Color("f0c55c"), true)
 	overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	overlay_title.add_theme_constant_override("outline_size", 12)
 	overlay_title.add_theme_color_override("font_outline_color", Color("1f1426"))
-	Art.place(overlay_title, Vector2(0, 258), Vector2(1280, 64), overlay)
-	continue_button = Art.button("Continuar  [Espacio]", Vector2(270, 60), view.finished.emit)
-	Art.place(continue_button, Vector2(505, 380), Vector2(270, 60), overlay)
+	Art.place(overlay_title, Vector2(0, 258), Vector2(1280, 64), _page)
+	continue_button = Art.button("Continuar (Espacio)", Vector2(270, 56), view.finished.emit)
+	Art.place(continue_button, Vector2(505, 372), Vector2(270, 56), _page)
 	overlay.hide()
+
+## Coloca todo en una pantalla de ese tamaño: el bloque, centrado abajo; las fichas, colgadas de arriba.
+func arrange(screen: Vector2) -> void:
+	position = Vector2(roundf((screen.x - SCREEN.x) / 2.0), screen.y - SCREEN.y)
+	_top = -position.y
+	_drape.position.x = -position.x
+	_drape.size.x = screen.x
+	overlay.position = -position
+	overlay.size = screen
+	_page.position = position + Vector2(0, _top / 2.0)
+	for sheet: Control in [_info, _chronicle]:
+		sheet.position.y = _top + 20
+	_banner.position.y = _top + 140
+	_bars.queue_redraw()  # también en pausa, cuando no corre _process
 
 ## Prepara la interfaz para una pelea nueva.
 func open(intro: String) -> void:
@@ -196,7 +221,7 @@ func pop(actor: Actor, text: String, color: Color, font_size: int, up := 0.0, si
 	tween.tween_callback(label.queue_free)
 
 func _head(actor: Actor) -> Vector2:
-	return view.stage.to_ui(actor.position - Vector2(0, actor.height())).round()
+	return (view.stage.to_ui(actor.position - Vector2(0, actor.height())) - position).round()
 
 # --- Al cambiar algo ---
 
@@ -225,6 +250,7 @@ func refresh() -> void:
 
 func refresh_hint() -> void:
 	hint.text = _notice if _notice != "" else _help()
+	hint.visible = hint.text != ""
 	hint.add_theme_color_override("font_color", WARN if _notice != "" else TEXT)
 	_refresh_info()
 
@@ -315,7 +341,7 @@ func _refresh_info() -> void:
 			lines.append("Ahora no sirve: %s." % why)
 	_info.visible = not lines.is_empty()
 	_info_text.text = "\n".join(lines)
-	_info.size.y = 54 + _info_text.get_line_count() * _info_text.get_line_height()
+	_info.size.y = 60 + _info_text.get_line_count() * _info_text.get_line_height()
 
 # --- Dibujo ---
 
@@ -349,8 +375,8 @@ func _draw_bar(on: CanvasItem, u: Unit, box: Rect2, font_size: int) -> void:
 		var pulse := 0.45 + 0.35 * sin(Time.get_ticks_msec() / 130.0)
 		on.draw_rect(Rect2(inner.position + Vector2(full - part if change < 0 else full, 0), Vector2(part, inner.size.y)), Color(1, 0.9, 0.7, pulse) if change < 0 else Color(0.6, 0.95, 0.55, pulse))
 	var base := Vector2(box.position.x, box.get_center().y + font_size * 0.32)
-	if change == 0:
-		_figure(on, base, "%d/%d" % [hp, u.max_hp], box.size.x, font_size)
+	if change == 0 or box.size.x < 36.0:  # con la cámara lejos solo cabe una cifra
+		_figure(on, base, "%d/%d" % [hp, u.max_hp] if box.size.x >= 36.0 else str(hp + change), box.size.x, font_size)
 		return
 	var was := str(hp)  # «13 ▸ 5»: la punta se dibuja, porque la flecha de la letra no se lee tan pequeña
 	var wide := Art.font().get_string_size(was, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
@@ -375,16 +401,18 @@ func _draw_bars() -> void:
 	for u in view.battle.units:
 		var data: Dictionary = view.shown[u.id]
 		if data.alive and u.id != view.striking and (data.hp < u.max_hp or u.cell == view.hover or u.id == view.acting):
-			_draw_bar(_bars, u, Rect2(_head(data.actor) + Vector2(-26, -18), Vector2(52, 14)), 13)
+			var wide := clampf(Stage.CELL.x * view.stage.zoom - 4.0, 28.0, 52.0)
+			_draw_bar(_bars, u, Rect2(_head(data.actor) + Vector2(-roundf(wide / 2.0), -18), Vector2(wide, 14)), 13)
 
 func _alive() -> Array[Unit]:
 	return view.battle.units.filter(func(u: Unit) -> bool: return view.shown[u.id].alive)
 
 func _card_box(index: int, count: int) -> Rect2:
-	return Rect2(640.0 - (count * (CARD.x + 8) - 8) / 2.0 + index * (CARD.x + 8), 8, CARD.x, CARD.y)
+	return Rect2(roundf(640.0 - (count * (CARD.x + 12) - 12) / 2.0) + index * (CARD.x + 12), _top, CARD.x, CARD.y)
 
 ## La unidad cuya ficha está en ese punto de la pantalla.
-func unit_card_at(at: Vector2) -> Unit:
+func unit_card_at(screen: Vector2) -> Unit:
+	var at := screen - position
 	var alive := _alive()
 	for i in alive.size():
 		if _card_box(i, alive.size()).has_point(at):
@@ -399,17 +427,18 @@ func _draw_strip() -> void:
 		var u := alive[i]
 		var now := u.id == view.acting
 		var card := _card_box(i, alive.size())
-		_strip.draw_style_box(Art.frame("ficha_activa" if now else "ficha_aliado" if u.team == 0 else "ficha_enemigo"), card)
-		if u.cell == view.hover:
-			_strip.draw_rect(card.grow(-1), Color("efe6d2"), false, 2.0)
-		Actor.portrait(_strip, u.kind, Rect2(card.position + Vector2(8, 8), Vector2(42, 42)))
-		_strip.draw_string(Art.heading_font(), card.position + Vector2(58, 25), u.name, HORIZONTAL_ALIGNMENT_LEFT, CARD.x - 64, 17, Art.GOLD if now else Color("efe6d2"))
-		var wounds: Dictionary = view.shown[u.id].wounds
-		_draw_bar(_strip, u, Rect2(card.position + Vector2(56, 32), Vector2(78 if not wounds.is_empty() else 120, 16)), 14)
-		var at := card.position + Vector2(136, 28)
-		for part: String in wounds:
-			_strip.draw_texture(Art.image("herida_" + part), at)
-			at.x += 19
+		var at := card.position + Vector2(0, 8 if now else 0)  # el que actúa cuelga un poco más
+		if now or u.cell == view.hover:
+			_strip.draw_texture(Art.image("estandarte_luz"), at - Vector2(4, 4), Color.WHITE if now else Color("efe6d2", 0.75))
+		_strip.draw_rect(Rect2(at + Vector2(28, 8), Vector2(52, 56)), Color("120e16"))
+		Actor.portrait(_strip, u.kind, Rect2(at + Vector2(30, 14), Vector2(48, 50)))
+		_strip.draw_texture(Art.image("estandarte_aliado" if u.team == 0 else "estandarte_enemigo"), at)
+		_strip.draw_string(Art.heading_font(), at + Vector2(10, 84), u.name, HORIZONTAL_ALIGNMENT_CENTER, CARD.x - 20, 15, Art.GOLD if now else Color("efe6d2"))
+		_draw_bar(_strip, u, Rect2(at + Vector2(16, 88), Vector2(76, 14)), 13)
+		var side := 0
+		for part: String in view.shown[u.id].wounds:  # las heridas, prendidas a los lados del respaldo
+			_strip.draw_texture(Art.image("herida_" + part), at + Vector2(0 if side == 0 else 84, 38))
+			side += 1
 
 func _draw_pips() -> void:
 	if view.battle == null:

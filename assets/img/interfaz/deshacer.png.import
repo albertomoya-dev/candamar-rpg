@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://lxynybmpoqsk"
-path="res://.godot/imported/ficha_aliado.png-ba22c0f58df64b4b52287bb45e813706.ctex"
+uid="uid://dxalexe6a4u6l"
+path="res://.godot/imported/deshacer.png-b586eaffdcf35aab82d78fef8781baa8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/img/interfaz/ficha_aliado.png"
-dest_files=["res://.godot/imported/ficha_aliado.png-ba22c0f58df64b4b52287bb45e813706.ctex"]
+source_file="res://assets/img/interfaz/deshacer.png"
+dest_files=["res://.godot/imported/deshacer.png-b586eaffdcf35aab82d78fef8781baa8.ctex"]
 
 [params]
 

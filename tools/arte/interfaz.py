@@ -22,26 +22,6 @@ def save2(c, name):
     Image.fromarray(c.a, "RGBA").resize((c.w * 2, c.h * 2), Image.NEAREST).save(os.path.join(folder, name + ".png"))
 
 
-def frame(name, size, fill, border, corner=True, grain=0.0, glow=None):
-    """Marco de nueve partes: filo oscuro, listón con luz arriba y cantoneras de hierro."""
-    c, n = Canvas(size, size), noise(size, size, 5, 3)
-    for y in range(size):
-        for x in range(size):
-            c.px(x, y, fill if n[y, x] < 0.5 + (0.5 - grain) else tuple(min(255, v + 5) for v in fill))
-    s = size - 1
-    c.rect(0, 0, size, 1, INK); c.rect(0, s, size, 1, INK); c.rect(0, 0, 1, size, INK); c.rect(s, 0, 1, size, INK)
-    c.rect(1, 1, size - 2, 1, border[3]); c.rect(1, 1, 1, size - 2, border[2]); c.rect(1, s - 1, size - 2, 1, border[1]); c.rect(s - 1, 1, 1, size - 2, border[1])
-    c.rect(2, 2, size - 4, 1, INK); c.rect(2, 2, 1, size - 4, INK); c.rect(2, s - 2, size - 4, 1, fill if glow is None else glow); c.rect(s - 2, 2, 1, size - 4, fill)
-    if corner:
-        for x, sx in ((0, 1), (s, -1)):
-            for y, sy in ((0, 1), (s, -1)):
-                for k in range(5):
-                    c.px(x + sx * k, y, STONE[3 if sy > 0 else 1]); c.px(x, y + sy * k, STONE[3 if sx > 0 else 1])
-                    c.px(x + sx * k, y + sy, STONE[2]); c.px(x + sx, y + sy * k, STONE[2])
-                c.px(x + sx * 2, y + sy * 2, STONE[4]); c.px(x + sx * 5, y + sy, INK); c.px(x + sx, y + sy * 5, INK)
-    save2(c, name)
-
-
 def folds(x, y, h, grain):
     """Pliegues que caen a plomo: cresta clara, valle oscuro, y algo más anchos cuanto más abajo."""
     wave = math.sin((x + math.sin(x * 0.045) * 9) * math.tau / 15 + y * 0.012)
@@ -100,6 +80,111 @@ def papers():
             solid = P.grow(solid)
         light.a[solid] = (*FIRE[2], 255)
         save2(light, "papel_%d_luz" % (k + 1))
+
+
+def rim(c, name, color=None):
+    """Un filo de luz de dos píxeles alrededor de la silueta."""
+    light = Canvas(c.w + 4, c.h + 4)
+    solid = np.zeros((c.h + 4, c.w + 4), bool); solid[2:-2, 2:-2] = c.a[:, :, 3] > 0
+    for _ in range(2):
+        solid = P.grow(solid)
+    light.a[solid] = (*(color or FIRE[2]), 255)
+    save2(light, name)
+
+
+def standards():
+    """Estandartes colgados: cada combatiente, en el hueco de un respaldo de trono."""
+    blue, blood = ramp("141a26 1d2a3c 2a3d54 3f5a78"), ramp("1f0d13 341620 4d1e2a 6b2a35")
+    for name, cloth_, metal in (("estandarte_aliado", blue, BRASS), ("estandarte_enemigo", blood, ramp("1a1a22 393945 5f606b 8f8f98"))):
+        w, h = 54, 64
+        c, n = Canvas(w, h), noise(w, h, 7, 17)
+        low = lambda x: round(52 + (1 - abs(x - 26.5) / 23) * 8 + (n[5, x] - 0.5) * 2)
+        for x in range(4, 50):
+            for y in range(2, low(x)):
+                c.px(x, y, cloth_[max(0, folds(x, y, h, n[y, x]) - (1 if y < 5 else 0))])
+            c.px(x, low(x) - 2, metal[2 if x % 4 else 3]); c.px(x, low(x) - 1, cloth_[0])
+        for y in range(5, 51):
+            if y % 4 < 2:
+                c.px(6, y, metal[1]); c.px(47, y, metal[1])
+        c.outline()
+        c.rect(0, 0, w, 4, INK); c.rect(1, 1, w - 2, 2, WOOD[2]); c.rect(1, 1, w - 2, 1, WOOD[4])  # la vara
+        for x in (0, w - 4):
+            c.rect(x, 0, 4, 5, INK); c.rect(x + 1, 1, 2, 3, metal[2]); c.px(x + 1, 1, metal[3])
+        hole = lambda x, y: abs(x - 26.5) < 12 and y < 32 and (y >= 17 or math.hypot(x - 26.5, y - 17) < 12.2)
+        for y in range(3, 36):  # el respaldo: arco, dos montantes con pomo y asiento
+            for x in range(9, 45):
+                d = math.hypot(x - 26.5, y - 17)
+                if hole(x, y):
+                    c.a[y, x] = 0
+                elif (y < 17 and d < 15.4) or (17 <= y < 32 and abs(x - 26.5) < 15):
+                    edge = d if y < 17 else abs(x - 26.5)
+                    c.px(x, y, INK if edge > 14.2 or edge < 12.9 else metal[3 if (x < 26 and y < 26) else 2])
+        for x in (11, 39):
+            c.rect(x - 1, 8, 5, 27, INK); c.rect(x, 9, 3, 25, metal[2]); c.rect(x, 9, 1, 25, metal[3]); c.rect(x + 2, 9, 1, 25, metal[1])
+            c.rect(x - 1, 4, 5, 5, INK); c.rect(x, 5, 3, 3, metal[2]); c.px(x, 5, metal[3]); c.rect(x - 1, 20, 5, 1, INK)
+        c.rect(9, 32, 36, 4, INK); c.rect(10, 33, 34, 2, metal[2]); c.rect(10, 33, 34, 1, metal[3])
+        c.rect(25, 1, 4, 4, INK); c.rect(26, 2, 2, 2, FIRE[2] if metal is BRASS else RED[2])
+        save2(c, name)
+    rim(c, "estandarte_luz")
+
+
+def strips():
+    """Botones: tiras de papel sujetas con dos clavos. Marco de nueve partes."""
+    w, h = 64, 26
+    n = noise(w, h, 5, 61)
+    edge = [noise(80, 1, 5, 70 + s)[0] * 2.6 for s in range(4)]
+    base = Canvas(w, h)
+    for y in range(h):
+        for x in range(w):
+            inside = min(x - edge[0][y], w - 1 - x - edge[1][y], y - edge[2][x] * 0.7, h - 1 - y - edge[3][x])
+            if inside >= 0:
+                t = 3.4 + (n[y, x] - 0.5) * 0.5 - max(0, 3.2 - inside) * 0.45 - (0.6 if y > h - 4 else 0)  # sucio solo por los bordes: en medio se escribe
+                base.px(x, y, PAPER[int(np.clip(t, 1, 3))])
+    base.outline()
+    for name, tone, light in (("boton", 0.94, None), ("boton_encima", 1.0, FIRE[2]), ("boton_pulsado", 0.80, FIRE[1]), ("boton_apagado", 0.42, None)):
+        c = Canvas(w, h)
+        c.a[:] = base.a
+        c.a[:, :, :3] = (c.a[:, :, :3] * tone).astype(np.uint8)
+        if light:
+            solid = c.a[:, :, 3] > 0
+            c.a[solid & ~(np.roll(solid, 1, 0) & np.roll(solid, -1, 0) & np.roll(solid, 1, 1) & np.roll(solid, -1, 1) & (YY(h, w) > 0))] = (*light, 255)
+        for x in (4, w - 7):
+            c.rect(x, 4, 3, 3, INK); c.rect(x, 3, 2, 2, STONE[2 if tone > 0.5 else 1]); c.px(x, 3, STONE[4 if tone > 0.5 else 2])
+        save2(c, name)
+    # El elegido con el teclado: solo el filo del papel, encendido. Se pinta encima del botón.
+    solid, c = base.a[:, :, 3] > 0, Canvas(w, h)
+    inner = np.roll(solid, 1, 0) & np.roll(solid, -1, 0) & np.roll(solid, 1, 1) & np.roll(solid, -1, 1) & (YY(h, w) > 0)
+    c.a[solid & ~inner] = (*FIRE[3], 255)
+    save2(c, "boton_foco")
+
+
+def YY(h, w):
+    """Falso en el borde de la imagen, para que el filo también lo recorra."""
+    y, x = np.mgrid[0:h, 0:w]
+    return np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y))
+
+
+def hanging():
+    """Paneles: paño oscuro con pespunte, clavado por arriba y raído por abajo. Marco de nueve partes."""
+    w, h = 64, 48
+    c, n = Canvas(w, h), noise(w, h, 8, 81)
+    dark = ramp("15101b 1b1522 221a2a 33263f")
+    fray = noise(80, 1, 3, 82)[0]
+    for x in range(1, w - 1):
+        for y in range(1, h - 1 - int(fray[x] * 2.4)):
+            wave = math.sin(x * math.tau / 16)
+            c.px(x, y, dark[int(np.clip(1.4 + wave * 0.7 + (n[y, x] - 0.5) * 0.8, 0, 2))])
+    c.rect(1, 1, w - 2, 1, dark[3])
+    for x in range(4, w - 4):
+        if x % 4 < 2:
+            c.px(x, 3, BRASS[2]); c.px(x, h - 6, BRASS[1])
+    for y in range(4, h - 6):
+        if y % 4 < 2:
+            c.px(3, y, BRASS[1]); c.px(w - 4, y, BRASS[1])
+    c.outline()
+    for x in (4, w - 7):
+        c.rect(x, 1, 3, 3, INK); c.rect(x, 0, 2, 2, STONE[3]); c.px(x, 0, STONE[4])
+    save2(c, "panel")
 
 
 def seal():
@@ -250,6 +335,14 @@ def small():
     c.rect(1, 2, 4, 3, SKIN[2]); c.rect(3, 4, 4, 3, SKIN[2]); c.rect(6, 6, 4, 4, SKIN[2]); c.rect(1, 2, 4, 1, SKIN[3]); c.rect(4, 5, 4, 2, RED[2]); c.rect(4, 7, 3, 1, RED[1]); c.px(5, 9, RED[2]); c.outline(); save2(c, "herida_brazo")
     c = Canvas(12, 12)  # pierna herida
     c.rect(3, 1, 4, 5, SKIN[2]); c.rect(3, 1, 1, 5, SKIN[3]); c.rect(4, 5, 3, 4, SKIN[2]); c.rect(4, 9, 6, 2, WOOD[2]); c.rect(3, 5, 4, 2, RED[2]); c.rect(4, 7, 2, 1, RED[1]); c.outline(); save2(c, "herida_pierna")
+    c = Canvas(12, 10)  # flecha que vuelve: deshacer
+    for a in range(-90, 100, 6):
+        x, y = 6 + math.cos(math.radians(a)) * 3.4, 5 + math.sin(math.radians(a)) * 2.9
+        c.rect(x, y, 2, 1, INK)
+    c.rect(2, 7, 5, 1, INK); c.rect(3, 2, 4, 1, INK)
+    for k in range(3):
+        c.rect(1 + k, 2 - k, 1, 1 + 2 * k, INK)
+    save2(c, "deshacer")
     c = Canvas(14, 12)  # bota: moverse
     c.rect(4, 1, 4, 6, P.LEATHER[2]); c.rect(4, 1, 4, 1, P.LEATHER[3]); c.rect(4, 6, 8, 3, P.LEATHER[2]); c.rect(4, 6, 1, 3, P.LEATHER[3]); c.rect(3, 9, 10, 1, P.LEATHER[0]); c.rect(8, 6, 3, 1, P.LEATHER[3]); c.outline(); save2(c, "mover")
     c = Canvas(14, 12)  # espadas cruzadas: actuar
@@ -304,12 +397,6 @@ def effects():
 
 
 if __name__ == "__main__":
-    frame("panel", 24, NIGHT[1], BRASS, grain=0.12)
-    frame("boton", 16, NIGHT[2], BRASS, corner=False)
-    frame("boton_encima", 16, NIGHT[3], [BRASS[1], BRASS[2], BRASS[3], FIRE[2]], corner=False)
-    frame("boton_pulsado", 16, NIGHT[0], [BRASS[1], BRASS[2], BRASS[3], FIRE[2]], corner=False)
-    frame("boton_apagado", 16, NIGHT[1], [NIGHT[0], NIGHT[2], NIGHT[3], NIGHT[3]], corner=False)
-    ally, foe = ramp("16202c 2d4359 4f7192 9db8d6"), ramp("2a1216 571f2c 8f2f35 d9594a")
-    frame("ficha_aliado", 16, NIGHT[1], ally, corner=False); frame("ficha_enemigo", 16, NIGHT[1], foe, corner=False); frame("ficha_activa", 16, NIGHT[2], [BRASS[1], BRASS[3], BRASS[3], FIRE[2]], corner=False)
+    hanging(); strips(); standards()
     cloth("pano", 180, 22); cloth("pano_grande", 360, 44); drape(); papers(); seal()
     icons(); small(); effects()

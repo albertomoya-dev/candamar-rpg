@@ -37,6 +37,15 @@ func _ready() -> void:
 	stage.paint_over = marks.over
 	add_child(stage)
 	add_child(hud)
+	get_viewport().size_changed.connect(fit)
+
+## Reparte la pantalla: el mundo la llena entera y la sala queda entre las fichas y la barra.
+func fit() -> void:
+	if battle == null:
+		return
+	var screen := get_viewport_rect().size
+	stage.fit(screen, (BattleHud.CARD.y + 10.0 + screen.y - 168.0) / 2.0)
+	hud.arrange(screen)
 
 ## from es la posición exacta desde la que llega el jugador, en casillas.
 ## No se puede empezar otra pelea mientras se anima una.
@@ -51,6 +60,7 @@ func start(new_battle: Battle, from: Vector2) -> void:
 	hover_ability = ""
 	shown.clear()
 	stage.open(battle.id, battle.size, battle.walls.keys(), battle.tables.keys())
+	fit()
 	for u in battle.units:
 		shown[u.id] = {"pos": Vector2(u.cell), "hp": u.hp, "alive": true, "wounds": u.wounds.duplicate(), "actor": stage.add_actor(u.kind, Vector2(u.cell))}
 	_hover(Vector2i(-1, -1))
@@ -128,6 +138,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					_select("")
 				else:
 					undo_move()
+			elif event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+				if Stage.step_reach(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1):
+					fit()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var number: int = event.keycode - KEY_1
 		if number >= 0 and number < player().abilities.size():
@@ -136,8 +149,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			press_space()
 		elif event.keycode == KEY_Z:
 			undo_move()
-		elif event.keycode == KEY_ESCAPE:
+		elif event.keycode == KEY_ESCAPE and selected != "":  # sin nada elegido, Esc abre la pausa
 			_select("")
+			get_viewport().set_input_as_handled()
 
 ## Espacio también acelera al enemigo: los toques que llegan justo después no cuentan, y alargan la espera.
 func press_space() -> void:
@@ -565,7 +579,7 @@ func _settle(id: String) -> void:
 	actor(id).face(Vector2(_nearest_foe(u).cell - u.cell))
 
 func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds / pace()).timeout
+	await get_tree().create_timer(seconds / pace(), false).timeout
 
 func _name(id: String) -> String:
 	return battle.unit_by_id(id).name

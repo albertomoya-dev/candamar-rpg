@@ -113,8 +113,8 @@ func test_cells_match_the_mouse_everywhere() -> void:
 			for x in view.battle.size.x:
 				var c := Vector2i(x, y)
 				equal(view.stage.cell_at(view.cell_center(c)), c, "centro")
-				equal(view.stage.cell_at(view.cell_center(c) - Vector2(31, 23)), c, "esquina de arriba")
-				equal(view.stage.cell_at(view.cell_center(c) + Vector2(31, 23)), c, "esquina de abajo")
+				equal(view.stage.cell_at(view.cell_center(c) - (Stage.CELL * view.stage.zoom / 2.0 - Vector2.ONE)), c, "esquina de arriba")
+				equal(view.stage.cell_at(view.cell_center(c) + (Stage.CELL * view.stage.zoom / 2.0 - Vector2.ONE)), c, "esquina de abajo")
 	var before := view.battle.snapshot()
 	for outside: Vector2i in [Vector2i(-1, 4), Vector2i(14, 4), Vector2i(3, 9), Vector2i(3, -1), Vector2i(0, 0)]:
 		await view.click_cell(outside)
@@ -373,3 +373,44 @@ func test_start_and_details_are_clean() -> void:
 	while view.hud.continue_button.disabled:
 		await tree.process_frame
 	view.free()
+
+func test_it_fills_any_screen() -> void:
+	var view: BattleView = await open()
+	for shape: Vector2i in [Vector2i(2560, 1440), Vector2i(2560, 1080), Vector2i(1920, 1080), Vector2i(1366, 768), Vector2i(1920, 1200), Vector2i(1024, 768)]:
+		tree.root.size = shape
+		for reach in Stage.REACH.size():
+			Stage.reach = reach
+			view.fit()
+			var screen := view.get_viewport_rect().size
+			var where := "%s, distancia %d" % [shape, reach]
+			var covered := view.stage.canvas * view.stage.zoom
+			check(covered.x >= screen.x and covered.y >= screen.y, "sin franjas: " + where)
+			var corner := Vector2(-view.stage._pan)
+			check(Rect2(-Stage.OUTSIDE, view.stage._outside.texture.get_size()).encloses(Rect2(corner, view.stage.canvas)), "los alrededores llegan a los bordes: " + where)
+			for c: Vector2i in [Vector2i(1, 1), Vector2i(12, 7), Vector2i(6, 4)]:
+				equal(view.stage.cell_at(view.cell_center(c)), c, "el ratón cae en su casilla: " + where)
+			var seen := Rect2(Vector2.ZERO, screen)
+			for part: Control in [view.hud.end_button, view.hud.undo_button, view.hud.bar, view.hud._chronicle]:
+				check(seen.encloses(part.get_global_rect()), "%s dentro: %s" % [part, where])
+			equal(view.hud.unit_card_at(view.hud._card_box(0, 4).get_center() + view.hud.position), view.player(), "su ficha: " + where)
+	Stage.reach = 1
+	tree.root.size = Vector2i(1280, 720)
+	view.free()
+
+func test_escape_pauses_only_when_nothing_is_chosen() -> void:
+	var pause := PauseMenu.new()
+	tree.root.add_child(pause)
+	var view: BattleView = await open()
+	var key := InputEventKey.new()
+	key.keycode = KEY_ESCAPE
+	key.pressed = true
+	view.choose_ability("honda")
+	tree.root.push_input(key)
+	equal(view.selected, "", "primero suelta la habilidad")
+	check(not pause.is_open(), "sin abrir la pausa")
+	tree.root.push_input(key)
+	check(pause.is_open() and tree.paused, "después, detiene el juego")
+	tree.root.push_input(key)
+	check(not pause.is_open() and not tree.paused, "y con otra sigue")
+	view.free()
+	pause.free()

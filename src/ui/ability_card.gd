@@ -3,7 +3,7 @@ extends Button
 ## Una habilidad: un papel clavado en el paño. Dice qué hace, qué cuesta y, si no sirve ahora, por qué.
 
 const SIZE := Vector2(120, 118)
-const INK := Color("1b1620")
+const INK := Art.INK
 const PALE := Color("efe6d2")
 
 var id: String
@@ -46,7 +46,7 @@ func _draw() -> void:
 	draw_string(Art.heading_font(), up + Vector2(11, 26), str(number), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, text)
 	draw_texture(Art.image("icono_" + id), up + Vector2(36, 13), Color(tint.lightened(0.1), 0.62 if idle and not chosen else 1.0))
 	for i in cost:  # una gema por punto de energía; hueca, si no la tienes
-		draw_texture(Art.image("energia" if i < energy else "energia_vacia"), up + Vector2(SIZE.x - 28, 10 + i * 13), tint)
+		draw_texture(Art.image("energia" if i < energy else "energia_vacia"), up + Vector2(SIZE.x - 28, 8 + i * 12), tint)
 	draw_string(Art.heading_font(), up + Vector2(4, 80), GameData.ability(id).name, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x - 8, 16, text)
 	if wait > 0:
 		draw_string_outline(Art.heading_font(), up + Vector2(0, 52), str(wait), HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 38, 10, INK)

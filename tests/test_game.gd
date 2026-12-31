@@ -204,7 +204,7 @@ func test_keys_and_mouse() -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
-	click.position = tree.root.get_screen_transform() * game.explore.cell_to_screen(Vector2i(2, 4))
+	click.position = tree.root.get_screen_transform() * game.explore.get_global_transform() * game.explore.cell_to_screen(Vector2i(2, 4))
 	tree.root.push_input(click)
 	check(not game.explore.route.is_empty() and game.explore.route[-1] == Vector2i(2, 4), "clic real")
 	game.free()

@@ -10,8 +10,12 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	root.mode = Window.MODE_WINDOWED  # sin tapar la pantalla de quien trabaja
+	root.size = Vector2i(int(OS.get_environment("ANCHO")), int(OS.get_environment("ALTO"))) if OS.has_environment("ANCHO") else Vector2i(1280, 720)
 	out = OS.get_cmdline_user_args()[0]
 	var part := OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	if OS.has_environment("DISTANCIA"):
+		Stage.reach = int(OS.get_environment("DISTANCIA"))
 	view = BattleView.new()
 	root.add_child(view)
 	if part in ["", "1"]:

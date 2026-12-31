@@ -14,17 +14,21 @@ var rng := RandomNumberGenerator.new()
 var explore := ExploreView.new()
 var battle_view := BattleView.new()
 var dialogue_view := DialogueView.new()
+var pause := PauseMenu.new()
 var title: ColorRect
+var title_page := Control.new()
 var name_edit: LineEdit
 var name_notice: Label
 var race_buttons: Array[Button] = []
 var epilogue: ColorRect
+var epilogue_page := Control.new()
 var epilogue_first: Label
 var epilogue_text: Label
 var epilogue_stay: Button
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("17141c"))
+	add_child(pause)  # el primero: Esc le llega el último
 	add_child(explore)
 	add_child(battle_view)
 	add_child(dialogue_view)
@@ -37,6 +41,18 @@ func _ready() -> void:
 	battle_view.hide()
 	_build_epilogue()
 	_build_title()
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
+## Las pantallas de medida fija van centradas; el fondo llena lo que sobra.
+func _fit() -> void:
+	var screen := get_viewport_rect().size
+	var corner := ((screen - Vector2(1280, 720)) / 2.0).round()
+	explore.position = corner
+	dialogue_view.position = corner + DialogueView.PLACE
+	for sheet: Array in [[title, title_page], [epilogue, epilogue_page]]:
+		sheet[0].size = screen
+		sheet[1].position = corner
 
 func new_game(race: String, hero_name := "Alex") -> void:
 	state = GameState.create(race, hero_name)
@@ -113,12 +129,13 @@ func _build_epilogue() -> void:
 	epilogue = ColorRect.new()
 	epilogue.color = Color("100e14")
 	Art.place(epilogue, Vector2.ZERO, Vector2(1280, 720), self)
+	epilogue.add_child(epilogue_page)
 	var heading := Art.label("Tienes la convocatoria", 40, Art.GOLD)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Art.place(heading, Vector2(0, 60), Vector2(1280, 56), epilogue)
+	Art.place(heading, Vector2(0, 60), Vector2(1280, 56), epilogue_page)
 	var texts := VBoxContainer.new()
 	texts.add_theme_constant_override("separation", 20)
-	Art.place(texts, Vector2(190, 136), Vector2(900, 420), epilogue)
+	Art.place(texts, Vector2(190, 136), Vector2(900, 420), epilogue_page)
 	epilogue_first = Art.label("", 20)
 	epilogue_text = Art.label("", 18, Color("c9bfae"))
 	epilogue_text.add_theme_constant_override("line_spacing", 12)
@@ -127,11 +144,11 @@ func _build_epilogue() -> void:
 		part.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		texts.add_child(part)
 	epilogue_stay = Art.button("Seguir en la aldea", Vector2(270, 60), _close_epilogue, true)
-	Art.place(epilogue_stay, Vector2(355, 580), Vector2(270, 60), epilogue)
-	Art.place(Art.button("Empezar otra partida", Vector2(270, 60), _to_title, true), Vector2(655, 580), Vector2(270, 60), epilogue)
+	Art.place(epilogue_stay, Vector2(355, 580), Vector2(270, 60), epilogue_page)
+	Art.place(Art.button("Empezar otra partida", Vector2(270, 60), _to_title, true), Vector2(655, 580), Vector2(270, 60), epilogue_page)
 	var end := Art.label("Fin del prólogo", 16, Color("c9bfae"))
 	end.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Art.place(end, Vector2(0, 660), Vector2(1280, 24), epilogue)
+	Art.place(end, Vector2(0, 660), Vector2(1280, 24), epilogue_page)
 	epilogue.hide()
 
 func _to_title() -> void:
@@ -147,27 +164,29 @@ func _build_title() -> void:
 	title = ColorRect.new()
 	title.color = Color("100e14")
 	Art.place(title, Vector2.ZERO, Vector2(1280, 720), self)
+	title.add_child(title_page)
 	var name_label := Art.label("El Trono Vacío", 48, Color("e8c872"))
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Art.place(name_label, Vector2(0, 130), Vector2(1280, 64), title)
+	Art.place(name_label, Vector2(0, 130), Vector2(1280, 64), title_page)
 	var subtitle := Art.label("El rey ha muerto sin herederos. Cualquiera puede optar a la corona. ¿Quién eres?", 20)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Art.place(subtitle, Vector2(0, 210), Vector2(1280, 30), title)
+	Art.place(subtitle, Vector2(0, 210), Vector2(1280, 30), title_page)
 	name_edit = Art.line_edit(GameState.MAX_NAME, "Tu nombre")
 	name_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Art.place(name_edit, Vector2(465, 290), Vector2(350, 48), title)
+	Art.place(name_edit, Vector2(465, 290), Vector2(350, 48), title_page)
 	name_edit.text_changed.connect(_check_name)
 	name_edit.text_submitted.connect(func(text: String) -> void:
 		if GameState.name_problem(text) == "":
 			race_buttons[0].grab_focus())
 	name_notice = Art.label("", 16, Color("c9bfae"))
 	name_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Art.place(name_notice, Vector2(0, 346), Vector2(1280, 24), title)
+	Art.place(name_notice, Vector2(0, 346), Vector2(1280, 24), title_page)
 	for i in RACES.size():
 		var race := RACES[i]
 		var button := Art.button("%s\n%s" % [race.capitalize(), RACE_INFO[race]], Vector2(270, 90), _start.bind(race), true)
-		Art.place(button, Vector2(215 + i * 290, 390), Vector2(270, 90), title)
+		Art.place(button, Vector2(215 + i * 290, 390), Vector2(270, 90), title_page)
 		race_buttons.append(button)
+	Art.place(Art.button("Salir del juego", Vector2(270, 48), func() -> void: get_tree().quit(), true), Vector2(505, 540), Vector2(270, 48), title_page)
 	_check_name("")
 	name_edit.grab_focus()
 

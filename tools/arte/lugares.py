@@ -49,7 +49,7 @@ def caps(c, cols, rows, gaps, tones, wide=9):
     """Cantos de los muros vistos desde arriba, con los huecos de las puertas. gaps: casillas (x, y) del borde."""
     w, h = cols * CW, TALL + rows * CH
     left, right, top, front = CW - wide, w - CW, TALL + CH, TALL + (rows - 1) * CH
-    c.rect(0, 0, left, h, INK); c.rect(right + wide, 0, w - right - wide, h, INK); c.rect(0, front + wide, w, h - front - wide, INK)
+    c.a[:, :left] = 0; c.a[:, right + wide:] = 0; c.a[front + wide:] = 0  # fuera se ven los alrededores (alrededores.py)
     for x in (left, right):
         c.rect(x, 0, wide, front + wide, tones[1]); c.rect(x, 0, 2, front + wide, tones[2]); c.rect(x + wide - 1, 0, 1, front + wide, tones[0])
     c.rect(left, front, right - left + wide, wide, tones[1]); c.rect(left, front, right - left + wide, 2, tones[3]); c.rect(left, front + wide - 1, right - left + wide, 1, tones[0])
@@ -62,9 +62,8 @@ def spill_door(c, cell, cols, rows, wide=9):
     x, y = cell[0] * CW, TALL + cell[1] * CH
     if cell[0] == 0:
         for j in range(CH):
-            for i in range(CW):  # el camino de fuera se pierde en la oscuridad
-                if i / CW * 1.25 > BAYER[j % 4][i % 4] + 0.10 + abs(j - CH / 2) / CH * 0.5:
-                    c.px(x + i, y + j, pick(EARTH, 0.12 + i / CW * 0.42, i, j, 0.4))
+            for i in range(CW - wide, CW):  # el umbral, gastado
+                c.px(x + i, y + j, pick(EARTH, 0.40 + (i - j % 3) / CW * 0.12, i, j, 0.4))
         c.rect(CW - wide, y - 2, wide, 2, WOOD[3]); c.rect(CW - wide, y + CH, wide, 3, WOOD[3]); c.rect(CW - wide, y + CH + 3, wide, 1, WOOD[0])
     elif cell[1] == rows - 1:
         for j in range(CH):

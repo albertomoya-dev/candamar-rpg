@@ -133,11 +133,13 @@ func paint(on: CanvasItem, tint: Color) -> void:
 
 ## La cabeza, para los retratos de la interfaz.
 static func portrait(on: CanvasItem, actor_kind: String, box: Rect2, tint := Color.WHITE) -> void:
+	const ZOOM := 2.0  # el píxel de la interfaz
 	var f: Array = book(actor_kind).frames["quieto"][0][0]
-	var size := (box.size / Stage.ZOOM).floor()
+	var size := (box.size / ZOOM).floor()
 	var middle := float(f[0]) - float(f[4])
 	var top := float(f[1]) + float(PORTRAIT_TOP.get(actor_kind, 0))
-	var from := Rect2(maxf(f[0], middle - size.x / 2), top, size.x, minf(size.y, float(f[3])))
-	on.draw_texture_rect_region(Art.picture(FOLDER + actor_kind + ".png"), Rect2(box.position, from.size * Stage.ZOOM), from, tint)
+	var from := Rect2(maxf(f[0], middle - size.x / 2), top, size.x, minf(size.y, float(f[1]) + float(f[3]) - top))
+	var down := box.size.y - from.size.y * ZOOM  # las criaturas bajas se apoyan en el fondo del marco
+	on.draw_texture_rect_region(Art.picture(FOLDER + actor_kind + ".png"), Rect2(box.position + Vector2(0, down), from.size * ZOOM), from, tint)
 
-const PORTRAIT_TOP := {"raigon": 21, "raicilla": 8, "orco": 2}
+const PORTRAIT_TOP := {"raigon": 21, "raicilla": 0, "orco": 2}

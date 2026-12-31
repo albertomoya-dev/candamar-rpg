@@ -7,6 +7,8 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	root.mode = Window.MODE_WINDOWED  # sin tapar la pantalla de quien trabaja
+	root.size = Vector2i(int(OS.get_environment("ANCHO")), int(OS.get_environment("ALTO"))) if OS.has_environment("ANCHO") else Vector2i(1280, 720)
 	out = OS.get_cmdline_user_args()[0]
 	var game: Game = load("res://scenes/game.tscn").instantiate()
 	root.add_child(game)
