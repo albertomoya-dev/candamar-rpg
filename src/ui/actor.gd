@@ -31,6 +31,7 @@ var time := 0.0
 var speed := 1.0
 var steps := 0.0
 var lying := 0  # de qué lado queda al caer
+var held := false  # se queda en el último fotograma del gesto
 var flash := 0.0
 var phase := 0.0  # para que no respiren todos a la vez
 var fade := 1.0
@@ -92,7 +93,7 @@ func _process(delta: float) -> void:
 	time += delta * speed
 	flash = maxf(0.0, flash - delta * speed * 5.0)
 	nudge = nudge.move_toward(Vector2.ZERO, delta * speed * 34.0)
-	if gesture not in ["quieto", "andar"] and gesture not in STAYS and time >= length():
+	if gesture not in ["quieto", "andar"] and gesture not in STAYS and not held and time >= length():
 		play("quieto")
 	queue_redraw()
 

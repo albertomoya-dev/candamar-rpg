@@ -28,15 +28,15 @@ func _init() -> void:
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())
 
 func _draw() -> void:
-	var tone := 0.88
+	var tone := 0.96
 	if chosen:
 		tone = 1.0
 	elif blocked:
 		tone = 0.40
 	elif idle or faded:
-		tone = 0.64
+		tone = 0.80
 	elif is_hovered():
-		tone = 0.97
+		tone = 1.0
 	var up := Vector2(0, -8 if chosen else -3 if is_hovered() and not blocked else 0)
 	var tint := Color(tone, tone, tone)
 	var text := INK if tone > 0.7 else PALE if not blocked else Color("b8ac98")
@@ -44,7 +44,7 @@ func _draw() -> void:
 		draw_texture(Art.image("papel_%d_luz" % number), up - Vector2(4, 4))
 	draw_texture(Art.image("papel_%d" % number), up, tint)
 	draw_string(Art.heading_font(), up + Vector2(11, 26), str(number), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, text)
-	draw_texture(Art.image("icono_" + id), up + Vector2(36, 13), tint.lightened(0.1))
+	draw_texture(Art.image("icono_" + id), up + Vector2(36, 13), Color(tint.lightened(0.1), 0.62 if idle and not chosen else 1.0))
 	for i in cost:  # una gema por punto de energía; hueca, si no la tienes
 		draw_texture(Art.image("energia" if i < energy else "energia_vacia"), up + Vector2(SIZE.x - 28, 10 + i * 13), tint)
 	draw_string(Art.heading_font(), up + Vector2(4, 80), GameData.ability(id).name, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x - 8, 16, text)

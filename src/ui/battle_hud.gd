@@ -21,6 +21,7 @@ var continue_button: Button
 var _bars := Node2D.new()
 var _strip := Control.new()
 var _pips := Control.new()
+var _chronicle := Panel.new()
 var _log := RichTextLabel.new()
 var _info := Panel.new()
 var _info_title: Label
@@ -41,16 +42,15 @@ func _ready() -> void:
 	add_child(_bars)
 	_strip.draw.connect(_draw_strip)
 	_ignore(_strip, Vector2.ZERO, Vector2(1280, 72), self)
-	var record := Panel.new()  # la crónica de la pelea
-	record.theme = Art.theme()
-	_ignore(record, Vector2(1060, 92), Vector2(196, 452), self)
-	Art.place(Art.label("Crónica", 17, Art.GOLD, true), Vector2(14, 8), Vector2(160, 24), record)
+	_chronicle.theme = Art.theme()  # crece con lo que cuenta, hasta un tope
+	_ignore(_chronicle, Vector2(1060, 92), Vector2(196, 90), self)
+	Art.place(Art.label("Crónica", 17, Art.GOLD, true), Vector2(14, 8), Vector2(160, 24), _chronicle)
 	_log.theme = Art.theme()
 	_log.bbcode_enabled = true
 	_log.scroll_following = true
 	_log.scroll_active = false
 	_log.add_theme_font_size_override("normal_font_size", 15)
-	_ignore(_log, Vector2(14, 36), Vector2(170, 402), record)
+	_ignore(_log, Vector2(14, 36), Vector2(170, 42), _chronicle)
 	_info.theme = Art.theme()
 	_ignore(_info, Vector2(24, 92), Vector2(196, 230), self)
 	_info_title = Art.label("", 19, Art.GOLD, true)
@@ -72,8 +72,10 @@ func _ready() -> void:
 	_pips.draw.connect(_draw_pips)
 	_ignore(_pips, Vector2(48, 610), Vector2(200, 100), self)
 	end_button.pressed.connect(view.ask_end_turn)
+	end_button.mouse_entered.connect(view.look_away)
 	Art.place(end_button, Vector2(1040, 594), Vector2(216, 80), self)
 	undo_button = Art.slim(Art.button("Deshacer  [Z]", Vector2(166, 30), view.undo_move))
+	undo_button.mouse_entered.connect(view.look_away)
 	Art.place(undo_button, Vector2(1090, 678), Vector2(166, 30), self)
 	_banner.texture = Art.image("pano")
 	_ignore(_banner, Vector2(460, 92), Vector2(360, 44), self)
@@ -130,6 +132,9 @@ func _process(_delta: float) -> void:
 	if _notice != "" and Time.get_ticks_msec() > _notice_until:
 		_notice = ""
 		refresh_hint()
+	_log.size.y = clampf(_log.get_content_height() + 2.0, 42.0, 200.0)
+	_chronicle.size.y = _log.size.y + 48.0
+	end_button.asking = Time.get_ticks_msec() < view.asked_until
 	_bars.queue_redraw()
 	_strip.queue_redraw()
 	_pips.queue_redraw()
@@ -165,6 +170,7 @@ func announce(text: String) -> void:
 
 func finish(title: String) -> void:
 	overlay_title.text = title
+	overlay_title.add_theme_color_override("font_color", Color("f0c55c") if view.battle.winner == 0 else Color("d8cfc0"))
 	overlay.modulate.a = 0.0
 	overlay.show()
 	continue_button.disabled = true  # que un clic con prisa no se salte el final
@@ -256,10 +262,11 @@ func _forecast(id: String, foe: Unit) -> String:
 	var u := view.player()
 	var damage := view.battle.damage_range(u, id)
 	var odds := view.battle.odds(u, foe, id)
-	var text := "%s contra %s: %d de daño (%d %%) · roce %d (%d %%) · crítico %d y herida (%d %%)" % [a.name, foe.name, damage[1], odds[1], damage[0], odds[0], damage[2], odds[2]]
+	var falls := view.battle.kills(u, foe, id)
+	var text := "%s contra %s: %d de daño%s · roce %d (%d %%) · crítico %d y herida (%d %%)" % [a.name, foe.name, damage[1], ", lo derriba" if falls else "", damage[0], odds[0], damage[2], odds[2]]
 	if a.get("ranged", false) and view.battle.has_cover(u, foe):
 		text += " · a cubierto"
-	if a.has("push"):
+	if a.has("push") and not falls:
 		var result := view.battle.push_result(foe, u.cell, int(a.push))
 		if result.other != null:
 			text += " · choca con %s: +%d a cada uno" % [result.other.name, Battle.COLLISION_DAMAGE]
@@ -275,7 +282,7 @@ func _forecast_move(cell: Vector2i) -> String:
 		parts.append("%s (%s)" % [GameData.ability(id).name, ", ".join(names)])
 	var text := "Desde aquí llegas con: %s." % ", ".join(parts) if not parts.is_empty() else "Desde aquí no alcanzas a nadie."
 	var foes := view.battle.who_reaches(view.player(), cell).map(func(u: Unit) -> String: return u.name)
-	return text + (" Te podrían atacar: %s." % ", ".join(foes) if not foes.is_empty() else " Nadie te alcanzaría.")
+	return text + (" Te podrían atacar: %s." % ", ".join(foes) if not foes.is_empty() else " Ahora mismo nadie te alcanza ahí.")
 
 ## Ficha de la izquierda: el enemigo o la habilidad que señalas.
 func _refresh_info() -> void:
@@ -341,10 +348,25 @@ func _draw_bar(on: CanvasItem, u: Unit, box: Rect2, font_size: int) -> void:
 		var part := inner.size.x * absi(change) / u.max_hp
 		var pulse := 0.45 + 0.35 * sin(Time.get_ticks_msec() / 130.0)
 		on.draw_rect(Rect2(inner.position + Vector2(full - part if change < 0 else full, 0), Vector2(part, inner.size.y)), Color(1, 0.9, 0.7, pulse) if change < 0 else Color(0.6, 0.95, 0.55, pulse))
-	var text := "%d/%d" % [hp, u.max_hp] if change == 0 else "%d→%d" % [hp, hp + change]
 	var base := Vector2(box.position.x, box.get_center().y + font_size * 0.32)
-	on.draw_string_outline(Art.font(), base, text, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, font_size, 5, Color("120e16"))
-	on.draw_string(Art.font(), base, text, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, font_size, Color("f4ecd4"))
+	if change == 0:
+		_figure(on, base, "%d/%d" % [hp, u.max_hp], box.size.x, font_size)
+		return
+	var was := str(hp)  # «13 ▸ 5»: la punta se dibuja, porque la flecha de la letra no se lee tan pequeña
+	var wide := Art.font().get_string_size(was, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var after := Art.font().get_string_size(str(hp + change), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	base.x = roundf(box.get_center().x - (wide + 16.0 + after) / 2.0)
+	_figure(on, base, was, -1, font_size)
+	_figure(on, base + Vector2(wide + 16, 0), str(hp + change), -1, font_size)
+	var tip := Vector2(base.x + wide + 5, roundf(box.get_center().y))
+	on.draw_rect(Rect2(tip + Vector2(-1, -5), Vector2(8, 10)), Color("120e16"))
+	for k in 3:
+		on.draw_rect(Rect2(tip + Vector2(k * 2, -4 + k), Vector2(2, 8 - k * 2)), Art.GOLD)
+
+func _figure(on: CanvasItem, base: Vector2, text: String, wide: float, font_size: int) -> void:
+	var align := HORIZONTAL_ALIGNMENT_LEFT if wide < 0.0 else HORIZONTAL_ALIGNMENT_CENTER
+	on.draw_string_outline(Art.font(), base, text, align, wide, font_size, 5, Color("120e16"))
+	on.draw_string(Art.font(), base, text, align, wide, font_size, Color("f4ecd4"))
 
 ## En el campo solo llevan barra los heridos, el que apuntas y el que actúa; quien golpea la esconde.
 func _draw_bars() -> void:
@@ -383,8 +405,8 @@ func _draw_strip() -> void:
 		Actor.portrait(_strip, u.kind, Rect2(card.position + Vector2(8, 8), Vector2(42, 42)))
 		_strip.draw_string(Art.heading_font(), card.position + Vector2(58, 25), u.name, HORIZONTAL_ALIGNMENT_LEFT, CARD.x - 64, 17, Art.GOLD if now else Color("efe6d2"))
 		var wounds: Dictionary = view.shown[u.id].wounds
-		_draw_bar(_strip, u, Rect2(card.position + Vector2(56, 32), Vector2(84 if not wounds.is_empty() else 120, 16)), 14)
-		var at := card.position + Vector2(142, 28)
+		_draw_bar(_strip, u, Rect2(card.position + Vector2(56, 32), Vector2(78 if not wounds.is_empty() else 120, 16)), 14)
+		var at := card.position + Vector2(136, 28)
 		for part: String in wounds:
 			_strip.draw_texture(Art.image("herida_" + part), at)
 			at.x += 19
@@ -401,5 +423,6 @@ func _draw_pips() -> void:
 		var ink := Color("efe6d2") if ready else Color("a39a94")
 		_pips.draw_texture(Art.image(data[0]), Vector2(data[3], 58), Color.WHITE if ready else Color(0.5, 0.48, 0.52))
 		_pips.draw_string(Art.font(), Vector2(data[3] + 33, 76), data[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, ink)
-		if data[2]:  # gastado: tachado
-			_pips.draw_rect(Rect2(data[3] - 2, 70, 92, 2), Color("d9594a"))
+		if data[2]:  # gastado: el dibujo tachado; la palabra se sigue leyendo
+			for k in 14:
+				_pips.draw_rect(Rect2(data[3] + k * 2, 57 + k * 2, 4, 2), Color("d9594a"))

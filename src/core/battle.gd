@@ -173,6 +173,9 @@ func odds(attacker: Unit, target: Unit, ability_id: String) -> Array[int]:
 	return [graze, 100 - graze - crit, crit]
 
 ## Dónde acabaría una unidad al empujarla, si choca y contra quién.
+func kills(attacker: Unit, target: Unit, ability_id: String) -> bool:
+	return attack_damage(attacker, ability_id) >= target.hp
+
 func push_result(target: Unit, from: Vector2i, steps: int) -> Dictionary:
 	var dir := (target.cell - from).sign()
 	var cell := target.cell

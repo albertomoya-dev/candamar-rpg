@@ -80,7 +80,7 @@ func test_damage_is_shown_before_attacking() -> void:
 	view.battle.units[1].cell = Vector2i(2, 4)
 	view._hover(Vector2i(2, 4))
 	view.hud.refresh()
-	check(view.hud.hint.text.contains("8 de daño (70 %) · roce 4 (20 %) · crítico 12 y herida (10 %)"), "al apuntar: " + view.hud.hint.text)
+	check(view.hud.hint.text.contains("8 de daño · roce 4 (20 %) · crítico 12 y herida (10 %)"), "al apuntar: " + view.hud.hint.text)
 	view.free()
 
 func wait_for(view: BattleView) -> void:
@@ -196,15 +196,75 @@ func bring_foe(view: BattleView, cell: Vector2i) -> Unit:
 	view._place(foe.id, Vector2(cell))
 	return foe
 
-func test_clicking_the_body_hits_that_enemy() -> void:
+func test_the_floor_wins_over_the_body() -> void:
 	var view: BattleView = await open()
 	var foe := bring_foe(view, Vector2i(2, 4))
 	var face := view.stage.to_ui(view.actor(foe.id).position - Vector2(0, view.actor(foe.id).height() - 6))
-	check(view.stage.cell_at(face) != foe.cell, "la cara cae en la casilla de arriba")
-	equal(view.aim(face), foe.cell, "pero apunta al enemigo")
-	equal(view.aim(view.cell_center(Vector2i(4, 2))), Vector2i(4, 2), "el suelo libre sigue siendo suelo")
+	var behind := view.stage.cell_at(face)
+	check(behind != foe.cell, "la cara cae en la casilla de arriba")
+	equal(view.aim(face), behind, "si puedes ir a esa casilla, manda la casilla")
+	view.choose_ability("tajo")
+	equal(view.aim(face), foe.cell, "con una habilidad elegida, manda el cuerpo")
+	view.choose_ability("tajo")
+	view.player().moved = true
+	equal(view.aim(face), foe.cell, "y también si ya no puedes moverte")
+	view.free()
+
+func test_the_card_aims_before_hitting() -> void:
+	var view: BattleView = await open()
+	var foe := bring_foe(view, Vector2i(2, 4))
+	var life := foe.hp
 	var card := view.hud._card_box(1, 4).get_center()
-	equal(view.aim(card), foe.cell, "su ficha también vale")
+	equal(view.aim(card), foe.cell, "su ficha señala su casilla")
+	await view.click_at(card)
+	equal(foe.hp, life, "el primer clic no pega")
+	equal(view.selected, "tajo", "solo elige Tajo")
+	await view.click_at(card)
+	check(foe.hp < life, "el segundo sí")
+	view.free()
+
+func test_tapping_space_does_not_waste_the_turn() -> void:
+	var view: BattleView = await open()
+	view._ready_at = Time.get_ticks_msec() + 40
+	view.press_space()
+	var pushed := view._ready_at
+	check(pushed > Time.get_ticks_msec() + 300, "cada toque con prisa alarga la espera")
+	view.press_space()
+	equal(view.asked_until, 0, "y no llega ni a preguntar")
+	view._ready_at = 0
+	view.press_space()
+	check(view.asked_until > 0, "sin prisa, pregunta")
+	await view.click_cell(Vector2i(2, 4))
+	equal(view.asked_until, 0, "hacer otra cosa olvida la pregunta")
+	equal(view.battle.round_number, 1, "el turno sigue")
+	view.free()
+
+func test_a_killing_push_does_not_announce_a_crash() -> void:
+	var view: BattleView = await open()
+	var foe := bring_foe(view, Vector2i(2, 4))
+	view.battle.walls[Vector2i(3, 4)] = true
+	view.choose_ability("empujon")
+	view._hover(foe.cell)
+	view.hud.refresh_hint()
+	check(view.hud.hint.text.contains("choca"), "vivo, choca: " + view.hud.hint.text)
+	foe.hp = 1
+	view.hud.refresh_hint()
+	check(view.hud.hint.text.contains("lo derriba"), "si cae, lo dice: " + view.hud.hint.text)
+	check(not view.hud.hint.text.contains("choca"), "y no anuncia un choque que no habrá")
+	view.free()
+
+func test_the_dead_lie_where_they_fell() -> void:
+	var view := BattleView.new()
+	tree.root.add_child(view)
+	view.speed = 50.0
+	await view.start(Battle.create("cueva", "humano", 5), Vector2(1, 4))
+	var big := view.battle.units.filter(func(u: Unit) -> bool: return u.kind == "raigon")[0] as Unit
+	view._place("jugador", Vector2(big.cell + Vector2i.UP))
+	view.actor(big.id).fade = 0.45
+	await view._play([{"type": "death", "unit": big.id}] as Array[Dictionary])
+	for i in 40:
+		view.stage._see_through(0.1)
+	equal(view.actor(big.id).fade, 1.0, "su cadáver no queda translúcido")
 	view.free()
 
 func test_push_forecast_matches_the_rules() -> void:
@@ -303,6 +363,10 @@ func test_start_and_details_are_clean() -> void:
 	view.point_at_ability("honda")
 	equal(view.pointed_foe(), null, "al pasar a un papel se suelta al enemigo")
 	equal(view.hud._info_title.text, "Honda", "la ficha es la del papel")
+	view.point_at_ability("")
+	view._hover(foe.cell)
+	view.hud.end_button.mouse_entered.emit()
+	equal(view.pointed_foe(), null, "al pasar al sello también se suelta")
 	view.battle.winner = 0
 	view._hand_over()
 	check(view.hud.overlay.visible and view.hud.continue_button.disabled, "un clic con prisa no se salta el final")

@@ -8,7 +8,7 @@ const CHOICE := Color("ffb04a")
 const BONE := Color("efe6d2")
 # Estos dos no se oscurecen con la luz: están en la lista GLOW de luz.gdshader.
 const RING_NOW := Color8(240, 197, 92)
-const RING_FOE := Color8(226, 88, 70)
+const RING_FOE := Color8(208, 78, 62)
 
 var view: BattleView
 
@@ -76,11 +76,11 @@ func over(on: CanvasItem) -> void:
 				_corners(on, _box(c), Color(CHOICE, pulse), 8)
 		return
 	for c in targets:
-		_corners(on, _box(c), Color(CHOICE.lightened(0.2) if view.selected != "" else FOE.lightened(0.15), pulse), 8)
+		_corners(on, _box(c), Color(CHOICE.lightened(0.2), pulse), 8)
 	if foe != null:
 		if not targets.has(foe.cell):
 			_corners(on, _box(foe.cell), BONE, 8)
-		elif GameData.ability(id).has("push"):
+		elif GameData.ability(id).has("push") and not battle.kills(view.player(), foe, id):
 			_push(on, foe, battle.push_result(foe, view.player().cell, int(GameData.ability(id).push)))
 
 ## Silueta donde caería el empujado y marca del choque.

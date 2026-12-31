@@ -64,7 +64,7 @@ def drape():
     save2(c, "pano_barra")
 
 
-PAPER = ramp("3b2c22 8c7454 b59c72 cfba8c")
+PAPER = ramp("3b2c22 8c7454 b59c72 cdb68c")
 
 
 def papers():
@@ -83,11 +83,12 @@ def papers():
                 if inside < 0:
                     continue
                 t = 2.45 + (n[y, x] - 0.5) * 1.5 + (fine[y, x] - 0.5) * 0.5 - (0.9 if inside < 1.6 else 0) - y / h * 0.35
+                t += 1.6 * min(1, max(0, (y - 17 + (n[y, x] - 0.5) * 16) / 8)) if inside >= 1.6 and y < 53 + fine[y, x] * 4 else 0  # limpio donde se escribe
                 c.px(x, y, PAPER[int(np.clip(t, 1, 3))])
-        stain = (r.integers(12, 48), r.integers(34, 52), r.integers(4, 8))
+        stain = (r.integers(5, 12), r.integers(18, 24), r.integers(4, 7))
         for a in range(0, 360, 4):  # cerco de un vaso
             x, y = stain[0] + math.cos(math.radians(a)) * stain[2], stain[1] + math.sin(math.radians(a)) * stain[2]
-            if c.filled(round(x), round(y)) and r.random() < 0.6:
+            if y < 28 and c.filled(round(x), round(y)) and r.random() < 0.6:
                 c.px(x, y, PAPER[1])
         c.outline()
         x = 30 + int(r.integers(-3, 4))
@@ -268,8 +269,12 @@ def effects():
             up = tall * grow_
             root_line(part, [(x, 44), (x + lean * 0.3, 44 - up * 0.5), (x + lean, 44 - up)], thick, 0.08 * (n % 3), 0.8, P.ROOT)
         for x in range(6, 39):  # tierra levantada
-            high = 3 + 2 * math.sin(x * 0.9 + f) - abs(x - 22) * 0.12
-            part.rect(x, 45 - high, 1, high + 1, ramp("3d302f 54423a 6e5846")[(x + f) % 3])
+            bow = ((x - 22) / 17) ** 2  # montón redondeado, no una caja: el pie se curva hacia los lados
+            high = max(0, (3.4 + 1.6 * math.sin(x * 0.9 + f)) * (1 - bow * 0.8))
+            low = 46 - round(bow * 5) - (x * 7 + f) % 3 // 2
+            if x % 11 == f:
+                continue
+            part.rect(x, low - high, 1, high + 1, ramp("3d302f 54423a 6e5846")[(x + f) % 3])
         part.outline()
         c.a[:, f * 44:(f + 1) * 44] = part.a
     c.save("brote", "efectos")

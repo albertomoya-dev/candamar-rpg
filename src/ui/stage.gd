@@ -283,9 +283,9 @@ func _see_through(delta: float) -> void:
 			return a.gesture != "muerto" and gap.y > 0 and gap.y < sprite.texture.get_height() - 8 and absf(gap.x) < sprite.texture.get_width() * 0.5)
 		sprite.modulate.a = move_toward(sprite.modulate.a, 0.38 if hides else 1.0, delta * 4.0)
 	for big in actors:  # las criaturas enormes no esconden a quien importa en ese momento
-		if big.height() < 50.0 or big.gesture == "muerto":
+		if big.height() < 50.0:
 			continue
-		var covers := watched.any(func(a: Actor) -> bool:
+		var covers := big.gesture != "muerto" and watched.any(func(a: Actor) -> bool:
 			var gap := big.position - a.position
 			return a != big and a.gesture != "muerto" and gap.y > 2.0 and gap.y < big.height() - 12.0 and absf(gap.x) < 26.0)
 		big.fade = move_toward(big.fade, 0.45 if covers else 1.0, delta * 4.0)
@@ -321,8 +321,6 @@ func _light() -> void:
 func _draw_ground() -> void:
 	if place.is_empty():
 		return
-	if paint_ground.is_valid():
-		paint_ground.call(_ground)
 	fx.draw_ground(_ground)
 	for node in _world.get_children():
 		if (node is Actor and node.gesture == "muerto") or (not node is Actor and node.get_child_count() == 0):
@@ -346,3 +344,5 @@ func _draw_ground() -> void:
 			_ground.draw_set_transform_matrix(Transform2D(Vector2(1 if absf(along.y) > 0.2 else 0.6, 0), -along, actor.position.round()))
 			actor.paint(_ground, Color(0.05, 0.03, 0.08, 0.45 * strength))
 	_ground.draw_set_transform_matrix(Transform2D.IDENTITY)
+	if paint_ground.is_valid():  # encima de las sombras, que ensuciarían los aros
+		paint_ground.call(_ground)

@@ -17,7 +17,7 @@ uniform bool lit = true; // de día, los cristales y faroles se ven apagados
 // y los dos aros de BattleMarks (quién actúa y quién es enemigo).
 const vec3 GLOW[10] = {vec3(184.0, 86.0, 43.0), vec3(235.0, 156.0, 63.0), vec3(255.0, 216.0, 121.0), vec3(255.0, 244.0, 196.0),
 	vec3(63.0, 127.0, 147.0), vec3(127.0, 196.0, 196.0), vec3(196.0, 240.0, 220.0), vec3(244.0, 255.0, 240.0),
-	vec3(240.0, 197.0, 92.0), vec3(226.0, 88.0, 70.0)};
+	vec3(240.0, 197.0, 92.0), vec3(208.0, 78.0, 62.0)};
 
 float bayer(ivec2 p) {
 	int m[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};

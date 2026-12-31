@@ -30,7 +30,7 @@ var hud := BattleHud.new(self)
 var marks := BattleMarks.new(self)
 var _way := Vector2.ZERO  # hacia dónde iba el último golpe
 var _ready_at := 0
-var _asked_until := 0
+var asked_until := 0  # hasta cuándo vale la segunda pulsación para terminar el turno
 
 func _ready() -> void:
 	stage.paint_ground = marks.ground
@@ -41,7 +41,9 @@ func _ready() -> void:
 ## from es la posición exacta desde la que llega el jugador, en casillas.
 ## No se puede empezar otra pelea mientras se anima una.
 func start(new_battle: Battle, from: Vector2) -> void:
-	assert(not busy, "hay una pelea animándose")
+	if busy:
+		push_error("ya hay una pelea animándose")
+		return
 	battle = new_battle
 	busy = true
 	selected = ""
@@ -116,10 +118,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		var cell := aim((make_input_local(event) as InputEventMouse).position)
 		if cell != hover:
 			_hover(cell)
+			hud.hush()  # un aviso viejo no debe tapar lo que se señala ahora
 			hud.refresh_hint()
 		if event is InputEventMouseButton and event.pressed:
 			if event.button_index == MOUSE_BUTTON_LEFT:
-				click_cell(cell)
+				click_at((make_input_local(event) as InputEventMouse).position)
 			elif event.button_index == MOUSE_BUTTON_RIGHT:
 				if selected != "":
 					_select("")
@@ -130,14 +133,31 @@ func _unhandled_input(event: InputEvent) -> void:
 		if number >= 0 and number < player().abilities.size():
 			choose_ability(player().abilities[number])
 		elif event.keycode == KEY_SPACE:
-			if Time.get_ticks_msec() >= _ready_at:
-				ask_end_turn()
+			press_space()
 		elif event.keycode == KEY_Z:
 			undo_move()
 		elif event.keycode == KEY_ESCAPE:
 			_select("")
 
-## Casilla a la que apunta el ratón. El cuerpo y la ficha de un enemigo valen como su casilla.
+## Espacio también acelera al enemigo: los toques que llegan justo después no cuentan, y alargan la espera.
+func press_space() -> void:
+	var now := Time.get_ticks_msec()
+	if now >= _ready_at:
+		ask_end_turn()
+	elif can_act():
+		_ready_at = now + 2 * SETTLE_MS
+
+## Un clic en la ficha de un enemigo apunta; solo pega si ya había una habilidad elegida.
+func click_at(ui: Vector2) -> void:
+	var cell := aim(ui)
+	if hud.unit_card_at(ui) != null and selected == "" and can_act() and battle.targets(player(), "tajo").has(cell):
+		_hover(cell)
+		_select("tajo")
+	else:
+		await click_cell(cell)
+
+## Casilla a la que apunta el ratón. La ficha de un enemigo vale como su casilla, y su cuerpo también,
+## salvo que tape una a la que puedes ir: atacar no se deshace y moverse sí.
 func aim(ui: Vector2) -> Vector2i:
 	var carded := hud.unit_card_at(ui)
 	if carded != null:
@@ -150,7 +170,7 @@ func aim(ui: Vector2) -> Vector2i:
 				return cell
 			if stage.touches(actor(u.id), ui) and (body == null or u.cell.y > body.cell.y):
 				body = u
-	if body != null and (not is_move_option(cell) or battle.targets(player(), _aimed_ability()).has(body.cell)):
+	if body != null and not is_move_option(cell):
 		return body.cell
 	return cell
 
@@ -170,6 +190,11 @@ func point_at_ability(id: String) -> void:
 	hover_ability = id
 	if id != "":
 		_hover(Vector2i(-1, -1))
+	hud.refresh_hint()
+
+## El ratón pasa a un botón: ya no señala a nadie en el campo.
+func look_away() -> void:
+	_hover(Vector2i(-1, -1))
 	hud.refresh_hint()
 
 func _aimed_ability() -> String:
@@ -244,12 +269,11 @@ func ask_end_turn() -> void:
 		return
 	var u := player()
 	var left := not u.moved and not u.acted or u.abilities.any(func(id: String) -> bool:
-		return GameData.ability(id).kind == "attack" and pointless(id) == "")
-	if left and Time.get_ticks_msec() > _asked_until:
-		_asked_until = Time.get_ticks_msec() + 3000
+		return GameData.ability(id).kind in ["attack", "heal"] and pointless(id) == "")
+	if left and Time.get_ticks_msec() > asked_until:
+		asked_until = Time.get_ticks_msec() + 3000
 		hud.say("Aún puedes actuar. Pulsa otra vez para terminar el turno.", 3.0)
 	else:
-		_asked_until = 0
 		hud.hush()
 		await end_turn()
 
@@ -282,6 +306,7 @@ func _select(id: String) -> void:
 func _send(command: Dictionary) -> void:
 	busy = true
 	selected = ""
+	asked_until = 0
 	hud.hush()
 	hud.refresh()
 	await _play(battle.apply(command))
@@ -391,6 +416,7 @@ func _impact(e: Dictionary, foe: Actor, way: Vector2, ability: Dictionary) -> vo
 	shown[e.target].hp = e.hp
 	hud.refresh_hint()
 	_way = way
+	foe.held = e.hp <= 0  # si lo mata, cae desde ese gesto, sin volver a erguirse
 	foe.nudge = way * {"roce": 5.0, "critico": 10.0}.get(e.result, 7.0)
 	match e.result:
 		"roce":
@@ -455,6 +481,7 @@ func _animate_collision(e: Dictionary) -> void:
 	shown[e.unit].hp = e.hp
 	hud.refresh_hint()
 	hurt.play("herido")
+	hurt.held = e.hp <= 0
 	hurt.nudge = _way * 9.0  # se estampa y rebota
 	hurt.flash = 1.0
 	stage.freeze(0.08)
@@ -491,6 +518,7 @@ func _animate_flip(e: Dictionary) -> void:
 func _animate_death(id: String) -> void:
 	var dead := actor(id)
 	await _wait(0.12)
+	dead.held = false
 	dead.play("caer")
 	stage.fx.blood(dead.position, _way * 0.6, 18, _blood(id))
 	hud.record("%s cae." % _name(id), "c0a0d0")
