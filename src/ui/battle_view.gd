@@ -22,6 +22,7 @@ var selected := ""
 var hover := Vector2i(-1, -1)
 var hover_ability := ""
 var acting := ""  # a quién le toca, para señalarlo
+var _way := Vector2.ZERO  # hacia dónde iba el último golpe
 var shown: Dictionary = {}  # id -> {pos, hp, alive, actor}
 
 var stage := Stage.new()
@@ -278,6 +279,7 @@ func _impact(e: Dictionary, me: Actor, foe: Actor, way: Vector2, ability: Dictio
 	shown[e.target].hp = e.hp
 	_refresh_hint()
 	var text := str(e.damage)
+	_way = way
 	foe.nudge = way * {"roce": 5.0, "critico": 10.0}.get(e.result, 7.0)
 	match e.result:
 		"roce":
@@ -331,15 +333,17 @@ func _shove(e: Dictionary) -> void:
 func _animate_collision(e: Dictionary) -> void:
 	var actor := _actor(e.unit)
 	shown[e.unit].hp = e.hp
+	_refresh_hint()
 	actor.play("herido")
+	actor.nudge = _way * 9.0  # se estampa y rebota
 	actor.flash = 1.0
 	stage.freeze(0.08)
 	stage.shake(0.22)
 	stage.fx.splinters(actor.position, 10)
 	stage.fx.dust(actor.position, 10)
 	stage.fx.flash("impacto", actor.position - Vector2(0, 14), 3, 0.15, true)
-	_float_text(e.unit, str(e.damage), Color("f0a050"), 32)
-	_float_text(e.unit, "choque", Color("f0a050"), 18, 30)
+	_float_text(e.unit, str(e.damage), Color("f0a050"), 32, 0, 46)
+	_float_text(e.unit, "choque", Color("f0a050"), 18, 30, 46)
 	_log("%s choca y pierde %d." % [_name(e.unit), e.damage])
 	await _wait(0.36)
 
@@ -411,7 +415,7 @@ func _settle(id: String) -> void:
 	_actor(id).face(Vector2(_nearest_foe(u).cell - u.cell))
 
 ## Cifra o aviso sobre la cabeza: aparece grande, se asienta y sube.
-func _float_text(id: String, text: String, color: Color, size: int, up := 0.0) -> void:
+func _float_text(id: String, text: String, color: Color, size: int, up := 0.0, side := 0.0) -> void:
 	var label := Art.label(text, size, color, true)
 	label.add_theme_constant_override("outline_size", 9)
 	label.add_theme_color_override("font_outline_color", Color("120e16"))
@@ -420,7 +424,7 @@ func _float_text(id: String, text: String, color: Color, size: int, up := 0.0) -
 	Art.place(label, Vector2.ZERO, Vector2(200, size + 8), self)
 	var actor := _actor(id)
 	var head := stage.to_ui(actor.position - Vector2(0, actor.height()))
-	label.position = head + Vector2(-100, -size - 18 - up)
+	label.position = head + Vector2(-100 + side, -size - 18 - up)
 	label.pivot_offset = Vector2(100, size * 0.6)
 	label.scale = Vector2(1.7, 1.7)
 	var tween := create_tween()
