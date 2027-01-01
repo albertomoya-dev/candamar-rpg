@@ -5,7 +5,7 @@ extends RefCounted
 const HALF_BODY := 0.3
 const MAX_STEP := 0.2
 const REACH := 1.6
-const OUTDOOR_SOLID := "TRHWO"
+const OUTDOOR_SOLID := "TRWOX"  # árbol, casa, agua, roble y trastos
 const INDOOR_SOLID := "#TZC"  # Z cama, C barril; A, B, J y P los usan los combates
 
 var id: String
@@ -18,6 +18,7 @@ var npcs: Array[Dictionary] = []  # {name, look, cell, ...}
 var foes: Array[Dictionary] = []
 var objects: Array[Dictionary] = []
 var marks: Dictionary = {}  # casilla -> señal que ha dejado la historia
+var blocked: Dictionary = {}  # casillas que tapa algo que no siempre está
 var exits: Dictionary = {}  # casilla -> {to, at}
 var _astar := AStarGrid2D.new()
 
@@ -30,7 +31,15 @@ static func open(area_id: String, state: GameState) -> Area:
 	if a.data.has("battle"):
 		battle = GameData.table("battles")[a.data.battle]
 	a.floor_kind = battle.get("floor", "madera")
-	a.rows = battle.get("map", a.data.get("map", []))
+	if a.data.get("map") is String:  # los que hace tools/arte/fino van en su propio archivo
+		var made := GameData.table(a.data.map)
+		a.rows = made.map
+		for block: Dictionary in made.blocks:
+			if state.matches(block):
+				for pair: Array in block.cells:
+					a.blocked[to_cell(pair)] = true
+	else:
+		a.rows = battle.get("map", a.data.get("map", []))
 	a.size = Vector2i(str(a.rows[0]).length(), a.rows.size())
 	for exit: Dictionary in a.data.exits:
 		a.exits[to_cell(exit.cell)] = {"to": exit.to, "at": to_cell(exit.at)}
@@ -71,6 +80,8 @@ func is_solid(c: Vector2i) -> bool:
 		return true
 	if exits.has(c):
 		return false
+	if blocked.has(c):
+		return true
 	for who in npcs + foes:
 		if who.cell == c:
 			return true
@@ -117,34 +128,69 @@ func path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	result.pop_front()
 	return result
 
-## Ruta hasta la casilla libre más cercana junto a algo sólido.
+## Quita las esquinas que sobran de una ruta: en campo abierto se va en línea recta.
+func straighten(from: Vector2, steps: Array[Vector2i]) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	var at := from
+	var i := 0
+	while i < steps.size():
+		var last := steps.size() - 1
+		while last > i and not _clear(at, steps[last]):
+			last -= 1
+		result.append(steps[last])
+		at = Vector2(steps[last]) + Vector2(0.5, 0.5)
+		i = last + 1
+	return result
+
+func _clear(from: Vector2, to: Vector2i) -> bool:
+	var end := Vector2(to) + Vector2(0.5, 0.5)
+	var parts := maxi(1, ceili(from.distance_to(end) / MAX_STEP))
+	for k in range(1, parts + 1):
+		var at := from.lerp(end, float(k) / parts)
+		if not _fits(at) or (exits.has(Vector2i(at.floor())) and Vector2i(at.floor()) != to):
+			return false
+	return true
+
+## Ruta hasta la casilla libre más cercana junto a algo sólido. Al aire libre, a la gente se le llega de lado: de frente uno taparía al otro.
 func path_beside(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	var best: Array[Vector2i] = []
+	var best_cost := INF
+	var someone := outdoor and npcs.any(func(npc: Dictionary) -> bool: return npc.cell == to)
 	for d in Battle.DIRS:
 		if to + d == from:
 			return []
 		if exits.has(to + d):
 			continue
 		var candidate := path(from, to + d)
-		if not candidate.is_empty() and (best.is_empty() or candidate.size() < best.size()):
+		var cost := candidate.size() + (4 if someone and d.x == 0 else 0)
+		if not candidate.is_empty() and cost < best_cost:
 			best = candidate
+			best_cost = cost
 	return best
 
 func interactable_at(c: Vector2i) -> Dictionary:
 	for thing in npcs + objects:
-		if thing.cell == c:
+		if c in _spots(thing):
 			return thing
 	return {}
+
+## Casillas que ocupa: las cosas grandes tienen varias.
+static func _spots(thing: Dictionary) -> Array[Vector2i]:
+	var result: Array[Vector2i] = [thing.cell]
+	for pair: Array in thing.get("spots", []):
+		result.append(to_cell(pair))
+	return result
 
 ## Lo más cercano con lo que se puede interactuar desde una posición.
 func interactable_near(pos: Vector2) -> Dictionary:
 	var best := {}
 	var best_distance := REACH
 	for thing in npcs + objects:
-		var d := pos.distance_to(Vector2(thing.cell) + Vector2(0.5, 0.5))
-		if d < best_distance:
-			best_distance = d
-			best = thing
+		for spot in _spots(thing):
+			var d := pos.distance_to(Vector2(spot) + Vector2(0.5, 0.5))
+			if d < best_distance:
+				best_distance = d
+				best = thing
 	return best
 
 func starts_encounter(c: Vector2i) -> bool:

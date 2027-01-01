@@ -8,11 +8,11 @@ func test_normalize() -> void:
 
 func test_hen_comes_once_and_never_after_the_fire() -> void:
 	var s := GameState.create("humano", "Nora")
-	s.enter("aldea", Vector2i(3, 6))
+	s.enter("aldea", Vector2i(10, 10))
 	check(Voice.speak(s, Area.open("aldea", s), "condesados").is_empty(), "palabra entera")
 	check(not Voice.speak(s, Area.open("aldea", s), "condesa, ven aquí").is_empty(), "viene")
 	var hens := Area.open("aldea", s).npcs.filter(func(n: Dictionary) -> bool: return n.look == "gallina")
-	equal([hens.size(), hens[0].cell], [1, Vector2i(5, 6)], "una sola, junto a Jimena")
+	equal([hens.size(), hens[0].cell], [1, Vector2i(13, 11)], "una sola, junto a Jimena")
 	s.flags = {"robo": true}
 	check(Voice.speak(s, Area.open("aldea", s), "Condesa").is_empty(), "tras el incendio nadie contesta")
 	s.flags = {}
@@ -21,16 +21,16 @@ func test_hen_comes_once_and_never_after_the_fire() -> void:
 
 func test_people_answer_only_if_near() -> void:
 	var s := GameState.create("humano", "Nora")
-	s.enter("aldea", Vector2i(16, 8))
+	s.enter("aldea", Vector2i(31, 15))
 	check(Voice.speak(s, Area.open("aldea", s), "Tomé").speaker == "Abuelo Tomé", "cerca")
-	s.enter("aldea", Vector2i(3, 6))
+	s.enter("aldea", Vector2i(10, 10))
 	check(Voice.speak(s, Area.open("aldea", s), "Tomé").is_empty(), "lejos")
 	check(not Voice.speak(s, Area.open("aldea", s), "nora").is_empty(), "tu nombre")
 
 func test_hen_never_traps_the_player() -> void:
-	for start: Vector2 in [Vector2(5.5, 6.5), Vector2(5.2, 6.8), Vector2(6.1, 6.1)]:
+	for start: Vector2 in [Vector2(13.5, 11.5), Vector2(13.2, 11.8), Vector2(14.1, 11.1)]:
 		var s := GameState.create("humano", "Nora")
-		s.enter("aldea", Vector2i(5, 6))
+		s.enter("aldea", Vector2i(13, 11))
 		s.pos = start
 		Voice.speak(s, Area.open("aldea", s), "Condesa")
 		var village := Area.open("aldea", s)

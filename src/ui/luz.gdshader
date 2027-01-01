@@ -11,7 +11,6 @@ uniform vec4 lights[32]; // x, y, radio, fuerza
 uniform vec3 tints[32];
 uniform int light_count = 0;
 uniform float clock = 0.0;
-uniform bool lit = true; // de día, los cristales y faroles se ven apagados
 
 // Colores que brillan solos: el fuego y las runas (FIRE y RUNE en tools/arte/generar.py)
 // y los dos aros de BattleMarks (quién actúa y quién es enemigo).
@@ -38,10 +37,6 @@ void fragment() {
 	int which = 10;
 	for (int i = 0; i < 10; i++) if (distance(base * 255.0, GLOW[i]) < 1.5) which = i;
 	bool glows = which < 10;
-	if (which < 4 && !lit) {
-		glows = false;
-		base = dot(base, vec3(0.33)) > 0.75 ? vec3(0.42, 0.47, 0.50) : vec3(0.24, 0.28, 0.33);
-	}
 	vec3 sum = vec3(0.0);
 	for (int i = 0; i < light_count; i++) {
 		vec2 off = (p - lights[i].xy) * vec2(1.0, 1.25);

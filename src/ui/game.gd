@@ -48,8 +48,8 @@ func _ready() -> void:
 func _fit() -> void:
 	var screen := get_viewport_rect().size
 	var corner := ((screen - Vector2(1280, 720)) / 2.0).round()
-	explore.position = corner
-	dialogue_view.position = corner + DialogueView.PLACE
+	explore.fit()
+	_place_dialogue()
 	for sheet: Array in [[title, title_page], [epilogue, epilogue_page]]:
 		sheet[0].size = screen
 		sheet[1].position = corner
@@ -63,12 +63,21 @@ func new_game(race: String, hero_name := "Alex") -> void:
 	explore.say("", "Hace tres semanas que doblaron las campanas por el rey. En tu mesa hay un plato vacío de más, como en todas las casas. Es la costumbre.")
 	explore.say("", "Te despiertan unas voces en la calle. Alguien ha llegado a la aldea, y no parece contento.")
 
+## Abajo, salvo que ahí esté quien habla.
+func _place_dialogue() -> void:
+	var screen := get_viewport_rect().size
+	var low := explore.land.visible and state != null and explore.cell_to_screen(state.cell()).y > screen.y - 720 + DialogueView.PLACE.y - 40
+	dialogue_view.position = Vector2(roundf((screen.x - 1280) / 2.0) + DialogueView.PLACE.x, 12.0 if low else screen.y - 720 + DialogueView.PLACE.y)
+
 func _on_dialogue_requested(id: String) -> void:
 	explore.paused = true
+	explore.hud.hide()
+	_place_dialogue()
 	dialogue_view.start(Dialogue.open(id, state, randi()))
 
 func _on_dialogue_finished() -> void:
 	explore.paused = false
+	explore.hud.show()
 	if state.area_id != explore.area.id:
 		state.roll_events(rng)
 	match dialogue_view.dialogue.action:
@@ -155,6 +164,7 @@ func _to_title() -> void:
 	epilogue.hide()
 	dialogue_view.hide()
 	explore.hide()
+	explore.hud.show()
 	title.show()
 	name_edit.clear()
 	_check_name("")

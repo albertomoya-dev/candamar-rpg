@@ -19,7 +19,7 @@ func _run() -> void:
 	game.new_game("enano", "Nora")
 	await _shot("2_casa")
 	game.explore.speech.hide()
-	for place: Array in [["aldea", Vector2i(13, 7), "3_aldea"], ["aldea", Vector2i(22, 12), "4_roble"],
+	for place: Array in [["aldea", Vector2i(25, 13), "3_aldea"], ["aldea", Vector2i(40, 24), "4_roble"],
 			["taberna", Vector2i(3, 2), "5_taberna"], ["molino", Vector2i(4, 3), "6_molino"]]:
 		game.state.enter(place[0], place[1])
 		game.explore.open(game.state)
@@ -38,7 +38,7 @@ func _run() -> void:
 	game.battle_view.hide()
 	game.explore.show()
 	game.state.flags = {"robo": true, "sello": true, "molino_resuelto": true, "silencio": true, "derrota": true}
-	game.state.enter("aldea", Vector2i(7, 9))
+	game.state.enter("aldea", Vector2i(13, 24))
 	game.explore.open(game.state)
 	await _shot("9_robo")
 	game._show_epilogue()
@@ -47,7 +47,7 @@ func _run() -> void:
 	game.state.path = "acecho"
 	game.state.events = ["buhonera", "mensajero"]
 	game.state.flags["medallon"] = true
-	game.state.enter("aldea", Vector2i(10, 10))
+	game.state.enter("aldea", Vector2i(18, 17))
 	game.explore.open(game.state)
 	await _shot("11_eventos")
 	game.state.enter("cueva", Vector2i(5, 3))
@@ -58,7 +58,7 @@ func _run() -> void:
 	game.battle_view.hide()
 	game.explore.show()
 	game.state.flags = {"robo": true, "sello": true, "molino_resuelto": true, "fin": true, "noche": true}
-	game.state.enter("aldea", Vector2i(5, 8))
+	game.state.enter("aldea", Vector2i(11, 12))
 	game.explore.open(game.state)
 	await _shot("13_noche")
 	game.state.enter("casa", Vector2i(4, 3))
@@ -71,7 +71,7 @@ func _run() -> void:
 	game.dialogue_view.hide()
 	game.explore.paused = false
 	game.state.flags = {"condesa": true}
-	game.state.enter("aldea", Vector2i(6, 9))
+	game.state.enter("aldea", Vector2i(13, 13))
 	game.explore.open(game.state)
 	game.explore.open_voice()
 	game.explore.voice_edit.text = "Condesa"

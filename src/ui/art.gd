@@ -5,7 +5,6 @@ extends RefCounted
 const TILE := 64  # casillas de 32x32 al doble de tamaño
 const ORIGIN := Vector2(16, 16)
 const BOARD := Vector2(896, 576)
-const PANEL_X := 932.0
 const GOLD := Color("e8c872")
 const INK := Color("1b1620")
 const PAPERS := 3
@@ -178,63 +177,12 @@ static func indoor(ci: CanvasItem, p: Vector2, c: Vector2i, symbol: String, is_e
 			ci.draw_rect(Rect2(p + Vector2(12, 18), Vector2(40, 5)), Color("4a4a52"))
 			ci.draw_rect(Rect2(p + Vector2(12, 42), Vector2(40, 5)), Color("4a4a52"))
 
-static func outdoor(ci: CanvasItem, p: Vector2, c: Vector2i, symbol: String) -> void:
-	var full := Rect2(p, Vector2(TILE, TILE))
-	ci.draw_rect(full, Color("5d8a45") if (c.x + c.y) % 2 == 0 else Color("598542"))
-	var h := absi(hash(c))
-	ci.draw_rect(Rect2(p + Vector2(h % 52, h / 60 % 52), Vector2(4, 8)), Color("6fa052"))
-	match symbol:
-		",":
-			ci.draw_rect(full, Color("b0905e"))
-			ci.draw_rect(Rect2(p + Vector2(h % 50, h / 60 % 50), Vector2(8, 5)), Color("9a7c4e"))
-		"F":
-			for i in 3:
-				ci.draw_rect(Rect2(p + Vector2(10 + 18 * i, 20 + (h >> i) % 24), Vector2(8, 8)), Color("f0d860") if i == 1 else Color("e887a8"))
-		"W":
-			ci.draw_rect(full, Color("3d78b0"))
-			ci.draw_rect(Rect2(p + Vector2(h % 36, h / 60 % 56), Vector2(22, 4)), Color("6aa4d4"))
-		"T":
-			ci.draw_rect(Rect2(p + Vector2(26, 40), Vector2(12, 22)), Color("5b3a20"))
-			ci.draw_rect(Rect2(p + Vector2(6, 8), Vector2(52, 38)), Color("2f5c34"))
-			ci.draw_rect(Rect2(p + Vector2(14, 0), Vector2(36, 22)), Color("3c7040"))
-		"R":
-			ci.draw_rect(full, Color("a04a38"))
-			for i in 4:
-				ci.draw_line(p + Vector2(0, 16 * i + 2), p + Vector2(TILE, 16 * i + 2), Color("7f3729"), 3)
-		"H", "D":
-			ci.draw_rect(full, Color("d8c49c"))
-			ci.draw_rect(Rect2(p, Vector2(TILE, 6)), Color("6b4a2c"))
-			ci.draw_rect(Rect2(p + Vector2(0, 58), Vector2(TILE, 6)), Color("7a7068"))
-			if symbol == "D":
-				door(ci, p)
-			else:
-				ci.draw_rect(Rect2(p + Vector2(18, 18), Vector2(28, 26)), Color("6b4a2c"))
-				ci.draw_rect(Rect2(p + Vector2(22, 22), Vector2(20, 18)), Color("8fc0d8"))
-
-## Sobresale de su casilla: se dibuja después del suelo.
-static func oak(ci: CanvasItem, p: Vector2) -> void:
-	ci.draw_rect(Rect2(p + Vector2(20, 30), Vector2(24, 34)), Color("4b301b"))
-	ci.draw_rect(Rect2(p + Vector2(-14, -22), Vector2(92, 56)), Color("4c6b2a"))
-	ci.draw_rect(Rect2(p + Vector2(0, -34), Vector2(64, 36)), Color("66883a"))
-	ci.draw_rect(Rect2(p + Vector2(46, 56), Vector2(18, 8)), Color("6b4a2c"))
-
-## Señales que dejan las decisiones del jugador en el mapa.
-static func mark(ci: CanvasItem, p: Vector2, c: Vector2i, kind: String) -> void:
-	match kind:
-		"luz":  # colores por encima de 1: el tinte de la noche los oscurece
-			ci.draw_rect(Rect2(p + Vector2(2, 6), Vector2(60, 52)), Color(1.6, 1.1, 0.4, 0.15))
-			ci.draw_rect(Rect2(p + Vector2(12, 14), Vector2(40, 34)), Color(1.6, 1.1, 0.4, 0.3))
-			ci.draw_rect(Rect2(p + Vector2(22, 22), Vector2(20, 18)), Color(2.1, 1.7, 0.7))
-		"quemado":
-			ci.draw_rect(Rect2(p, Vector2(TILE, TILE)), Color(0.07, 0.05, 0.05, 0.78))
-			var h := absi(hash(c))
-			ci.draw_rect(Rect2(p + Vector2(h % 50, 20 + h / 60 % 36), Vector2(8, 6)), Color("e0702a"))
-			ci.draw_rect(Rect2(p + Vector2(h / 7 % 50, h / 90 % 30), Vector2(12, 12)), Color(0.5, 0.5, 0.52, 0.35))
-		"roto":
-			floor_tile(ci, p, c)
-			ci.draw_line(p + Vector2(8, 50), p + Vector2(38, 28), Color("b98448"), 9)
-			ci.draw_line(p + Vector2(28, 54), p + Vector2(56, 44), Color("7d5429"), 8)
-			ci.draw_line(p + Vector2(40, 20), p + Vector2(52, 30), Color("4b301b"), 6)
+## Lo que una pelea ha roto.
+static func mark(ci: CanvasItem, p: Vector2, c: Vector2i) -> void:
+	floor_tile(ci, p, c)
+	ci.draw_line(p + Vector2(8, 50), p + Vector2(38, 28), Color("b98448"), 9)
+	ci.draw_line(p + Vector2(28, 54), p + Vector2(56, 44), Color("7d5429"), 8)
+	ci.draw_line(p + Vector2(40, 20), p + Vector2(52, 30), Color("4b301b"), 6)
 
 ## Carga una imagen y la conserva: las que se pintan a mano salen en blanco si nadie las guarda.
 static func picture(path: String) -> Texture2D:

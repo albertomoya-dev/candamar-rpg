@@ -188,3 +188,15 @@ func objective() -> String:
 	if flags.has("encargo"):
 		return "Recupera el sello. Los bandidos están en el molino, al este."
 	return "Averigua qué ocurre en la aldea."
+
+## Quién o qué lugar hay que buscar ahora, para el mapa pequeño. Vacío si da igual.
+func goal() -> String:
+	if flags.has("noche"):
+		return "casa"
+	if flags.has("fin"):
+		return ""
+	if flags.has("sello") or flags.has("sello_falso"):
+		return "heraldo"
+	if flags.has("derrota") or flags.has("encargo"):
+		return "molino"
+	return "heraldo"

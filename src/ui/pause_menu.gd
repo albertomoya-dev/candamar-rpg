@@ -32,7 +32,7 @@ func _ready() -> void:
 	_quit.focus_exited.connect(_calm)
 	Art.place(_quit, Vector2(490, 388), Vector2(300, 52), _page)
 	_calm()
-	var notes := Art.label("Si sales, pierdes la partida: todavía no se guarda.\nEn las peleas, la rueda del ratón acerca y aleja la cámara.", 17, Color("c9bfae"))
+	var notes := Art.label("Si sales, pierdes la partida: todavía no se guarda.\nLa rueda del ratón acerca y aleja la cámara.", 17, Color("c9bfae"))
 	notes.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Art.place(notes, Vector2(0, 466), Vector2(1280, 60), _page)
 	get_viewport().size_changed.connect(_fit)

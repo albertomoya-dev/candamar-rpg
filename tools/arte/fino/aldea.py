@@ -1,5 +1,5 @@
 """La aldea entera: plano, suelo, piezas y luces. Uso: python aldea.py
-Deja las imágenes y aldea.json en assets/img/aldea, y el mapa de colisiones en data/areas.json.
+Deja las imágenes y aldea.json en assets/img/aldea, y el mapa de casillas en data/mapa_aldea.json.
 Todo se coloca en unidades del mundo: una casilla son 32×24 y un píxel, 1/1,5."""
 import json, math, re, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -55,6 +55,8 @@ PIECES = [
     ("valla3", (campo.fence, 3), *at(34.6, 18.95), (33, 18, 36, 18), {}),
 ]
 GARDENS = [(at(16.5, 8.3), 1), (at(4.6, 21.9), 2), (at(34.7, 20.3), 3)]
+# lo que se elige al pulsar en cualquier parte del dibujo
+DOORS = {"casa": (10, 9), "taberna": (25, 10), "molino": (38, 10), "molino_roto": (38, 10), "roble": (42, 23)}
 # árboles sueltos dentro de la aldea: casilla, clase
 INNER = [(15, 5, "t1"), (33, 6, "t0"), (4, 14, "t2"), (9, 17, "t3"), (21, 20, "t1"), (38, 19, "t0"), (31, 27, "t2"), (20, 27, "b0"), (36, 27, "p1"), (14, 27, "b1"), (46, 20, "p0"), (47, 24, "t1"), (39, 20, "b0"), (3, 16, "b1"), (22, 15, "b1"), (31, 20, "b2"), (8, 26, "b0"), (44, 26, "b1"), (16, 18, "r0"), (35, 15, "r1"), (41, 17, "r0"), (29, 24, "r1"), (10, 14, "b2"), (45, 18, "r1")]
 CLASSES = {"t0": (campo.tree, 0), "t1": (campo.tree, 1), "t2": (campo.tree, 2, 0.88), "t3": (campo.tree, 3, 1.1), "p0": (campo.pine, 0), "p1": (campo.pine, 1, 0.82), "p2": (campo.pine, 2, 1.1),
@@ -271,7 +273,7 @@ def rows(wet):
             if cells(wet, x * CW, y * CH, x * CW + CW, y * CH + CH).mean() > 0.30:
                 grid[y][x] = "W"
     for name, _, _, _, box_, more in PIECES:
-        if box_ and "event" not in more:
+        if box_ and (not more or name in ("molino", "molino_roto", "jimena", "quemada")):
             for y in range(box_[1], box_[3] + 1):
                 for x in range(box_[0], box_[2] + 1):
                     grid[y][x] = "R" if name in ("casa", "taberna", "molino", "molino_roto", "jimena", "quemada") else "X"
@@ -308,7 +310,7 @@ def main():
         if not name.startswith("huerto"):
             Image.fromarray(a, "RGBA").save(OUT / f"{name}.png")
     px = lambda v: round(v * S)
-    pieces = [dict(img=n, x=px(x), y=px(y), ax=art[n][1][0], ay=art[n][1][1], **more) for n, _, x, y, _, more in PIECES] + [dict(img=n, x=px(x), y=px(y), ax=art[n][1][0], ay=art[n][1][1]) for n, x, y, _ in trees]
+    pieces = [dict(img=n, x=px(x), y=px(y), ax=art[n][1][0], ay=art[n][1][1], **more, **({"door": DOORS[n]} if n in DOORS else {})) for n, _, x, y, _, more in PIECES] + [dict(img=n, x=px(x), y=px(y), ax=art[n][1][0], ay=art[n][1][1]) for n, x, y, _ in trees]
     pieces.append(dict(img="noria", x=px(WHEEL[0]), y=px(WHEEL[1]), ax=art["noria"][1][0], ay=art["noria"][1][1], frames=6))
     r = np.random.default_rng(77); tufts = []
     while len(tufts) < 620:
@@ -323,21 +325,27 @@ def main():
     data = dict(size=[px(W), px(H)], pieces=pieces, tufts=tufts, lamps=lamps, smokes=smokes, patches=[{"img": "suelo_quemado", "x": x0, "y": y0, "if": "robo"}])
     (OUT / "aldea.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf8")
     got = rows(wet)
-    (OUT / "mapa.txt").write_text("\n".join(got), encoding="utf8")
-    print("\n".join(got)); return data
+    blocks = [dict(cells=[[x, y] for y in range(b[1], b[3] + 1) for x in range(b[0], b[2] + 1)], **more) for n, _, _, _, b, more in PIECES if b and more and n in ("carro", "tendedero")]
+    text = json.dumps(dict(map=got), ensure_ascii=False, indent=1)[:-2] + ',\n "blocks": ' + json.dumps(blocks) + "\n}\n"
+    (ROOT / "data/mapa_aldea.json").write_text(text, encoding="utf8", newline="\n")
+    small = sheet(None, data).convert("RGB").resize((216, round(216 * H / W)), Image.LANCZOS)
+    small.save(OUT / "mini.png")
+    return data
 
 
-def sheet(path, data, night=False, robo=False):
+def sheet(path, data):
     """Composición rápida para mirarla sin abrir el juego."""
     im = Image.open(OUT / "suelo.png").convert("RGBA")
     for q in sorted(data["pieces"], key=lambda q: q["y"]):
-        if q.get("if") or q["img"] == "x":
+        if q.get("if") or q.get("event"):
             continue
         a = Image.open(OUT / (q["img"] + ".png"))
         if "frames" in q:
             a = a.crop((0, 0, a.width // q["frames"], a.height))
         im.paste(a, (q["x"] - q["ax"], q["y"] - q["ay"]), a)
-    im.save(path)
+    if path:
+        im.save(path)
+    return im
 
 
 if __name__ == "__main__":

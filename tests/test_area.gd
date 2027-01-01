@@ -48,8 +48,8 @@ func test_big_step_does_not_cross_walls() -> void:
 
 func test_unreachable_click_gives_no_path() -> void:
 	var village := Area.open("aldea", state())
-	equal(village.path(Vector2i(3, 6), Vector2i(0, 0)), [] as Array[Vector2i], "árbol")
-	equal(village.path(Vector2i(3, 6), Vector2i(-5, 99)), [] as Array[Vector2i], "fuera del mapa")
+	equal(village.path(Vector2i(10, 10), Vector2i(0, 0)), [] as Array[Vector2i], "árbol")
+	equal(village.path(Vector2i(10, 10), Vector2i(-5, 99)), [] as Array[Vector2i], "fuera del mapa")
 
 func test_mill_battle_only_until_won() -> void:
 	var mill := Area.open("molino", state())
@@ -93,8 +93,27 @@ func test_lines_follow_the_story() -> void:
 func test_choices_change_the_places() -> void:
 	equal(Area.open("taberna", state()).npcs.size(), 1, "sin la jefa")
 	equal(Area.open("taberna", state(["convencidos"])).npcs.size(), 2, "la jefa bebe en la taberna")
-	equal(Area.open("aldea", state()).marks.size(), 0, "casa intacta")
-	equal(Area.open("aldea", state(["robo"])).marks.size(), 8, "casa quemada")
+
+func test_the_cart_only_blocks_while_it_is_there() -> void:
+	var s := state()
+	check(not Area.open("aldea", s).is_solid(Vector2i(18, 15)), "sin buhonera se pasa")
+	s.events = ["buhonera"]
+	check(Area.open("aldea", s).is_solid(Vector2i(18, 15)), "con ella, no")
+
+func test_open_ground_is_crossed_in_a_straight_line() -> void:
+	var village := Area.open("aldea", state())
+	var from := Vector2i(10, 12)
+	var steps := village.path(from, Vector2i(23, 14))
+	var short := village.straighten(Vector2(from) + Vector2(0.5, 0.5), steps)
+	check(steps.size() > 10 and short.size() <= 3, "pocos tramos: %d" % short.size())
+	equal(short[-1], Vector2i(23, 14), "llega")
+	var round_house := village.path(Vector2i(5, 11), Vector2i(9, 5))  # detrás de casa
+	var at := Vector2(5.5, 11.5)
+	for stop in village.straighten(at, round_house):
+		var end := Vector2(stop) + Vector2(0.5, 0.5)
+		for k in 40:
+			check(village._fits(at.lerp(end, k / 39.0)), "no atraviesa nada yendo a %s" % stop)
+		at = end
 
 func test_bandit_cells_are_plain_floor_after_winning() -> void:
 	var mill := Area.open("molino", state(["molino_resuelto"]))

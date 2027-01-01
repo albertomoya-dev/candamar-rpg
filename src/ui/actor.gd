@@ -21,6 +21,7 @@ const TIMES := {
 }
 const HIT_FRAME := {"atacar": 2, "hoja": 2, "fuerte": 2, "empujar": 1, "volcar": 2, "lanzar": 3, "aliento": 1}
 const STAYS: Array[String] = ["caer", "muerto", "cargar"]
+const MOVING: Array[String] = ["andar", "correr"]
 
 static var _books: Dictionary = {}
 
@@ -40,18 +41,20 @@ var nudge := Vector2.ZERO  # retroceso al recibir un golpe; vuelve solo
 var _book: Dictionary
 var _sheet: Texture2D
 
-static func book(actor_kind: String) -> Dictionary:
-	if not _books.has(actor_kind):
-		_books[actor_kind] = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + actor_kind + ".json"))
-	return _books[actor_kind]
+static func book(actor_kind: String, folder := FOLDER) -> Dictionary:
+	var path := folder + actor_kind + ".json"
+	if not _books.has(path):
+		_books[path] = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return _books[path]
 
 static func has_gesture(actor_kind: String, name: String) -> bool:
 	return book(actor_kind).frames.has(name)
 
-func _init(actor_kind: String) -> void:
+## folder: de qué escala son los dibujos. Los exteriores ya usan la nueva.
+func _init(actor_kind: String, folder := FOLDER) -> void:
 	kind = actor_kind
-	_book = book(kind)
-	_sheet = Art.picture(FOLDER + kind + ".png")
+	_book = book(kind, folder)
+	_sheet = Art.picture(folder + kind + ".png")
 	phase = randf() * 5.0
 
 func play(name: String) -> void:
@@ -82,18 +85,22 @@ func face(direction: Vector2) -> void:
 
 ## Avanza los pasos según lo recorrido, para que los pies no patinen.
 func walk(distance: float) -> void:
+	if _book.has("cycle"):  # lo que avanza en una vuelta entera de dibujos
+		gesture = "correr"
+		steps += distance / float(_book.cycle.correr) * _book.frames.correr[mini(look, 2)].size()
+		return
 	gesture = "andar"
 	steps += distance / (float(_book.stride) * 2.0 / 3.0)
 
 func stop() -> void:
-	if gesture == "andar":
+	if gesture in MOVING:
 		play("quieto")
 
 func _process(delta: float) -> void:
 	time += delta * speed
 	flash = maxf(0.0, flash - delta * speed * 5.0)
 	nudge = nudge.move_toward(Vector2.ZERO, delta * speed * 34.0)
-	if gesture not in ["quieto", "andar"] and gesture not in STAYS and not held and time >= length():
+	if gesture != "quieto" and gesture not in MOVING and gesture not in STAYS and not held and time >= length():
 		play("quieto")
 	queue_redraw()
 
@@ -101,8 +108,8 @@ func _process(delta: float) -> void:
 func frame() -> Array:
 	var name := gesture
 	var index := 0
-	if gesture == "andar":
-		index = int(steps) % 6
+	if gesture in MOVING:
+		index = int(steps) % _book.frames[gesture][mini(look, 2)].size()
 	elif gesture == "muerto":
 		index = lying
 	elif gesture == "quieto":
@@ -132,14 +139,14 @@ func paint(on: CanvasItem, tint: Color) -> void:
 	on.draw_texture_rect_region(_sheet, Rect2(f[4], f[5], f[2], f[3]), Rect2(f[0], f[1], f[2], f[3]), tint)
 
 ## La cabeza, para los retratos de la interfaz.
-static func portrait(on: CanvasItem, actor_kind: String, box: Rect2, tint := Color.WHITE) -> void:
+static func portrait(on: CanvasItem, actor_kind: String, box: Rect2, tint := Color.WHITE, folder := FOLDER) -> void:
 	const ZOOM := 2.0  # el píxel de la interfaz
-	var f: Array = book(actor_kind).frames["quieto"][0][0]
+	var f: Array = book(actor_kind, folder).frames["quieto"][0][0]
 	var size := (box.size / ZOOM).floor()
 	var middle := float(f[0]) - float(f[4])
-	var top := float(f[1]) + float(PORTRAIT_TOP.get(actor_kind, 0))
+	var top := float(f[1]) + float(PORTRAIT_TOP.get(actor_kind, 0) if folder == FOLDER else 0)
 	var from := Rect2(maxf(f[0], middle - size.x / 2), top, size.x, minf(size.y, float(f[1]) + float(f[3]) - top))
 	var down := box.size.y - from.size.y * ZOOM  # las criaturas bajas se apoyan en el fondo del marco
-	on.draw_texture_rect_region(Art.picture(FOLDER + actor_kind + ".png"), Rect2(box.position + Vector2(0, down), from.size * ZOOM), from, tint)
+	on.draw_texture_rect_region(Art.picture(folder + actor_kind + ".png"), Rect2(box.position + Vector2(0, down), from.size * ZOOM), from, tint)
 
 const PORTRAIT_TOP := {"raigon": 21, "raicilla": 0, "orco": 2}

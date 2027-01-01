@@ -3,54 +3,34 @@
     "name": "Aldea",
     "arrive": {"unless": "jimena_vista", "dialogue": "jimena"},
     "outdoor": true,
-    "map": [
-      "TTTTTTTTTTTTTTTTTTTTTTTTTT",
-      "T..T......RRRRR......WWWTT",
-      "T.....F...RRRRR......WWW.T",
-      "T.RRRR....HHDHH...RRRRWW.T",
-      "T.RRRR......,.....RRRR...T",
-      "T.HDHH......,..F..HHDH...T",
-      "T..,........,.......,....T",
-      "T..,,,,,,,,,,,,,,,,,,....T",
-      "T.F.........,.........F..T",
-      "T...........,............T",
-      "T..RRRR.....,.......TT.T.T",
-      "T..HHHH.....,..F...T.....T",
-      "T.......F...,.....T..T.O.T",
-      "T..F........,......T.....T",
-      "TT.....T....,....T....T..T",
-      "TTTTTTTTTTTTTTTTTTTTTTTTTT"
-    ],
+    "view": "aldea",
+    "map": "mapa_aldea",
     "signs": [
-      {"cell": [3, 4], "text": "Tu casa"},
-      {"cell": [12, 2], "text": "Taberna"},
-      {"cell": [20, 4], "text": "Molino", "unless": "pelea"},
-      {"cell": [20, 4], "text": "Molino (en ruinas)", "if": "pelea"},
-      {"cell": [5, 10], "text": "Casa de Jimena"}
+      {"cell": [10, 9], "text": "Tu casa"},
+      {"cell": [25, 10], "text": "Taberna"},
+      {"cell": [38, 10], "text": "Molino", "unless": "pelea"},
+      {"cell": [38, 10], "text": "Molino (en ruinas)", "if": "pelea"},
+      {"cell": [12, 22], "text": "Casa de Jimena"}
     ],
     "exits": [
-      {"cell": [3, 5], "to": "casa", "at": [3, 4]},
-      {"cell": [12, 3], "to": "taberna", "at": [5, 6]},
-      {"cell": [20, 5], "to": "molino", "at": [1, 4]}
+      {"cell": [10, 9], "to": "casa", "at": [3, 4]},
+      {"cell": [25, 10], "to": "taberna", "at": [5, 6]},
+      {"cell": [38, 10], "to": "molino", "at": [1, 4]}
     ],
     "npcs": [
-      {"id": "heraldo", "name": "Heraldo", "look": "heraldo", "cell": [14, 6], "dialogue": "heraldo"},
-      {"id": "jimena", "name": "Jimena", "look": "vecina", "cell": [4, 6], "unless": ["noche", "robo"], "dialogue": "jimena"},
-      {"id": "jimena", "name": "Jimena", "look": "vecina", "cell": [7, 10], "if": "robo", "unless": "noche", "dialogue": "jimena"},
-      {"id": "gallina", "name": "Gallina", "look": "gallina", "cell": [2, 12], "unless": ["condesa", "robo", "noche"], "lines": [{"text": "Una gallina muy digna. Si das un paso, ella da dos."}]},
-      {"id": "condesa", "name": "Condesa", "look": "gallina", "cell": [5, 6], "if": "condesa", "unless": "robo", "lines": [{"text": "Condesa te mira como si le debieras dinero."}]},
-      {"id": "condesa", "name": "Condesa", "look": "gallina", "cell": [8, 10], "if": ["condesa", "robo"], "lines": [{"text": "Condesa tiene ceniza en las plumas. No se aparta de lo que queda de la casa."}]},
-      {"id": "abuelo", "name": "Abuelo Tomé", "look": "abuelo", "cell": [16, 9], "lines": [{"if": "noche", "text": "Conque te vas. Si a la vuelta no me acuerdo de ti, no te lo tomes a mal. Es la cabeza."}, {"if": "medallon", "text": "¡Ese medallón! Mi abuelo contaba que lo enterró por orden de palacio, y que le pagaron para olvidarlo. Yo creía que chocheaba. ¿Me has guardado la silla junto al fuego?"}, {"text": "Mis rodillas ya no me llevan al bosque. Mi abuelo sí iba, siempre al roble viejo, siempre con una pala... Bah, cosas de viejos. Si vas a la taberna, guárdame la silla junto al fuego."}]},
-      {"id": "buhonera", "name": "Buhonera", "look": "buhonera", "cell": [10, 8], "event": "buhonera", "dialogue": "buhonera"},
-      {"id": "mensajero", "name": "Mensajero herido", "look": "mensajero", "cell": [9, 13], "event": "mensajero", "dialogue": "mensajero"}
+      {"id": "heraldo", "name": "Heraldo", "look": "heraldo", "cell": [24, 15], "dialogue": "heraldo"},
+      {"id": "jimena", "name": "Jimena", "look": "vecina", "sheet": "jimena", "cell": [12, 11], "unless": ["noche", "robo"], "dialogue": "jimena"},
+      {"id": "jimena", "name": "Jimena", "look": "vecina", "sheet": "jimena", "cell": [15, 23], "if": "robo", "unless": "noche", "dialogue": "jimena"},
+      {"id": "gallina", "name": "Gallina", "look": "gallina", "cell": [7, 25], "unless": ["condesa", "robo", "noche"], "lines": [{"text": "Una gallina muy digna. Si das un paso, ella da dos."}]},
+      {"id": "condesa", "name": "Condesa", "look": "gallina", "sheet": "condesa", "cell": [13, 11], "if": "condesa", "unless": "robo", "lines": [{"text": "Condesa te mira como si le debieras dinero."}]},
+      {"id": "condesa", "name": "Condesa", "look": "gallina", "sheet": "condesa", "cell": [16, 23], "if": ["condesa", "robo"], "lines": [{"text": "Condesa tiene ceniza en las plumas. No se aparta de lo que queda de la casa."}]},
+      {"id": "abuelo", "name": "Abuelo Tomé", "look": "abuelo", "cell": [31, 17], "lines": [{"if": "noche", "text": "Conque te vas. Si a la vuelta no me acuerdo de ti, no te lo tomes a mal. Es la cabeza."}, {"if": "medallon", "text": "¡Ese medallón! Mi abuelo contaba que lo enterró por orden de palacio, y que le pagaron para olvidarlo. Yo creía que chocheaba. ¿Me has guardado la silla junto al fuego?"}, {"text": "Mis rodillas ya no me llevan al bosque. Mi abuelo sí iba, siempre al roble viejo, siempre con una pala... Bah, cosas de viejos. Si vas a la taberna, guárdame la silla junto al fuego."}]},
+      {"id": "buhonera", "name": "Buhonera", "look": "buhonera", "cell": [16, 16], "event": "buhonera", "dialogue": "buhonera"},
+      {"id": "mensajero", "name": "Mensajero herido", "look": "mensajero", "cell": [23, 25], "event": "mensajero", "dialogue": "mensajero"}
     ],
     "objects": [
-      {"cell": [23, 12], "name": "Roble viejo", "dialogue": "roble"},
-      {"cell": [18, 5], "name": "Ventana del molino", "dialogue": "ventana"}
-    ],
-    "marks": [
-      {"if": "noche", "kind": "luz", "cells": [[2, 5], [4, 5], [5, 5]]},
-      {"if": "robo", "kind": "quemado", "cells": [[3, 10], [4, 10], [5, 10], [6, 10], [3, 11], [4, 11], [5, 11], [6, 11]]}
+      {"cell": [42, 23], "spots": [[41, 23], [43, 23], [41, 22], [42, 22], [43, 22]], "name": "Roble viejo", "dialogue": "roble"},
+      {"cell": [41, 10], "spots": [[42, 10], [41, 9], [42, 9], [41, 8], [42, 8]], "name": "Ventana del molino", "dialogue": "ventana"}
     ]
   },
   "casa": {
@@ -65,7 +45,7 @@
       "###D####"
     ],
     "exits": [
-      {"cell": [3, 5], "to": "aldea", "at": [3, 6]}
+      {"cell": [3, 5], "to": "aldea", "at": [10, 10]}
     ],
     "npcs": [
       {"id": "jimena", "name": "Jimena", "look": "vecina", "cell": [4, 2], "if": "noche", "dialogue": "vispera"}
@@ -93,7 +73,7 @@
       "#####D######"
     ],
     "exits": [
-      {"cell": [5, 7], "to": "aldea", "at": [12, 4]}
+      {"cell": [5, 7], "to": "aldea", "at": [25, 11]}
     ],
     "npcs": [
       {"id": "remedios", "name": "Remedios", "look": "tabernera", "cell": [3, 1], "lines": [{"if": "noche", "text": "Esta noche no te cobro. Si vuelves con corona, te cobro el doble."}, {"if": "medallon", "text": "¿De dónde has sacado eso? Ese león... Mi madre decía que la cuna de palacio llevaba uno igual. Guárdalo bien, y no se lo enseñes a nadie."}, {"if": "convencidos", "text": "Esa pelirroja del fondo ha pagado con oro y no deja de mirar a la puerta. ¿La conoces?"}, {"if": "pelea", "text": "¡Mira quién viene! Hoy invita la casa. Dicen que en la capital ya hay más de un pretendiente... y que no todos llegan vivos."}, {"text": "Un rey muerto sin herederos y ahora cualquiera puede ser rey. Qué cosas. Mi madre juraba haber visto una cuna en palacio, pero nadie más la recuerda."}]},
@@ -110,7 +90,7 @@
     "battle": "molino",
     "trigger_x": 5,
     "exits": [
-      {"cell": [0, 4], "to": "aldea", "at": [20, 6]}
+      {"cell": [0, 4], "to": "aldea", "at": [38, 11]}
     ],
     "win_flags": ["pelea", "sello", "molino_resuelto"],
     "dialogue": "jefa",
@@ -133,7 +113,7 @@
     "win_text": "Las raíces se quedan quietas. Al fondo, algo brilla en un nicho de la pared.",
     "lose_text": "Despiertas en tu cama, con tierra en el pelo. No recuerdas cómo has salido de ahí.",
     "exits": [
-      {"cell": [0, 4], "to": "aldea", "at": [23, 13]}
+      {"cell": [0, 4], "to": "aldea", "at": [42, 24]}
     ],
     "objects": [
       {"cell": [13, 4], "name": "Nicho", "dialogue": "nicho"}

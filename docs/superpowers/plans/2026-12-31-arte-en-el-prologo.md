@@ -14,7 +14,7 @@
 Entre las muestras de `prototipos/escala/muestra/`, el autor eligió la **C**: una vez y media más píxeles, humano de unos 60 de alto, cinco tonos por material. La distancia de cámara no cambia. Se trabaja en la rama `arte-fino`; `main` sigue jugable.
 
 Orden:
-1. [ ] Prueba de movimiento del héroe a la escala nueva (`prototipos/escala/cuerpo.py`): andar, correr y golpear.
+1. [x] Prueba de movimiento del héroe a la escala nueva: andar, correr y golpear. Aprobada por el autor el 2027-01-01.
 2. [ ] Medidas fijas del combate reunidas en `Stage.ART`, con valor 1 y sin cambios a la vista.
 3. [ ] **Primer mapa: la aldea**, recorrida con la cámara y la luz de `Stage`. Casa propia, taberna, molino, casa de Jimena, caminos, bosque y roble.
 4. [ ] Sonido y música de ese mapa (véase abajo).
