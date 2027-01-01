@@ -319,7 +319,7 @@ def main():
         if not name.startswith("huerto"):
             Image.fromarray(a, "RGBA").save(OUT / f"{name}.png")
     px = lambda v: round(v * S)
-    pieces = [dict(img=n, x=px(x), y=px(y), ax=art[n][1][0], ay=art[n][1][1], **more, **({"door": DOORS[n]} if n in DOORS else {}), **({"house": True} if n in HOUSES else {})) for n, _, x, y, _, more in PIECES] + [dict(img=n, x=px(x), y=px(y), ax=art[n][1][0], ay=art[n][1][1]) for n, x, y, _ in trees]
+    pieces = [dict(img=n, x=px(x), y=px(y), ax=art[n][1][0], ay=art[n][1][1], **more, **({"door": DOORS[n]} if n in DOORS else {}), **({"house": True} if n in HOUSES else {}), **({"dark": True} if n == "jimena" else {})) for n, _, x, y, _, more in PIECES] + [dict(img=n, x=px(x), y=px(y), ax=art[n][1][0], ay=art[n][1][1]) for n, x, y, _ in trees]
     pieces.append(dict(img="noria", x=px(WHEEL[0]), y=px(WHEEL[1]), ax=art["noria"][1][0], ay=art["noria"][1][1], frames=6))
     r = np.random.default_rng(77); tufts = []
     while len(tufts) < 620:
@@ -329,9 +329,10 @@ def main():
             tufts.append([px(x), px(y), int(r.integers(3))])
     lamp = lambda o, x, y, radius, power, **more: dict(x=px(o[0] + x), y=px(o[1] + y), radius=radius, power=power, **more)
     lamps = [lamp(HOME, 53, -30, 150, 0.9), lamp(HOME, -32, -30, 110, 0.6), lamp(TAVERN, -16, -34, 170, 0.9), lamp(TAVERN, 25, -34, 170, 0.9), lamp(TAVERN, -84, -30, 130, 0.55), lamp(TAVERN, 90, -30, 130, 0.55),
-             lamp(MILL, -23, -34, 150, 0.8, unless="pelea"), lamp(JIMENA, -48, -28, 120, 0.7, unless="robo"), lamp(JIMENA, 64, -28, 100, 0.5, unless="robo"), lamp(at(18.5, 15.9), 47, -48, 120, 0.7, event="buhonera")]
+             lamp(MILL, -23, -34, 150, 0.8, unless="pelea"), lamp(at(18.5, 15.9), 47, -48, 120, 0.7, event="buhonera")]
+    # la casa de Jimena se queda a oscuras de noche: ella espera en la tuya
     # charcos de luz en el suelo, delante de puertas y ventanas
-    for o, xs, more in ((HOME, (53, -32), {}), (TAVERN, (-112, -54, 4, 62, 126), {}), (MILL, (-46,), {"unless": "pelea"}), (JIMENA, (-48, 8, 60), {"unless": "robo"})):
+    for o, xs, more in ((HOME, (53, -32), {}), (TAVERN, (-112, -54, 4, 62, 126), {}), (MILL, (-46,), {"unless": "pelea"})):
         lamps += [lamp(o, x, 17, 78, 0.62, **more) for x in xs]
     smokes = [lamp(HOME, -48, -194, 0, 0), lamp(TAVERN, -96, -262, 0, 0), lamp(JIMENA, 50, -180, 0, 0, unless="robo"), lamp(JIMENA, -40, -8, 0, 0, **{"if": "robo"}), lamp(JIMENA, 16, -6, 0, 0, **{"if": "robo"})]
     data = dict(size=[px(W), px(H)], pieces=pieces, tufts=tufts, lamps=lamps, smokes=smokes, patches=[{"img": "suelo_quemado", "x": x0, "y": y0, "if": "robo"}])

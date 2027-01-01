@@ -156,7 +156,7 @@ func _add_piece(piece: Dictionary) -> void:
 	sprite.set_meta("img", piece.img)
 	var look := ShaderMaterial.new()
 	look.shader = load("res://src/ui/pieza.gdshader")
-	look.set_shader_parameter("lit", night)
+	look.set_shader_parameter("lit", night and not piece.has("dark"))
 	sprite.material = look
 	sprite.set_meta("house", piece.has("house"))
 	if piece.has("door"):

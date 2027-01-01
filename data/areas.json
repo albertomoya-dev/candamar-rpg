@@ -30,11 +30,11 @@
       {"id": "mensajero", "name": "Mensajero herido", "look": "mensajero", "cell": [23, 25], "event": "mensajero", "dialogue": "mensajero"}
     ],
     "objects": [
-      {"cell": [12, 22], "spots": [[11, 22], [13, 22]], "name": "Casa de Jimena", "unless": "robo", "lines": [{"if": "noche", "text": "Hay luz dentro, pero nadie contesta."}, {"text": "La puerta está cerrada. Por la ventana se ve un telar con un paño a medias."}]},
-      {"cell": [12, 22], "spots": [[11, 22], [13, 22]], "name": "Casa quemada", "if": "robo", "lines": [{"text": "Vigas negras y cuatro hilos de color entre la ceniza. Aún está caliente."}]},
-      {"cell": [28, 16], "name": "Pozo", "lines": [{"text": "El agua está muy abajo y muy negra. Tu cara, también."}]},
+      {"cell": [12, 22], "spots": [[11, 22], [13, 22]], "name": "Casa de Jimena", "unless": "robo", "lines": [{"if": "noche", "text": "Está a oscuras. Falta la olla grande de encima del hogar."}, {"text": "La puerta está cerrada. Por la ventana se ve un telar con un paño a medias."}]},
+      {"cell": [12, 22], "spots": [[11, 22], [13, 22]], "name": "Casa quemada", "if": "robo", "lines": [{"text": "Vigas negras y, entre la ceniza, las pesas de barro de un telar. Aún está caliente."}]},
+      {"cell": [28, 16], "name": "Pozo", "lines": [{"text": "Te asomas. Abajo, muy abajo, hay una cara negra. Es la tuya."}]},
       {"cell": [30, 14], "name": "Cartel", "lines": [{"text": "«Molino», hacia el este. «Taberna», hacia el oeste. Alguien ha rayado debajo: «primero la taberna»."}]},
-      {"cell": [25, 27], "spots": [[24, 27], [26, 27]], "name": "Camino de la capital", "lines": [{"if": "noche", "text": "Mañana. Esta noche hay luz en tu ventana."}, {"text": "El camino sigue hacia la capital. Son muchos días a pie, y hoy no es el día."}]},
+      {"cell": [25, 27], "spots": [[24, 27], [26, 27]], "name": "Camino de la capital", "lines": [{"if": "noche", "text": "Mañana. Esta noche hay luz en tu ventana."}, {"if": "despedida", "text": "Por aquí se va a la capital. Ya te has despedido. Solo falta irse."}, {"text": "Por aquí se va a la capital. Son varios días a pie, y hoy no es el día."}]},
       {"cell": [42, 23], "spots": [[41, 23], [43, 23], [41, 22], [42, 22], [43, 22]], "name": "Roble viejo", "dialogue": "roble"},
       {"cell": [41, 10], "spots": [[42, 10], [41, 9], [42, 9], [41, 8], [42, 8]], "name": "Ventana del molino", "dialogue": "ventana"}
     ]
