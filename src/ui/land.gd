@@ -38,10 +38,14 @@ var _clock := 0.0
 var _view := SubViewport.new()
 var _root := Node2D.new()
 var _ground := Sprite2D.new()
-var _low := Node2D.new()  # hierba, sombras y marcas
+var _grass := Node2D.new()
+var _gust := -1.0  # último soplo dibujado: la hierba solo cambia ocho veces por segundo
+var _low := Node2D.new()  # sombras y marcas
 var _world := Node2D.new()
 var _sky := Node2D.new()
 var _flies := Node2D.new()
+var _ghost := Node2D.new()  # la silueta del personaje cuando pasa por detrás de un edificio
+var _behind := 0.0
 var _shade := ColorRect.new()
 var _picture := TextureRect.new()
 var _pieces: Array[Sprite2D] = []
@@ -61,10 +65,13 @@ func _ready() -> void:
 	var water := ShaderMaterial.new()
 	water.shader = load("res://src/ui/suelo.gdshader")
 	_ground.material = water
+	_grass.draw.connect(_draw_grass)
 	_low.draw.connect(_draw_low)
 	_world.y_sort_enabled = true
 	_sky.draw.connect(_draw_smoke)
-	for node: Node2D in [_ground, _low, _world, _sky]:
+	_ghost.draw.connect(_draw_ghost)
+	_ghost.material = _figure(0.0, true)
+	for node: Node2D in [_ground, _grass, _low, _world, _ghost, _sky]:
 		_root.add_child(node)
 	var light := CanvasLayer.new()
 	_view.add_child(light)
@@ -112,6 +119,7 @@ func open(area: Area, state: GameState) -> void:
 	people.clear()
 	_pieces.clear()
 	_open.clear()
+	_behind = 0.0
 	_wheels.clear()
 	_ground.texture = _picture_of("suelo")
 	(_ground.material as ShaderMaterial).set_shader_parameter("water", _picture_of("agua"))
@@ -150,6 +158,7 @@ func _add_piece(piece: Dictionary) -> void:
 	look.shader = load("res://src/ui/pieza.gdshader")
 	look.set_shader_parameter("lit", night)
 	sprite.material = look
+	sprite.set_meta("house", piece.has("house"))
 	if piece.has("door"):
 		sprite.set_meta("door", Area.to_cell(piece.door))
 	_world.add_child(sprite)
@@ -161,8 +170,16 @@ func _add_piece(piece: Dictionary) -> void:
 func _add_actor(kind: String, at: Vector2) -> Actor:
 	var actor := Actor.new(kind, PEOPLE)
 	actor.position = (at * CELL).round()
+	actor.material = _figure(0.5 if night else 0.0, false)
 	_world.add_child(actor)
 	return actor
+
+func _figure(rim: float, ghost: bool) -> ShaderMaterial:
+	var look := ShaderMaterial.new()
+	look.shader = load("res://src/ui/gente.gdshader")
+	look.set_shader_parameter("rim", rim)
+	look.set_shader_parameter("ghost", ghost)
+	return look
 
 ## Nombres de los dibujos puestos ahora mismo.
 func standing() -> Array:
@@ -218,7 +235,7 @@ func door_at(ui: Vector2) -> Vector2i:
 	var at := ui / zoom + _cam
 	for sprite in _pieces:
 		var through: bool = _open.has(sprite) and at.distance_to(hero.position + CHEST) < HOLE
-		if sprite.has_meta("door") and not through:
+		if sprite.has_meta("door") and not through and not (sprite.get_meta("house") and _behind > 0.0 and at.distance_to(hero.position + CHEST) < HOLE):
 			var spot := Vector2i(at - sprite.position - sprite.offset)
 			var mask := _mask(sprite.texture)
 			if Rect2i(Vector2i.ZERO, mask.get_size()).has_point(spot) and mask.get_pixelv(spot).a > 0.5:
@@ -265,13 +282,18 @@ func _process(delta: float) -> void:
 		wheel.frame = int(_clock * 5.0) % wheel.hframes
 	_see_through(delta)
 	_light_up()
+	var beat := floorf(_clock * 8.0) / 8.0
+	if beat != _gust:
+		_gust = beat
+		_grass.queue_redraw()
+		(_ground.material as ShaderMaterial).set_shader_parameter("beat", beat)
 	_low.queue_redraw()
 	_sky.queue_redraw()
 	_flies.queue_redraw()
-	(_ground.material as ShaderMaterial).set_shader_parameter("beat", floorf(_clock * 8.0) / 8.0)
 
-## Solo se abre lo que tapa de verdad al personaje, mirando los píxeles del dibujo.
+## Mira los píxeles de cada dibujo para saber si tapa de verdad al personaje. Los árboles se abren; de los edificios asoma su silueta.
 func _see_through(delta: float) -> void:
+	var hidden := false
 	for sprite in _pieces:
 		var hides := 0
 		var corner := sprite.position + sprite.offset
@@ -283,6 +305,9 @@ func _see_through(delta: float) -> void:
 					var at := Vector2i(hero.position - corner) + Vector2i(x, y)
 					if Rect2i(Vector2i.ZERO, mask.get_size()).has_point(at) and mask.get_pixelv(at).a > 0.5:
 						hides += 1
+		if sprite.get_meta("house"):
+			hidden = hidden or hides >= 3
+			continue
 		if hides < 3 and not _open.has(sprite):
 			continue
 		_open[sprite] = move_toward(_open.get(sprite, 0.0), 1.0 if hides >= 3 else 0.0, delta * 5.0)
@@ -291,6 +316,8 @@ func _see_through(delta: float) -> void:
 		look.set_shader_parameter("hole", (hero.position + CHEST - sprite.position).round())
 		if _open[sprite] == 0.0:
 			_open.erase(sprite)
+	_behind = move_toward(_behind, 1.0 if hidden else 0.0, delta * 6.0)
+	_ghost.queue_redraw()
 
 static func _mask(texture: Texture2D) -> Image:
 	if not _masks.has(texture):
@@ -325,18 +352,20 @@ func _light_up() -> void:
 
 # --- Dibujo ---
 
+## Las matas de todo el mapa, para no repetirlas al mover la cámara. Cada racha las tumba al pasar.
+func _draw_grass() -> void:
+	if _book.is_empty():
+		return
+	var sheet := _picture_of("matas")
+	for tuft: Array in _book.tufts:
+		var at := Vector2(tuft[0], tuft[1])
+		var gust := sin(at.x * 0.011 + at.y * 0.005 - _gust * 1.5) + 0.45 * sin(at.x * 0.035 - _gust * 2.7 + at.y)
+		var lean := 3 if gust > 1.0 else 2 if gust > 0.35 else 1 if gust > -0.7 else 0
+		_grass.draw_texture_rect_region(sheet, Rect2(at - Vector2(9, 18), Vector2(18, 20)), Rect2(lean * 18, int(tuft[2]) * 20, 18, 20))
+
 func _draw_low() -> void:
 	if hero == null:
 		return
-	var sheet := _picture_of("matas")
-	var seen := Rect2(_cam, canvas).grow(20.0)
-	var beat := floorf(_clock * 8.0) / 8.0
-	for tuft: Array in _book.tufts:  # cada racha las tumba al pasar
-		var at := Vector2(tuft[0], tuft[1])
-		if seen.has_point(at):
-			var gust := sin(at.x * 0.011 + at.y * 0.005 - beat * 1.5) + 0.45 * sin(at.x * 0.035 - beat * 2.7 + at.y)
-			var lean := 3 if gust > 1.0 else 2 if gust > 0.35 else 1 if gust > -0.7 else 0
-			_low.draw_texture_rect_region(sheet, Rect2(at - Vector2(9, 18), Vector2(18, 20)), Rect2(lean * 18, int(tuft[2]) * 20, 18, 20))
 	if goal_mark.x >= 0:
 		var c := ((goal_mark + Vector2(0.5, 0.5)) * CELL).round()
 		for way: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
@@ -351,6 +380,11 @@ func _draw_low() -> void:
 		_low.draw_set_transform(actor.position.round(), 0.0, Vector2(1, 0.38))
 		_low.draw_circle(Vector2.ZERO, 11.0 if actor.height() > 30.0 else 6.0, Color(DARK, 0.36))
 	_low.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+func _draw_ghost() -> void:
+	if hero != null and _behind > 0.0:
+		_ghost.draw_set_transform(hero.position, 0.0, Vector2(-1 if hero.look == Actor.Look.LEFT else 1, 1))
+		hero.paint(_ghost, Color(1, 1, 1, _behind))
 
 ## El humo sube a bocanadas y se deshace con el viento.
 func _draw_smoke() -> void:

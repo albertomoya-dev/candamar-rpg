@@ -36,6 +36,7 @@ func _ready() -> void:
 	explore.battle_requested.connect(_start_battle.bind(false))
 	explore.area_changed.connect(func() -> void: state.roll_events(rng))
 	dialogue_view.finished.connect(_on_dialogue_finished)
+	dialogue_view.resized.connect(_place_dialogue)
 	battle_view.finished.connect(_on_battle_finished)
 	explore.hide()
 	battle_view.hide()
@@ -63,11 +64,11 @@ func new_game(race: String, hero_name := "Alex") -> void:
 	explore.say("", "Hace tres semanas que doblaron las campanas por el rey. En tu mesa hay un plato vacío de más, como en todas las casas. Es la costumbre.")
 	explore.say("", "Te despiertan unas voces en la calle. Alguien ha llegado a la aldea, y no parece contento.")
 
-## Abajo, salvo que ahí esté quien habla.
+## Abajo, salvo que ahí esté quien habla. Se decide con sitio para un cuadro alto, para que no salte a media conversación.
 func _place_dialogue() -> void:
 	var screen := get_viewport_rect().size
-	var low := explore.land.visible and state != null and explore.cell_to_screen(state.cell()).y > screen.y - 720 + DialogueView.PLACE.y - 40
-	dialogue_view.position = Vector2(roundf((screen.x - 1280) / 2.0) + DialogueView.PLACE.x, 12.0 if low else screen.y - 720 + DialogueView.PLACE.y)
+	var low := explore.land.visible and state != null and explore.cell_to_screen(state.cell()).y > screen.y - 340.0
+	dialogue_view.position = Vector2(roundf((screen.x - DialogueView.WIDE) / 2.0), 12.0 if low else screen.y - 12.0 - dialogue_view.size.y)
 
 func _on_dialogue_requested(id: String) -> void:
 	explore.paused = true

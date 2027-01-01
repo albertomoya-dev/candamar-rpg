@@ -89,6 +89,7 @@ func is_solid(c: Vector2i) -> bool:
 
 ## Avanza resbalando por las paredes. Divide los pasos grandes para no atravesarlas.
 func move(pos: Vector2, delta: Vector2) -> Vector2:
+	pos = free_spot(pos)  # una ruta puede haberlo dejado rozando una esquina
 	var steps := maxi(1, ceili(delta.length() / MAX_STEP))
 	for i in steps:
 		var step := delta / steps
@@ -151,21 +152,32 @@ func _clear(from: Vector2, to: Vector2i) -> bool:
 			return false
 	return true
 
-## Ruta hasta la casilla libre más cercana junto a algo sólido. Al aire libre, a la gente se le llega de lado: de frente uno taparía al otro.
+## Ruta hasta la mejor casilla libre junto a algo sólido. Al aire libre, a la gente se le llega de lado, porque de frente
+## uno taparía al otro; y a las cosas, por cualquiera de sus casillas menos por detrás, donde no se vería al personaje.
 func path_beside(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	var thing := interactable_at(to)
+	var someone := npcs.has(thing)
+	var spots: Array[Vector2i] = [to]
+	if someone:
+		spots = [thing.cell]
+	elif not thing.is_empty():
+		spots = _spots(thing)
 	var best: Array[Vector2i] = []
 	var best_cost := INF
-	var someone := outdoor and npcs.any(func(npc: Dictionary) -> bool: return npc.cell == to)
-	for d in Battle.DIRS:
-		if to + d == from:
-			return []
-		if exits.has(to + d):
-			continue
-		var candidate := path(from, to + d)
-		var cost := candidate.size() + (4 if someone and d.x == 0 else 0)
-		if not candidate.is_empty() and cost < best_cost:
-			best = candidate
-			best_cost = cost
+	for spot in spots:
+		for d in Battle.DIRS:
+			var c := spot + d
+			if c in spots or exits.has(c):
+				continue
+			if c == from:
+				return []
+			var cost := 0
+			if outdoor:
+				cost = (4 if d.x == 0 else 0) if someone else (30 if d == Vector2i.UP else 0)
+			var candidate := path(from, c)
+			if not candidate.is_empty() and candidate.size() + cost < best_cost:
+				best = candidate
+				best_cost = candidate.size() + cost
 	return best
 
 func interactable_at(c: Vector2i) -> Dictionary:

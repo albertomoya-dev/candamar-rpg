@@ -10,7 +10,8 @@
       {"cell": [25, 10], "text": "Taberna"},
       {"cell": [38, 10], "text": "Molino", "unless": "pelea"},
       {"cell": [38, 10], "text": "Molino (en ruinas)", "if": "pelea"},
-      {"cell": [12, 22], "text": "Casa de Jimena"}
+      {"cell": [12, 22], "text": "Casa de Jimena", "unless": "robo"},
+      {"cell": [12, 22], "text": "Casa de Jimena (quemada)", "if": "robo"}
     ],
     "exits": [
       {"cell": [10, 9], "to": "casa", "at": [3, 4]},
@@ -25,10 +26,15 @@
       {"id": "condesa", "name": "Condesa", "look": "gallina", "sheet": "condesa", "cell": [13, 11], "if": "condesa", "unless": "robo", "lines": [{"text": "Condesa te mira como si le debieras dinero."}]},
       {"id": "condesa", "name": "Condesa", "look": "gallina", "sheet": "condesa", "cell": [16, 23], "if": ["condesa", "robo"], "lines": [{"text": "Condesa tiene ceniza en las plumas. No se aparta de lo que queda de la casa."}]},
       {"id": "abuelo", "name": "Abuelo Tomé", "look": "abuelo", "cell": [31, 17], "lines": [{"if": "noche", "text": "Conque te vas. Si a la vuelta no me acuerdo de ti, no te lo tomes a mal. Es la cabeza."}, {"if": "medallon", "text": "¡Ese medallón! Mi abuelo contaba que lo enterró por orden de palacio, y que le pagaron para olvidarlo. Yo creía que chocheaba. ¿Me has guardado la silla junto al fuego?"}, {"text": "Mis rodillas ya no me llevan al bosque. Mi abuelo sí iba, siempre al roble viejo, siempre con una pala... Bah, cosas de viejos. Si vas a la taberna, guárdame la silla junto al fuego."}]},
-      {"id": "buhonera", "name": "Buhonera", "look": "buhonera", "cell": [16, 16], "event": "buhonera", "dialogue": "buhonera"},
+      {"id": "buhonera", "name": "Buhonera", "look": "buhonera", "cell": [16, 16], "spots": [[17, 15], [18, 15], [19, 15]], "event": "buhonera", "dialogue": "buhonera"},
       {"id": "mensajero", "name": "Mensajero herido", "look": "mensajero", "cell": [23, 25], "event": "mensajero", "dialogue": "mensajero"}
     ],
     "objects": [
+      {"cell": [12, 22], "spots": [[11, 22], [13, 22]], "name": "Casa de Jimena", "unless": "robo", "lines": [{"if": "noche", "text": "Hay luz dentro, pero nadie contesta."}, {"text": "La puerta está cerrada. Por la ventana se ve un telar con un paño a medias."}]},
+      {"cell": [12, 22], "spots": [[11, 22], [13, 22]], "name": "Casa quemada", "if": "robo", "lines": [{"text": "Vigas negras y cuatro hilos de color entre la ceniza. Aún está caliente."}]},
+      {"cell": [28, 16], "name": "Pozo", "lines": [{"text": "El agua está muy abajo y muy negra. Tu cara, también."}]},
+      {"cell": [30, 14], "name": "Cartel", "lines": [{"text": "«Molino», hacia el este. «Taberna», hacia el oeste. Alguien ha rayado debajo: «primero la taberna»."}]},
+      {"cell": [25, 27], "spots": [[24, 27], [26, 27]], "name": "Camino de la capital", "lines": [{"if": "noche", "text": "Mañana. Esta noche hay luz en tu ventana."}, {"text": "El camino sigue hacia la capital. Son muchos días a pie, y hoy no es el día."}]},
       {"cell": [42, 23], "spots": [[41, 23], [43, 23], [41, 22], [42, 22], [43, 22]], "name": "Roble viejo", "dialogue": "roble"},
       {"cell": [41, 10], "spots": [[42, 10], [41, 9], [42, 9], [41, 8], [42, 8]], "name": "Ventana del molino", "dialogue": "ventana"}
     ]

@@ -39,15 +39,15 @@ func _ready() -> void:
 	_block.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_block)
 	voice_box = Panel.new()
-	Art.place(voice_box, Vector2(16, 596), Vector2(1248, 112), _block)
-	Art.place(Art.label("¿Qué dices?", 18, Art.GOLD), Vector2(16, 8), Vector2(600, 26), voice_box)
+	Art.place(voice_box, Vector2(240, 596), Vector2(800, 112), _block)
+	Art.place(Art.label("¿Qué dices?", 18, Art.GOLD), Vector2(16, 8), Vector2(300, 26), voice_box)
 	var keys := Art.label("Enter para decirlo, Esc para callar", 16, Color("c9bfae"))
 	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	Art.place(keys, Vector2(616, 8), Vector2(616, 22), voice_box)
+	Art.place(keys, Vector2(380, 8), Vector2(404, 22), voice_box)
 	voice_edit = Art.line_edit(40, "Escribe lo que quieras decir en voz alta")
-	Art.place(voice_edit, Vector2(16, 44), Vector2(970, 44), voice_box)
-	Art.place(Art.button("Decir", Vector2(110, 44), func() -> void: speak(voice_edit.text)), Vector2(1000, 44), Vector2(110, 44), voice_box)
-	Art.place(Art.button("Callar", Vector2(110, 44), close_voice), Vector2(1122, 44), Vector2(110, 44), voice_box)
+	Art.place(voice_edit, Vector2(16, 44), Vector2(524, 44), voice_box)
+	Art.place(Art.button("Decir", Vector2(110, 44), func() -> void: speak(voice_edit.text)), Vector2(552, 44), Vector2(110, 44), voice_box)
+	Art.place(Art.button("Callar", Vector2(110, 44), close_voice), Vector2(674, 44), Vector2(110, 44), voice_box)
 	voice_edit.text_submitted.connect(speak)
 	voice_edit.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
@@ -56,15 +56,15 @@ func _ready() -> void:
 	voice_box.hide()
 	speech = Panel.new()
 	speech.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	Art.place(speech, Vector2(16, 596), Vector2(1248, 112), _block)
-	speech_name = Art.label("", 18, Color("e8c872"))
-	Art.place(speech_name, Vector2(16, 8), Vector2(1216, 26), speech)
+	Art.place(speech, Vector2(160, 596), Vector2(960, 112), _block)
+	speech_name = Art.label("", 20, Art.GOLD, true)
+	Art.place(speech_name, Vector2(20, 8), Vector2(700, 26), speech)
 	speech_text = Art.label("", 18)
 	speech_text.autowrap_mode = TextServer.AUTOWRAP_WORD
-	Art.place(speech_text, Vector2(16, 36), Vector2(1216, 70), speech)
+	Art.place(speech_text, Vector2(20, 36), Vector2(920, 70), speech)
 	var more := Art.label("E o clic para seguir", 16, Color("c9bfae"))
 	more.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	Art.place(more, Vector2(16, 8), Vector2(1216, 22), speech)
+	Art.place(more, Vector2(540, 8), Vector2(400, 22), speech)
 	speech.hide()
 	get_viewport().size_changed.connect(fit)
 
@@ -89,6 +89,10 @@ func say(speaker: String, text: String) -> void:
 		return
 	speech_name.text = speaker
 	speech_text.text = text
+	var tall := maxf(112.0, 36.0 + speech_text.get_minimum_size().y + 20.0)
+	speech_text.size.y = tall - 54.0
+	speech.size.y = tall
+	speech.position.y = 708.0 - tall
 	speech.show()
 	_stop()
 	hud.refresh_hint()
@@ -224,6 +228,8 @@ func click_cell(c: Vector2i) -> void:
 	var thing := area.interactable_at(c)
 	if thing.is_empty():
 		route = area.path(state.cell(), c)
+		if route.is_empty() and area.is_solid(c):  # un árbol, una valla, el agua: lo más cerca que se pueda
+			route = area.path(state.cell(), Vector2i(area.free_spot(Vector2(c) + Vector2(0.5, 0.5)).floor()))
 	elif area.interactable_near(state.pos) == thing:
 		interact(thing)
 	else:
@@ -306,6 +312,8 @@ func _arrive() -> void:
 	if area.exits.has(c):
 		var exit: Dictionary = area.exits[c]
 		state.enter(exit.to, exit.at)
+		if land.hero != null:
+			land.hero.look = Actor.Look.FRONT  # se sale de las casas mirando al frente
 		area_changed.emit()
 		_load_area()
 		var arrive: Dictionary = area.data.get("arrive", {})

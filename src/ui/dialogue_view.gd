@@ -4,7 +4,8 @@ extends Panel
 
 signal finished
 
-const PLACE := Vector2(16, 412)
+const WIDE := 960.0
+const FACE := Vector2(68, 74)
 
 var dialogue: Dialogue
 var busy := false
@@ -14,22 +15,26 @@ var speaker: Label
 var body: Label
 var roll_label: Label
 var choices: VBoxContainer
+var _face := Control.new()
+var _who: Array = []  # de quién es el retrato: [dibujo, carpeta]; vacío si no tiene
 
 func _ready() -> void:
 	theme = Art.theme()
-	position = PLACE
-	size = Vector2(1248, 296)
-	speaker = Art.label("", 20, Art.GOLD)
-	Art.place(speaker, Vector2(20, 12), Vector2(800, 28), self)
+	size = Vector2(WIDE, 200)
+	_face.mouse_filter = MOUSE_FILTER_IGNORE
+	_face.draw.connect(_draw_face)
+	Art.place(_face, Vector2(20, 16), FACE, self)
+	speaker = Art.label("", 22, Art.GOLD, true)
+	Art.place(speaker, Vector2(20, 12), Vector2(400, 28), self)
 	body = Art.label("", 18)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD
-	Art.place(body, Vector2(20, 42), Vector2(1208, 54), self)
+	Art.place(body, Vector2(20, 42), Vector2(WIDE - 40, 54), self)
 	roll_label = Art.label("", 20)
 	roll_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	Art.place(roll_label, Vector2(428, 12), Vector2(800, 28), self)
+	Art.place(roll_label, Vector2(WIDE - 620, 12), Vector2(600, 28), self)
 	choices = VBoxContainer.new()
 	choices.add_theme_constant_override("separation", 2)
-	Art.place(choices, Vector2(20, 104), Vector2(1208, 180), self)
+	Art.place(choices, Vector2(20, 104), Vector2(WIDE - 40, 10), self)
 	hide()
 
 func start(new_dialogue: Dialogue) -> void:
@@ -73,9 +78,43 @@ func _refresh() -> void:
 		child.queue_free()
 	var options := dialogue.options()
 	for i in options.size():
-		var button := Art.slim(Art.button("%d. %s" % [i + 1, dialogue.label(options[i])], Vector2(1208, 34), choose.bind(i)))
+		var button := Art.slim(Art.button("%d. %s" % [i + 1, dialogue.label(options[i])], Vector2(WIDE - 40, 34), choose.bind(i)))
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		choices.add_child(button)
+	_arrange(options.size())
+
+## El cuadro mide lo que ocupa lo que se dice.
+func _arrange(count: int) -> void:
+	_who = _portrait_of(speaker.text)
+	_face.visible = not _who.is_empty()
+	_face.queue_redraw()
+	var left := 20.0 + (FACE.x + 16.0 if _face.visible else 0.0)
+	var top := 42.0 if speaker.text != "" or _face.visible else 18.0
+	speaker.position.x = left
+	body.position = Vector2(left, top)
+	body.size = Vector2(WIDE - left - 20.0, 0)
+	var tall := body.get_minimum_size().y
+	body.size.y = tall
+	choices.position.y = maxf(top + tall, FACE.y + 16.0 if _face.visible else 0.0) + 12.0
+	choices.size.y = 0
+	size = Vector2(WIDE, choices.position.y + count * 36.0 + 16.0)
+
+static func _portrait_of(who: String) -> Array:
+	for area: Dictionary in GameData.table("areas").values():
+		for npc: Dictionary in area.get("npcs", []):
+			if npc.name == who and who != "":
+				for folder: String in [Land.PEOPLE, Actor.FOLDER]:
+					var kind: String = npc.get("sheet", npc.look)
+					if ResourceLoader.exists(folder + kind + ".png"):
+						return [kind, folder]
+	return []
+
+func _draw_face() -> void:
+	if _who.is_empty():
+		return
+	_face.draw_rect(Rect2(Vector2.ZERO, FACE), Color("120e16"))
+	_face.draw_rect(Rect2(Vector2(2, 2), FACE - Vector2(4, 4)), Color("33263f"))
+	Actor.portrait(_face, _who[0], Rect2(Vector2(2, 6), FACE - Vector2(4, 8)), Color.WHITE, _who[1])
 
 func _set_enabled(enabled: bool) -> void:
 	for child: Button in choices.get_children():

@@ -38,9 +38,9 @@ PIECES = [
     ("roble", (campo.oak,), 1360, 566, None, {}),
     ("pozo", (campo.well,), *at(28.5, 17.0), (28, 16, 28, 16), {}),
     ("carro", (campo.cart,), *at(18.5, 15.9), (17, 15, 19, 15), {"event": "buhonera"}),
-    ("banco", (campo.bench,), *at(31.5, 16.9), (31, 16, 31, 16), {}),
+    ("banco", (campo.bench,), *at(31.5, 17.45), None, {}),
     ("lena", (campo.woodpile,), *at(4.9, 9.9), (4, 9, 5, 9), {}),
-    ("tocon", (campo.stump,), *at(3.9, 11.9), (3, 11, 3, 11), {}),
+    ("tocon", (campo.stump,), *at(7.5, 14.9), (7, 14, 7, 14), {}),
     ("tendedero", (campo.clothes,), *at(18.0, 21.8), (16, 21, 19, 21), {"unless": "robo"}),
     ("cartel", (campo.signpost,), *at(30.5, 14.9), (30, 14, 30, 14), {}),
     ("caja", (campo.crate,), *at(34.9, 10.9), (34, 10, 35, 10), {}),
@@ -50,16 +50,19 @@ PIECES = [
     ("valla3", (campo.fence, 3), *at(16.5, 6.95), (15, 6, 17, 6), {}),
     ("vallav2", (campo.post, 3), *at(18.1, 9.9), (18, 7, 18, 9), {}),
     ("valla3", (campo.fence, 3), *at(4.6, 19.95), (3, 19, 6, 19), {}),
+    ("vallav3", (campo.post, 4, 5), *at(6.2, 23.9), (6, 20, 6, 23), {}),
     ("valla3", (campo.fence, 3), *at(4.6, 23.95), (3, 23, 6, 23), {}),
     ("valla2", (campo.fence, 2), *at(25.3, 27.95), (24, 27, 26, 27), {}),
     ("valla3", (campo.fence, 3), *at(34.6, 18.95), (33, 18, 36, 18), {}),
+    ("valla_rota", (campo.fence, 3, 4, True), *at(34.6, 21.95), (33, 21, 36, 21), {}),
 ]
 GARDENS = [(at(16.5, 8.3), 1), (at(4.6, 21.9), 2), (at(34.7, 20.3), 3)]
 # lo que se elige al pulsar en cualquier parte del dibujo
-DOORS = {"casa": (10, 9), "taberna": (25, 10), "molino": (38, 10), "molino_roto": (38, 10), "roble": (42, 23)}
+DOORS = {"jimena": (12, 22), "quemada": (12, 22), "casa": (10, 9), "taberna": (25, 10), "molino": (38, 10), "molino_roto": (38, 10), "roble": (42, 23)}
+HOUSES = ("casa", "taberna", "molino", "molino_roto", "jimena", "quemada")
 # árboles sueltos dentro de la aldea: casilla, clase
-INNER = [(15, 5, "t1"), (33, 6, "t0"), (4, 14, "t2"), (9, 17, "t3"), (21, 20, "t1"), (38, 19, "t0"), (31, 27, "t2"), (20, 27, "b0"), (36, 27, "p1"), (14, 27, "b1"), (46, 20, "p0"), (47, 24, "t1"), (39, 20, "b0"), (3, 16, "b1"), (22, 15, "b1"), (31, 20, "b2"), (8, 26, "b0"), (44, 26, "b1"), (16, 18, "r0"), (35, 15, "r1"), (41, 17, "r0"), (29, 24, "r1"), (10, 14, "b2"), (45, 18, "r1")]
-CLASSES = {"t0": (campo.tree, 0), "t1": (campo.tree, 1), "t2": (campo.tree, 2, 0.88), "t3": (campo.tree, 3, 1.1), "p0": (campo.pine, 0), "p1": (campo.pine, 1, 0.82), "p2": (campo.pine, 2, 1.1),
+INNER = [(15, 5, "t1"), (33, 6, "t0"), (4, 14, "d0"), (9, 17, "t3"), (21, 20, "t1"), (38, 19, "t0"), (31, 27, "d1"), (20, 27, "b0"), (36, 27, "p1"), (14, 27, "b1"), (46, 20, "p0"), (47, 24, "t1"), (39, 20, "b0"), (3, 16, "b1"), (22, 15, "b1"), (31, 20, "b2"), (8, 26, "b0"), (44, 26, "b1"), (16, 18, "r0"), (35, 15, "r1"), (41, 17, "r0"), (29, 24, "r1"), (10, 14, "b2"), (45, 18, "r1")]
+CLASSES = {"t0": (campo.tree, 0), "t1": (campo.tree, 1), "t2": (campo.tree, 2, 0.88), "t3": (campo.tree, 3, 1.1), "d0": (campo.dead, 0), "d1": (campo.dead, 4, 0.9), "p0": (campo.pine, 0), "p1": (campo.pine, 1, 0.82), "p2": (campo.pine, 2, 1.1),
            "b0": (campo.bush, 0), "b1": (campo.bush, 1, True), "b2": (campo.bush, 2, True), "r0": (campo.rock, 0), "r1": (campo.rock, 1), "j0": (campo.reeds, 0), "j1": (campo.reeds, 1)}
 
 
@@ -197,8 +200,8 @@ def ground(art, trees):
         x, y = float(r.uniform(4, W - 4)), float(r.uniform(6, H - 2))
         if far(x, y, 1.12) and mid[int(y * S), int(x * S)] > 0.40:
             tuft(p, x, y, r, lift=float(r.uniform(-0.02, 0.16)), tall=float(r.uniform(3.2, 5.6)))
-    for _ in range(46):  # corros de flores
-        x, y = float(r.uniform(70, W - 70)), float(r.uniform(110, H - 70)); c = (ROSE, LILAC, BONE, GOLD)[int(r.integers(4))]
+    for _ in range(20):  # corros de flores
+        x, y = float(r.uniform(70, W - 70)), float(r.uniform(110, H - 70)); c = (LILAC, BONE, BONE)[int(r.integers(3))]
         for _ in range(int(r.integers(4, 10))):
             a, b = x + float(r.normal(0, 11)), y + float(r.normal(0, 7))
             if far(a, b, 1.2) and 0 < a < W and 0 < b < H:
@@ -208,6 +211,12 @@ def ground(art, trees):
     base = np.zeros(X.shape, bool)
     for name, x, y, more in trees:
         base |= shade_of(*art[name], x, y, X.shape)
+        if name[0] in "tpd":  # la sombra nace pegada a las raíces
+            q = Window(p, x - 20, y - 8, x + 34, y + 12)
+            if not q.empty:
+                i, j = round((q.X[0, 0] - p.X[0, 0]) * S), round((q.Y[0, 0] - p.Y[0, 0]) * S)
+                e = ((q.X - x - 6) / 19) ** 2 + ((q.Y - y - 1) / 6.5) ** 2 < 1
+                base[j:j + e.shape[0], i:i + e.shape[1]] |= e
     base |= shade_of(art["noria"][0][:, :art["noria"][0].shape[1] // 6], art["noria"][1], *WHEEL, X.shape)
     for burnt in (False, True):
         dark = base.copy()
@@ -276,7 +285,7 @@ def rows(wet):
         if box_ and (not more or name in ("molino", "molino_roto", "jimena", "quemada")):
             for y in range(box_[1], box_[3] + 1):
                 for x in range(box_[0], box_[2] + 1):
-                    grid[y][x] = "R" if name in ("casa", "taberna", "molino", "molino_roto", "jimena", "quemada") else "X"
+                    grid[y][x] = "R" if name in HOUSES else "X"
     for x, y, _ in INNER:
         grid[y][x] = "T"
     for y in (22, 23):
@@ -310,7 +319,7 @@ def main():
         if not name.startswith("huerto"):
             Image.fromarray(a, "RGBA").save(OUT / f"{name}.png")
     px = lambda v: round(v * S)
-    pieces = [dict(img=n, x=px(x), y=px(y), ax=art[n][1][0], ay=art[n][1][1], **more, **({"door": DOORS[n]} if n in DOORS else {})) for n, _, x, y, _, more in PIECES] + [dict(img=n, x=px(x), y=px(y), ax=art[n][1][0], ay=art[n][1][1]) for n, x, y, _ in trees]
+    pieces = [dict(img=n, x=px(x), y=px(y), ax=art[n][1][0], ay=art[n][1][1], **more, **({"door": DOORS[n]} if n in DOORS else {}), **({"house": True} if n in HOUSES else {})) for n, _, x, y, _, more in PIECES] + [dict(img=n, x=px(x), y=px(y), ax=art[n][1][0], ay=art[n][1][1]) for n, x, y, _ in trees]
     pieces.append(dict(img="noria", x=px(WHEEL[0]), y=px(WHEEL[1]), ax=art["noria"][1][0], ay=art["noria"][1][1], frames=6))
     r = np.random.default_rng(77); tufts = []
     while len(tufts) < 620:
@@ -321,28 +330,40 @@ def main():
     lamp = lambda o, x, y, radius, power, **more: dict(x=px(o[0] + x), y=px(o[1] + y), radius=radius, power=power, **more)
     lamps = [lamp(HOME, 53, -30, 150, 0.9), lamp(HOME, -32, -30, 110, 0.6), lamp(TAVERN, -16, -34, 170, 0.9), lamp(TAVERN, 25, -34, 170, 0.9), lamp(TAVERN, -84, -30, 130, 0.55), lamp(TAVERN, 90, -30, 130, 0.55),
              lamp(MILL, -23, -34, 150, 0.8, unless="pelea"), lamp(JIMENA, -48, -28, 120, 0.7, unless="robo"), lamp(JIMENA, 64, -28, 100, 0.5, unless="robo"), lamp(at(18.5, 15.9), 47, -48, 120, 0.7, event="buhonera")]
-    smokes = [lamp(HOME, -48, -194, 0, 0), lamp(TAVERN, -96, -262, 0, 0), lamp(JIMENA, 50, -180, 0, 0, unless="robo"), lamp(JIMENA, 50, -98, 0, 0, **{"if": "robo"})]
+    # charcos de luz en el suelo, delante de puertas y ventanas
+    for o, xs, more in ((HOME, (53, -32), {}), (TAVERN, (-112, -54, 4, 62, 126), {}), (MILL, (-46,), {"unless": "pelea"}), (JIMENA, (-48, 8, 60), {"unless": "robo"})):
+        lamps += [lamp(o, x, 17, 78, 0.62, **more) for x in xs]
+    smokes = [lamp(HOME, -48, -194, 0, 0), lamp(TAVERN, -96, -262, 0, 0), lamp(JIMENA, 50, -180, 0, 0, unless="robo"), lamp(JIMENA, -40, -8, 0, 0, **{"if": "robo"}), lamp(JIMENA, 16, -6, 0, 0, **{"if": "robo"})]
     data = dict(size=[px(W), px(H)], pieces=pieces, tufts=tufts, lamps=lamps, smokes=smokes, patches=[{"img": "suelo_quemado", "x": x0, "y": y0, "if": "robo"}])
     (OUT / "aldea.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf8")
     got = rows(wet)
     blocks = [dict(cells=[[x, y] for y in range(b[1], b[3] + 1) for x in range(b[0], b[2] + 1)], **more) for n, _, _, _, b, more in PIECES if b and more and n in ("carro", "tendedero")]
     text = json.dumps(dict(map=got), ensure_ascii=False, indent=1)[:-2] + ',\n "blocks": ' + json.dumps(blocks) + "\n}\n"
     (ROOT / "data/mapa_aldea.json").write_text(text, encoding="utf8", newline="\n")
-    small = sheet(None, data).convert("RGB").resize((216, round(216 * H / W)), Image.LANCZOS)
-    small.save(OUT / "mini.png")
+    for robo in (False, True):  # el mapa pequeño, según lo que haya pasado
+        for fight in (False, True):
+            small = sheet(None, data, {k for k, on in (("robo", robo), ("pelea", fight)) if on})
+            small.resize((216, round(216 * H / W)), Image.LANCZOS).save(OUT / ("mini%s%s.png" % ("_robo" * robo, "_pelea" * fight)))
     return data
 
 
-def sheet(path, data):
+def sheet(path, data, flags=frozenset()):
     """Composición rápida para mirarla sin abrir el juego."""
     im = Image.open(OUT / "suelo.png").convert("RGBA")
+    for q in data["patches"]:
+        if q["if"] in flags:
+            im.paste(Image.open(OUT / (q["img"] + ".png")), (q["x"], q["y"]))
     for q in sorted(data["pieces"], key=lambda q: q["y"]):
-        if q.get("if") or q.get("event"):
+        if q.get("if", "") not in {"", *flags} or q.get("unless") in flags or q.get("event"):
             continue
-        a = Image.open(OUT / (q["img"] + ".png"))
+        a = np.asarray(Image.open(OUT / (q["img"] + ".png"))).copy()
+        for k, c in enumerate(FIRE[1:]):  # de día los cristales están apagados, como en pieza.gdshader
+            a[(a[:, :, :3] == c).all(2), :3] = (107, 120, 128) if k else (61, 71, 84)
+        a = Image.fromarray(a, "RGBA")
         if "frames" in q:
             a = a.crop((0, 0, a.width // q["frames"], a.height))
         im.paste(a, (q["x"] - q["ax"], q["y"] - q["ay"]), a)
+    im = im.convert("RGB")
     if path:
         im.save(path)
     return im

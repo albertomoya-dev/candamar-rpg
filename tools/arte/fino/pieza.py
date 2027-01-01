@@ -226,8 +226,8 @@ def save(a, path):
 
 # --- Piezas grandes: se pinta por ventanas, para no recorrer el lienzo entero en cada forma ---
 
-GRASS = ramp("26312b 3a4a2f 566539 7a8346 a8a45c")
-LEAF = ramp("1d2a28 2d4230 47603a 6d8143 a0a354")
+GRASS = ramp("262e2a 394431 525c3d 71774c 9a9762")
+LEAF = ramp("1e2726 2e3d30 46583d 677549 92945b")
 PINE = ramp("172424 223732 33503d 4e6d48 7b8d55")
 SLATE = ramp("1c1f2b 2f3645 4a5364 6b7681 969f9f")
 STRAW = ramp("33261f 5d452d 8a6a3c b6934f dcc078")

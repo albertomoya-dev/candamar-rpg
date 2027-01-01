@@ -146,7 +146,7 @@ def chimney(p, x, base, tall, seed):
     blob(p, [(x - 11, base - 2.5), (x + 11, base - 2.5), (x + 12.5, base + 2.5), (x - 12.5, base + 2.5)], IRON, 1.2, False, lift=-0.26)
 
 
-def roof(p, x0, x1, eave, height, seed, kind, over=14, slant=0.20, dip=5.0, colors=None):
+def roof(p, x0, x1, eave, height, seed, kind, over=14, slant=0.20, dip=5.0, colors=None, hole=None):
     """Faldón delantero del tejado: más ancho abajo, con alero en sombra, cabezas de viga y cumbrera."""
     top, l, r = eave - height, x0 - over, x1 + over
     wave = lambda X: dip * np.sin(np.pi * np.clip((X - l) / (r - l), 0, 1))
@@ -161,6 +161,15 @@ def roof(p, x0, x1, eave, height, seed, kind, over=14, slant=0.20, dip=5.0, colo
         timber(p, (x, y - 3), (x, y + 4.5), 4.4, int(x) % 90 + 5, -0.1, 0)
     args = (p, inside, l, r, top, eave - 1, lambda x: dip * np.sin(np.pi * np.clip((np.asarray(x) - l) / (r - l), 0, 1)), seed)
     thatch(*args, colors=colors or STRAW) if kind == "paja" else shingles(*args, colors=colors or ROOF)
+    if hole:  # hundido: se ve lo negro de dentro y las vigas partidas
+        x, y, a, b = hole
+        q = Window(p, x - a * 1.4, y - b * 1.4, x + a * 1.4, y + b * 1.4)
+        e = np.hypot((q.X - x) / a, (q.Y - y) / b) + (noise(q.X + 500, q.Y + 500, 9, seed + 20) - 0.5) * 0.9
+        q.val[(e < 1.12) & (q.mat >= 0)] -= 0.2
+        q.put(q.flat((e < 1) & inside(q.X, q.Y)), NIGHT, value=0.08 + np.clip((q.Y - y) / b, 0, 1) * 0.16, sep=False, cast=0)
+        for k, (u, v) in enumerate(((-0.5, 0.5), (0.05, -0.1), (0.55, 0.35))):
+            timber(p, (x + u * a, y + b * 0.95), (x + u * a + 2, y - b * v), 4.2, seed + 30 + k, -0.04)
+        timber(p, (x - a * 0.95, y + b * 0.15), (x + a * 0.5, y + b * 0.42), 3.6, seed + 35, 0.02)
     for s in (-1, 1):  # tablas de los lados
         a, b = ((l, eave + 1), (l + height * slant, top)) if s < 0 else ((r, eave + 1), (r - height * slant, top))
         timber(p, b, a, 5.0, seed + 3 + s, 0.05 if s < 0 else -0.06)
@@ -374,7 +383,7 @@ def tavern():
         timber(p, (float(x), -83), (float(x), -75), 5, int(abs(x)) % 40 + 2, -0.08, 0.1)
     window(p, -114, -38, 30, 28, seed=5); window(p, -54, -38, 30, 28, shutters=False, seed=4); window(p, 61, -38, 32, 28, shutters=False, seed=6); window(p, 129, -38, 24, 28, shutters=False, seed=7)
     for k, x in enumerate((-114, -38, 38, 114)):
-        window(p, x, -102, 22, 24, flowers=k in (1, 2), seed=12 + k)
+        window(p, x, -102, 22, 24, seed=12 + k)
     door(p, 4, w=30, h=57); lantern(p, -16, -46, -8); lantern(p, 25, -46, 7)
     roof(p, -w - 5, w + 5, -146, 92, 65, "teja", over=16, dip=6, colors=SLATE)
     chimney(p, -96, -208, 46, 73); chimney(p, 92, -206, 44, 74)
@@ -422,7 +431,7 @@ def mill(broken=False):
             limb(p, [(s * 13.5, y), (s * 4, y)], (2, 2), IRON, lift=-0.14, cast=0.1)
     timber(p, (-19, -89), (19, -88.6), 4.4, 89, 0.08)
     lantern(p, -23, -46, -8)
-    roof(p, -w - 3, w + 3, -142, 78, 84, "teja", over=14, dip=6)
+    roof(p, -w - 3, w + 3, -142, 78, 84, "teja", over=14, dip=6, hole=(34, -186, 36, 23) if broken else None)
     weeds(p, -w + 2, w, r, skip=((-72, -20),))
     sack(p, 4, 4, 10); sack(p, 22, 6, 11); sack(p, 13, 9, 9)
     oval(p, 88, 1, 13, 15, STONE, lift=0.02); oval(p, 88, 1, 3, 3.4, NIGHT, value=0.1)  # muela gastada

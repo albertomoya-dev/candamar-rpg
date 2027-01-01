@@ -120,3 +120,19 @@ func test_bandit_cells_are_plain_floor_after_winning() -> void:
 	for foe in Area.open("molino", state()).foes:
 		check(not mill.is_solid(foe.cell), "queda libre la casilla de %s" % foe.look)
 		check(not Area.INDOOR_SOLID.contains(mill.symbol(foe.cell)), "%s no se dibuja como mueble" % foe.look)
+
+func test_every_part_of_a_thing_can_be_clicked() -> void:
+	for flags: Array in [[], ["robo", "pelea"], ["noche"]]:
+		var village := Area.open("aldea", state(flags))
+		for thing in village.npcs + village.objects:
+			for spot in Area._spots(thing):
+				var way := village.path_beside(Vector2i(25, 13), spot)
+				check(not way.is_empty(), "%s %s responde en %s" % [flags, thing.name, spot])
+				if not way.is_empty() and village.objects.has(thing):
+					check(way[-1].y >= thing.cell.y - 1, "%s: no se queda detrás (%s)" % [thing.name, way[-1]])
+
+func test_a_brushed_corner_does_not_trap() -> void:
+	var village := Area.open("aldea", state())
+	var stuck := Vector2(12.1, 10.1)  # el cuerpo toca la esquina de la casa
+	check(not village._fits(stuck), "la esquina roza")
+	check(village.move(stuck, Vector2(0.1, 0.1)) != stuck, "pero sale")

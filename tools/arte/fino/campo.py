@@ -26,6 +26,26 @@ def tree(seed=0, size=1.0, colors=LEAF):
     return p
 
 
+def dead(seed=0, size=1.0):
+    """Árbol seco: tronco y ramas peladas."""
+    r = np.random.default_rng(seed + 900)
+    p = Piece(-56, -128, 56, 8, S)
+    def branch(x, y, a, long, wide, depth):
+        bend = a + float(r.uniform(-0.35, 0.35))
+        m = (x + math.cos(a) * long * 0.5, y - math.sin(a) * long * 0.5)
+        e = (m[0] + math.cos(bend) * long * 0.5, m[1] - math.sin(bend) * long * 0.5)
+        limb(p, [(x, y), m, e], (wide, wide * 0.72, max(1.1, wide * 0.4)), FUR, lift=-0.08, cast=0.12)
+        if depth:
+            for s in (-1, 1):
+                q, t = (m, 0.8) if s < 0 else (e, 0.5)
+                branch(*q, bend + s * t * float(r.uniform(0.7, 1.2)), long * float(r.uniform(0.5, 0.72)), wide * 0.55, depth - 1)
+    top = -46 * size
+    for a, long, wide in ((2.45, 40, 6), (0.75, 42, 6), (1.65, 46, 6.5)):
+        branch(0, top + 8, a, long * size, wide * size, 2)
+    trunk(p, 0, top, 9 * size, 70 + seed)
+    return p
+
+
 def pine(seed=0, size=1.0):
     p = Piece(-40, -140, 40, 8, S)
     trunk(p, 0, -40 * size, 7 * size, 60 + seed, 0.7)
@@ -137,14 +157,20 @@ def cart():
     return p
 
 
-def fence(cells=2, seed=1):
+def fence(cells=2, seed=1, broken=False):
     w = cells * 32
     p = Piece(-w / 2 - 6, -34, w / 2 + 6, 6, S); g = np.random.default_rng(seed)
     for y in (-20, -9):
-        timber(p, (-w / 2 - 3, y + float(g.uniform(-1, 1))), (w / 2 + 3, y + float(g.uniform(-1.5, 1.5))), 3.6, seed * 3 + int(-y))
+        ends = (-w / 2 - 3, w / 2 + 3)
+        if broken:  # un tramo con el travesaño caído
+            x = -w / 2 + 32 * (cells // 2)
+            timber(p, (ends[0], y), (x + 2, y + 0.6), 3.6, seed * 3 + int(-y)); ends = (x + 32, w / 2 + 3)
+            timber(p, (x + 1, y + 0.6), (x + 27, -1 + (y + 9) * 0.2), 3.4, seed * 5 + int(-y), -0.04)
+        if ends[0] < ends[1] - 8:
+            timber(p, (ends[0], y + float(g.uniform(-1, 1))), (ends[1], y + float(g.uniform(-1.5, 1.5))), 3.6, seed * 3 + int(-y))
     for k in range(cells + 1):
-        x = -w / 2 + k * 32
-        timber(p, (x + float(g.uniform(-1, 1)), -28 - float(g.uniform(0, 3))), (x, 1), 4.8, seed + k * 5)
+        x = -w / 2 + k * 32; lean = 5 if broken and k == cells // 2 + 1 else float(g.uniform(-1, 1))
+        timber(p, (x + lean, -28 - float(g.uniform(0, 3))), (x, 1), 4.8, seed + k * 5)
     return p
 
 

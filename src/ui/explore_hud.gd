@@ -5,6 +5,7 @@ extends Control
 
 const TEXT := Color("e0d8c8")
 const PLATE := 268.0
+const CHART := Vector2(216, 100)
 const NEAR := 5.0  # casillas a las que se leen los rótulos de las casas
 
 var view: ExploreView
@@ -21,6 +22,7 @@ var _chart := Control.new()
 var _map_name: Label
 var _signs := Node2D.new()
 var _middle := CenterContainer.new()
+var _paper := Art.frame("boton_0_normal").duplicate() as StyleBoxTexture
 
 func _init(explore: ExploreView) -> void:
 	view = explore
@@ -36,6 +38,8 @@ func _ready() -> void:
 	_goal.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_goal.add_theme_constant_override("line_spacing", 0)
 	Art.place(_goal, Vector2(16, 86), Vector2(PLATE - 32, 60), _plate)
+	for solid: Control in [_plate, _sheet, _map]:  # un clic aquí no mueve a nadie
+		solid.mouse_filter = MOUSE_FILTER_STOP
 	_ignore(_sheet, Vector2(24, 180), Vector2(PLATE, 200), self)
 	_sheet_text = Art.label("", 16, TEXT)
 	_sheet_text.autowrap_mode = TextServer.AUTOWRAP_WORD
@@ -49,24 +53,25 @@ func _ready() -> void:
 	_chart.draw.connect(_draw_chart)
 	_ignore(_chart, Vector2(12, 30), Vector2(216, 100), _map)
 	hint = Art.label("", 17, TEXT)
-	var shade := StyleBoxFlat.new()
-	shade.bg_color = Color(0.07, 0.055, 0.09, 0.74)
-	shade.content_margin_left = 14
-	shade.content_margin_right = 14
-	hint.add_theme_stylebox_override("normal", shade)
-	_ignore(_middle, Vector2.ZERO, Vector2(700, 28), self)
+	var cloth := Art.frame("panel", 18.0, 16.0).duplicate() as StyleBoxTexture
+	cloth.content_margin_left = 20
+	cloth.content_margin_right = 20
+	cloth.content_margin_top = 7
+	cloth.content_margin_bottom = 8
+	hint.add_theme_stylebox_override("normal", cloth)
+	_ignore(_middle, Vector2.ZERO, Vector2(700, 40), self)
 	_middle.add_child(hint)
 	voice_button = Art.slim(Art.button("Decir (Q)", Vector2(150, 36), view.open_voice))
 	Art.place(voice_button, Vector2.ZERO, Vector2(150, 36), self)
 
 func _ignore(control: Control, at: Vector2, box: Vector2, parent: Node) -> void:
-	control.mouse_filter = MOUSE_FILTER_IGNORE
+	control.mouse_filter = MOUSE_FILTER_IGNORE if control not in [_plate, _sheet, _map] else MOUSE_FILTER_STOP
 	Art.place(control, at, box, parent)
 
 func arrange(screen: Vector2) -> void:
 	size = screen
 	_map.position = Vector2(screen.x - 264, 20)
-	_middle.position = Vector2(roundf(screen.x / 2.0) - 350, screen.y - 44)
+	_middle.position = Vector2(roundf(screen.x / 2.0) - 350, screen.y - 54)
 	voice_button.position = Vector2(screen.x - 174, screen.y - 52)
 
 func toggle_sheet() -> void:
@@ -136,10 +141,10 @@ func _draw_face() -> void:
 	_face.draw_circle(Vector2(89, 69), 6, Color("120e16"))
 	_face.draw_circle(Vector2(89, 69), 4, Art.GOLD)
 	_face.draw_string(Art.font(), Vector2(100, 75), str(state.gold), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, TEXT)
-	var x := 224.0
-	for part: String in state.wounds:
-		_face.draw_texture(Art.image("herida_" + part), Vector2(x - 2, 48 if x > 200.0 else 50))
-		x -= 84.0
+	var x := 226.0
+	for part: String in state.wounds:  # en la fila de las monedas, de derecha a izquierda
+		_face.draw_texture(Art.image("herida_" + part), Vector2(x, 58))
+		x -= 28.0
 
 func _figure(on: CanvasItem, base: Vector2, text: String, wide: float, font_size: int) -> void:
 	var align := HORIZONTAL_ALIGNMENT_LEFT if wide < 0.0 else HORIZONTAL_ALIGNMENT_CENTER
@@ -149,20 +154,30 @@ func _figure(on: CanvasItem, base: Vector2, text: String, wide: float, font_size
 func _draw_chart() -> void:
 	if view.state == null or not view.area.data.has("view"):
 		return
-	_chart.draw_texture(Art.picture("%s%s/mini.png" % [Land.FOLDER, view.area.data.view]), Vector2.ZERO)
+	var after := ""  # lo que ha cambiado la historia también se ve en el mapa
+	for flag: String in ["robo", "pelea"]:
+		if view.state.flags.has(flag):
+			after += "_" + flag
+	_chart.draw_texture(Art.picture("%s%s/mini%s.png" % [Land.FOLDER, view.area.data.view, after]), Vector2.ZERO)
 	if view.state.flags.has("noche"):
-		_chart.draw_rect(Rect2(0, 0, 216, 100), Color(0.07, 0.09, 0.22, 0.5))
-	var step := 216.0 / view.area.size.x
-	var dot := func(at: Vector2, wide: float, color: Color) -> void:
-		var c := (at * Vector2(step, 100.0 / view.area.size.y)).round()
-		_chart.draw_rect(Rect2(c - Vector2.ONE * (wide / 2 + 1), Vector2.ONE * (wide + 2)), Color("120e16"))
-		_chart.draw_rect(Rect2(c - Vector2.ONE * (wide / 2), Vector2.ONE * wide), color)
+		_chart.draw_rect(Rect2(Vector2.ZERO, CHART), Color(0.07, 0.09, 0.22, 0.5))
+	var spot := func(at: Vector2) -> Vector2: return (at * CHART / Vector2(view.area.size)).round()
 	for npc in view.area.npcs:
-		dot.call(Vector2(npc.cell) + Vector2(0.5, 0.5), 4.0, Color("d8cfae"))
+		_diamond(spot.call(Vector2(npc.cell) + Vector2(0.5, 0.5)), 2.5, Color("b9ae94"))
 	var goal := view.goal_cell()
-	if goal.x >= 0 and fmod(Time.get_ticks_msec() / 1000.0, 1.0) < 0.7:
-		dot.call(Vector2(goal) + Vector2(0.5, 0.5), 6.0, Art.GOLD)
-	dot.call(view.state.pos, 6.0, Color("7fb2e0"))
+	if goal.x >= 0:
+		_diamond(spot.call(Vector2(goal) + Vector2(0.5, 0.5)), 5.5 + 1.5 * sin(Time.get_ticks_msec() / 260.0), Art.GOLD)
+	# quien juega es una flecha que apunta hacia donde mira
+	var turn: float = {Actor.Look.FRONT: PI, Actor.Look.BACK: 0.0, Actor.Look.RIGHT: PI / 2, Actor.Look.LEFT: -PI / 2}[view.land.hero.look]
+	_chart.draw_set_transform(spot.call(view.state.pos), turn)
+	_chart.draw_colored_polygon(PackedVector2Array([Vector2(0, -8), Vector2(7, 7), Vector2(0, 4), Vector2(-7, 7)]), Color("120e16"))
+	_chart.draw_colored_polygon(PackedVector2Array([Vector2(0, -5), Vector2(4.5, 4.5), Vector2(0, 2), Vector2(-4.5, 4.5)]), Color("9fd0f5"))
+	_chart.draw_set_transform(Vector2.ZERO)
+
+func _diamond(c: Vector2, half: float, color: Color) -> void:
+	for ring: Array in [[half + 1.5, Color("120e16")], [half, color]]:
+		var r: float = ring[0]
+		_chart.draw_colored_polygon(PackedVector2Array([c - Vector2(0, r), c + Vector2(r, 0), c + Vector2(0, r), c - Vector2(r, 0)]), ring[1])
 
 ## Rótulos de las casas cercanas y la tecla sobre quien tienes al lado.
 func _draw_signs() -> void:
@@ -175,22 +190,22 @@ func _draw_signs() -> void:
 			var cell := Area.to_cell(sign_data.cell)
 			var far := state.pos.distance_to(Vector2(cell) + Vector2(0.5, 0.5))
 			if state.matches(sign_data) and far < NEAR:
-				var at := view.cell_to_screen(cell) - Vector2(0, 62.0 * view.land.zoom)
+				var at := view.cell_to_screen(cell) - Vector2(0, 78.0 * view.land.zoom)
 				_tag(at, sign_data.text, "", clampf((NEAR - far) / 1.5, 0.0, 1.0))
 	if not near.is_empty():
 		_tag(view.over(near.cell), near.name, "E", 1.0)
 
-## Cartelito centrado con el pie en ese punto. Con tecla, va delante del nombre.
+## Tira de papel clavada, centrada y con el pie en ese punto. Con tecla, va delante del nombre.
 func _tag(foot: Vector2, text: String, key: String, strength: float) -> void:
 	const FONT_SIZE := 16
 	var font := Art.font()
 	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
 	var extra := 24.0 if key != "" else 0.0
-	var box := Rect2((foot - Vector2((wide + extra + 16) / 2, 26)).round(), Vector2(roundf(wide + extra + 16), 24))
+	var box := Rect2((foot - Vector2((wide + extra + 42) / 2, 32)).round(), Vector2(roundf(wide + extra + 42), 30))
 	box.position = box.position.clamp(Vector2(8, 8), size - box.size - Vector2(8, 8))
-	_signs.draw_rect(box, Color(0.07, 0.055, 0.09, 0.82 * strength))
-	_signs.draw_rect(Rect2(box.position, Vector2(box.size.x, 2)), Color(Color("8f6c42"), strength))
+	_paper.modulate_color = Color(1, 1, 1, strength)
+	_signs.draw_style_box(_paper, box)
 	if key != "":
-		_signs.draw_rect(Rect2(box.position + Vector2(5, 5), Vector2(18, 16)), Color("e6d6b0"))
-		_signs.draw_string(Art.heading_font(), box.position + Vector2(5, 18), key, HORIZONTAL_ALIGNMENT_CENTER, 18, 15, Art.INK)
-	_signs.draw_string(font, box.position + Vector2(8 + extra, 18), text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, Color(Color("f0e2c0"), strength))
+		_signs.draw_rect(Rect2(box.position + Vector2(18, 6), Vector2(18, 17)), Art.INK)
+		_signs.draw_string(Art.heading_font(), box.position + Vector2(18, 20), key, HORIZONTAL_ALIGNMENT_CENTER, 18, 15, Color("f0e2c0"))
+	_signs.draw_string(font, box.position + Vector2(21 + extra, 20), text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, Color(Art.INK, strength))
