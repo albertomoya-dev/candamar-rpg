@@ -38,3 +38,13 @@ No se empieza la fase siguiente sin esa validación.
 - Godot 4 con GDScript tipado. Las reglas van en `src/core`, sin nodos; lo visual, en `src/ui`; el contenido, en `data/*.json`.
 - Pruebas: `godot --headless --path . -s tests/run_tests.gd -- <filtro>`.
 - Tras cambios visuales, genera capturas con `tests/screenshot.gd` y míralas.
+
+## Modelo de Claude
+Petición del autor: antes de empezar un trabajo grande, Claude comprueba si el modelo en uso es el que conviene. Si no lo es, para, dice cuál usar y por qué, y espera a que el autor lo cambie con `/model`.
+- **Opus**: aspecto nuevo, diseño, historia, reglas del juego, errores difíciles y todo lo que fije el modelo para el resto.
+- **Sonnet**: trabajo repetitivo con el modelo ya cerrado, como variantes de objetos, contenido con un formato fijo o cambios mecánicos.
+- El aviso se da al empezar un bloque de trabajo, no por cada tarea suelta.
+
+## Arte y sonido
+- Todo se hace con programas propios o con herramientas de IA gratuitas que permitan vender el juego. No se compra ni se copia material de terceros.
+- De cada herramienta de IA que se use se anota la licencia, para la declaración de Steam.
