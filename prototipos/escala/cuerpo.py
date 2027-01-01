@@ -14,9 +14,9 @@ CX, CY = 64, 92  # dónde pisa dentro del cuadro, en píxeles
 HIP, CHEST = -17.0, 11.0  # altura de la cadera y largo del tronco
 
 REST = [dict(feet=[(-5.6, 0.6), (3.7, -1.4)], W=(118, 98), O=(50, 137), weapon=116),
-        dict(feet=[(-3.6, -0.5), (3.6, 0.3)], W=(106, 62), O=(78, 44), weapon=58, lean=0.6)]
+        dict(feet=[(-3.6, -0.5), (3.6, 0.3)], W=(106, 62), O=(78, 44), weapon=38, lean=0.6)]
 REST = [REST[0], REST[0] | dict(feet=[(-3.9, 0.3), (4.9, -0.6)]), REST[1]]
-BASE = dict(lean=0.0, crouch=0.0, shift=0.0, head=(0, 0), phase=None, behind=(), slash=None, blink=False)
+BASE = dict(lean=0.0, crouch=0.0, shift=0.0, head=(0, 0), phase=None, behind=(), slash=None, blink=False, rolls=(0, 0))
 
 
 def rest(view, **extra):
@@ -71,12 +71,15 @@ class Body:
     # --- piernas ---
     def legs(self):
         p, feet = self.p, self.q["feet"]
-        rolls = self.q.get("rolls", (0, 0))
+        rolls = self.q["rolls"]
         self.knees = []
         for k in sorted((0, 1), key=lambda n: n if self.view == SIDE else feet[n][1]):
             s, far = (-1, 1)[k], self.view == SIDE and k == 0
             fx, fy = feet[k][0] * self.m, feet[k][1]
             hip = (self.dx + (s * 0.5 if self.view == SIDE else s * self.m * 2.3), HIP + self.dy)
+            if self.view == SIDE:
+                a = math.radians(rolls[k])
+                fy -= 4.4 * math.sin(a) if a > 0 else 2.0 * math.sin(-a)
             ankle = (fx, fy - 4.4)
             joint = knee(hip, ankle, 13.6, 1.0 if self.view == SIDE else -0.6 * s * self.m)
             self.knees.append(joint)
@@ -104,7 +107,7 @@ class Body:
         """Vaina al cinto, en el costado izquierdo; con la espada dentro si no la lleva en la mano."""
         p = self.p
         k = 0 if self.q["phase"] is None else math.sin(self.q["phase"] * 2) * 0.5
-        a, b = ((2.6, -18.6), (-10.4, -8.6 + k)) if self.view == SIDE else ((5.0, -18.4), (10.8 + k, -3.6))
+        a, b = ((1.6, -18.0), (-11.4, -8.2 + k)) if self.view == SIDE else ((5.0, -18.4), (10.8 + k, -3.6))
         a, b = self.at(*a), (self.dx + self.m * b[0], b[1] + self.dy)
         p.put(p.limb([a, b], (2.7, 1.9)), LEATHER, lift=-0.12)
         u = math.atan2(b[1] - a[1], b[0] - a[0])
@@ -120,7 +123,7 @@ class Body:
     def skirt(self):
         p, d, f = self.p, self.dy, self.q["phase"]
         sway = math.sin(f * 2) * 0.5 if f is not None else 0
-        low = min(self.dy * 0.45, 3.5)
+        low = min(self.dy * (0.2 if self.view == SIDE else 0.45), 3.5) - 2.3
         if self.view == SIDE:
             a, b = min(k[0] for k in self.knees), max(k[0] for k in self.knees)
             l, r = min(self.dx - 5.0, a - 2.7), max(self.dx + 4.9, b + 2.5)
@@ -142,7 +145,7 @@ class Body:
         for a, b in folds:
             end = (b[0], b[1]) if self.view == SIDE else (self.dx + self.m * b[0], b[1])
             p.fold([self.at(*a), (end[0] + sway, end[1] + low)], 1.1, 0.2)
-        p.mod(p.Y > -9.9 + low, -0.12)
+        p.mod(p.Y > -9.5 + low, -0.12)
 
     def pouch(self):
         p = self.p
@@ -150,7 +153,7 @@ class Body:
         lid = [(4.9, -17.8), (10.3, -17.4), (10.2, -14.7), (7.8, -13.5), (5.0, -14.8)]
         pin = (7.7, -14.2)
         if self.view == SIDE:
-            k, lid, pin = [[(x - 10.6, y) for x, y in g] for g in (k, lid, [pin])]
+            k, lid, pin = [[(x - 14.2, y + 0.4) for x, y in g] for g in (k, lid, [pin])]
             pin = pin[0]
         p.put(p.blob(self.pts(k), 1.6), OCHRE, lift=-0.06)
         p.put(p.blob(self.pts(lid), 1.3), OCHRE, lift=0.02)
@@ -228,8 +231,8 @@ class Body:
             p.put(p.blob(self.pts([(-3.9, -28.2), (-1.0, -29.0), (2.6, -28.6), (4.4, -27.4), (3.9, -25.4), (0.6, -24.6), (-3.2, -25.4)]), 1.9), OCHRE)
             p.fold(self.pts([(-3.4, -27.0), (0.4, -26.0), (3.8, -26.8)]), 0.9, 0.22)
         elif self.view == BACK:
-            p.put(p.blob(self.pts([(-5.0, -28.4), (0, -29.6), (5.0, -28.4), (4.7, -25.8), (0, -24.6), (-4.7, -25.8)]), 1.9), OCHRE)
-            p.fold(self.pts([(-4.4, -27.0), (0, -25.9), (4.3, -27.0)]), 0.9, 0.22)
+            p.put(p.blob(self.pts([(-4.7, -28.6), (-2.6, -30.4), (0, -30.8), (2.6, -30.4), (4.7, -28.6), (4.5, -26.2), (0, -25.2), (-4.5, -26.2)]), 1.9), OCHRE)
+            p.fold(self.pts([(-4.4, -28.0), (0, -26.9), (4.3, -28.0)]), 0.9, 0.22)
             p.put(p.limb(self.pts([(1.4, -26.6), (2.3, -22.8), (1.7 + flap * 0.6, -19.4)]), (2.6, 2.8, 1.8)), OCHRE, lift=-0.02)
         else:
             p.put(p.limb(self.pts([(0, -31), (0, -26.8)]), (4.4, 5.0)), SKIN, lift=-0.22)
@@ -262,7 +265,7 @@ class Body:
             p.put(p.oval(hx - 1.3, hy + 1.4, 1.1, 1.6), SKIN, lift=-0.04)
             p.put(p.blob(h([(-2.6, 3.6), (-4.7, 2.6), (-5.9, -1.6), (-4.9, -5.2), (-1.6, -7.4), (2.0, -7.0), (4.4, -5.0), (5.1, -2.4), (3.7, -2.9), (2.3, -1.9), (1.2, -2.9), (0.2, -1.2), (-0.6, -0.6), (-2.4, 0.2)]), 2.8), HAIR, lift=0.02, cast=0.12)
             strands(-1.5, -6.5)
-            p.dots(["..kkk", ".....", "..ew.", "..uu.", ".....", ".....", "...mm", "...b."], (hx + 2.9, hy - 1.2), key)
+            p.dots(["kkk..", ".kkkk", "..we.", "..uu.", ".....", ".....", "...mm", "...b."], (hx + 2.9, hy - 1.2), key)
         else:
             p.put(p.blob(h([(-4.9, -1.5), (-4.6, 2.6), (4.6, 2.6), (4.9, -1.5), (0, -6.0)]), 2.4), HAIR, lift=-0.18)
             for s in (-1, 1):
@@ -278,15 +281,19 @@ class Body:
         view, behind = self.view, self.q["behind"]
         self.scabbard(); self.legs()
         if view == SIDE:
-            self.arm("O"); self.skirt(); self.torso(); self.pouch(); self.scarf(); self.head()
-            start = self.arm("W")
+            self.arm("O"); self.pouch(); self.skirt(); self.torso()
+            start = self.arm("W") if "W" in behind else None  # alzado, pasa por detrás de la cabeza
+            self.scarf(); self.head()
+            start = start or self.arm("W")
         else:
             starts = {w: self.arm(w) for w in behind}
             self.skirt(); self.pouch(); self.torso()
             starts |= {w: self.arm(w) for w in ("O", "W") if w not in behind}
             start = starts["W"]
-            self.scarf(); self.head()
+            for part in (self.head, self.scarf) if view == BACK else (self.scarf, self.head):
+                part()
         out = self.p.image()
+        assert not out[:, [0, -1], 3].any() and not out[[0, -1], :, 3].any(), "se sale del cuadro"
         if self.q["slash"]:
             self.trail(out, start, *self.q["slash"])
         return out
@@ -331,7 +338,7 @@ def walk(view, n=8):
         bob = -0.75 * math.cos(2 * phase + math.pi * 0.75) + 0.4
         if view == SIDE:
             q = rest(view, feet=[(x * 6.2, y + (-0.5 if k == 0 else 0.3)) for k, (x, y) in enumerate(feet)], rolls=rolls, lean=1.2,
-                     W=(100 + 26 * swing * -1, 74 + 30 * swing * -1), O=(88 + 28 * swing, 58 + 30 * swing), weapon=70 - 16 * swing)
+                     W=(104 - 12 * swing, 64 - 12 * swing), O=(88 + 28 * swing, 58 + 30 * swing), weapon=32 - 6 * swing)
         else:
             d = 1 if view == FRONT else -1
             q = rest(view, feet=[(s * 3.7, x * 1.9 * d + y) for s, (x, y) in zip((-1, 1), feet)], shift=0.7 * math.sin(phase),
@@ -340,8 +347,8 @@ def walk(view, n=8):
     return frames
 
 
-def run(view, n=8):
-    """Carrera para explorar: zancada larga, los dos pies en el aire entre apoyos y la espada envainada."""
+def run(view, n=8, armed=False):
+    """Carrera: zancada larga y los dos pies en el aire entre apoyos. Para explorar, espada envainada; en combate, en la mano."""
     frames = []
     for i in range(n):
         u, feet, rolls = i / n, [], []
@@ -352,24 +359,27 @@ def run(view, n=8):
                 x, y, roll = 1 - 2 * t, 0.0, -10 * (1 - t) + 34 * max(0, t - 0.5) * 2
             else:
                 t = (v - 0.36) / 0.64
-                x, y, roll = -1 + 2 * (t * t * (3 - 2 * t)), -6.2 * math.sin(math.pi * min(1, t ** 0.75)), 62 * (1 - t) ** 1.2 - 10 * t
+                x, y, roll = -1 + 2 * (t * t * (3 - 2 * t)), (-6.2 if view == SIDE else -7.6) * math.sin(math.pi * min(1, t ** 0.75)), 62 * (1 - t) ** 1.2 - 10 * t
             feet.append((x, y)); rolls.append(roll)
         phase = math.tau * u
         swing = math.cos(phase)
-        bob = 1.1 * math.cos(2 * phase - math.tau * 0.36) - 0.2
+        bob = (1.1 if view == SIDE else 1.8) * math.cos(2 * phase - math.tau * 0.36) - 0.2
         if view == SIDE:
             q = rest(view, feet=[(x * 9.0 - 0.6, y + (-0.5 if k == 0 else 0.3)) for k, (x, y) in enumerate(feet)], rolls=rolls, lean=2.8, shift=0.6,
                      W=(96 - 50 * swing, 14 - 44 * swing), O=(92 + 50 * swing, 8 + 44 * swing))
         else:
             d = 1 if view == FRONT else -1
-            q = rest(view, feet=[(s * 2.9, x * 2.3 * d + y * 0.8) for s, (x, y) in zip((-1, 1), feet)], shift=0.8 * math.sin(phase), lean=0.0,
+            q = rest(view, feet=[(s * 2.9, x * 2.6 * d + y) for s, (x, y) in zip((-1, 1), feet)], shift=0.8 * math.sin(phase), lean=0.0,
                      W=(122 - 8 * swing, 62 + (-150 if swing > 0 else 40) * abs(swing) * 0.55), O=(58 - 8 * swing, 118 - (-150 if swing < 0 else 40) * abs(swing) * 0.55))
-        frames.append((q | dict(phase=phase, crouch=bob, weapon=None, behind=() if view != BACK else ("W",) if swing > 0.1 else ("O",) if swing < -0.1 else ("W", "O")), 0.045))
+        hands = dict(weapon=None, behind=() if view != BACK else ("W",) if swing > 0.1 else ("O",) if swing < -0.1 else ("W", "O"))
+        if armed:  # la espada va baja: hacia atrás de perfil, abierta de frente
+            hands = dict(W=(134 - 12 * swing, 110 - 14 * swing), weapon=158 - 8 * swing) if view == SIDE else dict(W=(128 - 6 * swing, 108 - 10 * swing), weapon=130 - 8 * swing)
+        frames.append((q | dict(phase=phase, crouch=bob) | hands, 0.036 if armed else 0.045))
     return frames
 
 
-def strike(view):
-    """Espadazo: recoge, aguanta, suelta con estela y deja el peso caer antes de volver."""
+def strike(view, heavy=False):
+    """Espadazo: recoge, aguanta, suelta con estela y deja el peso caer antes de volver. El normal dura 0,58 s; el fuerte, 0,83."""
     if view == SIDE:
         k = [dict(lean=-2, crouch=1.2, shift=-1, W=(150, -115), O=(62, 25), weapon=-135, feet=[(-6, -0.5), (3, 0.3)]),
              dict(lean=-5.5, crouch=2.4, shift=-2.4, W=(232, -100), O=(18, -12), weapon=-186, feet=[(-7, -0.5), (3.4, -1.6)], head=(0.8, 0)),
@@ -379,6 +389,10 @@ def strike(view):
         k[0]["W"] = (160, 250); k[1]["W"] = (232, 262); k[0]["weapon"] = -130 + 360; k[1]["weapon"] = -170 + 360
         k[2]["W"] = (364, 366); k[2]["weapon"] = 364; k[3]["W"] = (414, 408); k[3]["weapon"] = 412
         k[4]['W'] = (448, 405); k[4]['weapon'] = 400
+        for q in k[:2]:
+            q["behind"] = ("W",)
+        for q in k[2:4]:
+            q["rolls"] = (30, 0)
         swing = [(-150, -40, 0.7), (-130, 6, 1.0), (-20, 52, 0.5)]
     else:
         k = [dict(shift=0.8, crouch=0.6, W=(195, 265), O=(62, 95), weapon=288),
@@ -388,19 +402,21 @@ def strike(view):
              dict(crouch=2.2, W=(102, 82), O=(54, 100), weapon=100, head=(0, 0.8))]
         swing = [(250, 170, 0.7), (236, 92, 1.0), (130, 58, 0.5)]
         if view == BACK:
-            k[0].update(W=(110, 70), weapon=70); k[1].update(W=(128, 96), weapon=128, crouch=3.0, lean=0)
+            k[0].update(W=(138, 128), weapon=140); k[1].update(W=(158, 164), weapon=176, crouch=3.0, lean=-1.5, shift=-1)
             k[2].update(W=(236, 262), weapon=268, crouch=1.6, head=(0, -0.6), lean=1.5, behind=("W",)); k[3].update(W=(262, 288), weapon=300, crouch=1.8, lean=2, behind=("W",))
             k[4].update(W=(160, 130), weapon=160)
-            swing = [(110, 190, 0.7), (118, 268, 1.0), (230, 302, 0.5)]
+            swing = [(165, 215, 0.7), (150, 268, 1.0), (230, 302, 0.5)]
     r = rest(view)
     k = [r | q for q in k]
     if view != SIDE:
         for q in k[2:4]:
             q["feet"] = [(-6.6, 0.8), (5.4, -1.2)]
-    r_out = r if view != SIDE else r | dict(W=(466, 422), weapon=418)
-    return [(mix(r, k[0], 0.55), 0.06), (k[0], 0.08), (k[1], 0.11), (mix(k[1], k[1] | dict(crouch=k[1]["crouch"] + 0.8), 1.0), 0.08),
-            (mix(k[1], k[2], 0.55) | dict(slash=swing[0], behind=k[2]["behind"]), 0.04), (k[2] | dict(slash=swing[1]), 0.07), (k[3] | dict(slash=swing[2]), 0.09), (k[3], 0.11),
-            (mix(k[3], k[4], 0.7), 0.10), (mix(k[4], r_out, 0.55), 0.09)]
+    r_out = r if view != SIDE else r | dict(W=(466, 422), weapon=398)
+    smear = mix(k[1], k[2], 0.55) | dict(slash=swing[0], behind=k[1]["behind"] if view == SIDE else k[2]["behind"])
+    if view == SIDE:  # por encima de la cabeza, sin cruzar la cara
+        smear |= dict(W=(262, 284), weapon=286)
+    shots = [mix(r, k[0], 0.55), k[0], k[1], k[1] | dict(crouch=k[1]["crouch"] + 0.8), smear, k[2] | dict(slash=swing[1]), k[3] | dict(slash=swing[2]), k[3], mix(k[3], k[4], 0.7), mix(k[4], r_out, 0.55)]
+    return list(zip(shots, (0.06, 0.08, 0.11, 0.08, 0.04, 0.07, 0.09, 0.11, 0.10, 0.09) if heavy else (0.03, 0.05, 0.08, 0.05, 0.04, 0.06, 0.07, 0.07, 0.07, 0.06)))
 
 
 def idle(view):
@@ -410,3 +426,7 @@ def idle(view):
 def render(job):
     view, pose = job
     return Body(view, pose).draw()
+
+
+def charge(view):
+    return run(view, armed=True)

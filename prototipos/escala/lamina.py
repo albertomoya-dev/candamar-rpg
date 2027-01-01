@@ -11,10 +11,10 @@ MILL = ((0.56, 0.53, 0.66), [(222, 36, 175, 0.95, (1.0, 0.66, 0.36)), (179, 130,
 DUSK = ((0.74, 0.73, 0.82), [(154, 122, 74, 0.55, (1.0, 0.62, 0.30)), (241, 122, 82, 0.60, (1.0, 0.64, 0.32)), (150, 184, 46, 0.62, (1.0, 0.66, 0.30)), (218, 180, 44, 0.45, (1.0, 0.66, 0.34))])
 
 
-def light(rgb, glow, S, mood):
-    """La misma luz por bandas que usa el juego (luz.gdshader)."""
+def light_maps(shape, S, mood):
+    """La misma luz por bandas que usa el juego (luz.gdshader): por cuánto multiplica cada punto y cuánto le suma."""
     ambient, lamps = mood
-    h, w = rgb.shape[:2]
+    h, w = shape
     y, x = np.mgrid[0:h, 0:w]
     d = 0.5 + (BAYER[y % 4, x % 4] - 0.5) * 0.45
     total = np.zeros((h, w, 3))
@@ -22,7 +22,12 @@ def light(rgb, glow, S, mood):
         a = np.clip(1 - np.hypot(x / S - lx, (y / S - ly) * 1.25) / radius, 0, 1)
         total += (np.floor(a * a * 9 + d) / 9 * power)[:, :, None] * np.array(tint)
     total *= np.minimum(1, 0.95 / np.maximum(0.001, total.max(2)))[:, :, None]
-    out = rgb * (np.array(ambient) + total) + total * 255 * 0.02
+    return np.array(ambient) + total, total * 255 * 0.02
+
+
+def light(rgb, glow, S, mood):
+    gain, add = light_maps(rgb.shape[:2], S, mood)
+    out = rgb * gain + add
     out[glow] = rgb[glow]
     return np.clip(out, 0, 255).astype(np.uint8)
 

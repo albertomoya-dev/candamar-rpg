@@ -6,8 +6,8 @@ from PIL import Image
 import cuerpo, gente, lugar, lamina
 from cuerpo import FRONT, BACK, SIDE, CX, CY
 
-STEP = 0.05  # segundos por imagen
-CYCLE = {"walk": 20.7 * cuerpo.S, "run": 50.0 * cuerpo.S}  # píxeles que avanza cada vuelta de pasos
+STEP = 0.04  # segundos por imagen
+CYCLE = {"walk": 20.7 * cuerpo.S, "run": 50.0 * cuerpo.S, "charge": 50.0 * cuerpo.S}  # píxeles que avanza cada vuelta de pasos
 
 
 class Film:
@@ -18,7 +18,7 @@ class Film:
     def add(self, view, pose, mirror=False, foe=0):
         self.shots.append((view, pose, mirror, round(self.x), round(self.y), foe))
 
-    def go(self, gait, view, to, speed, mirror=False):
+    def go(self, gait, view, to, speed, mirror=False, **change):
         frames = getattr(cuerpo, gait)(view)
         gone = 0.0
         while True:
@@ -28,7 +28,7 @@ class Film:
                 return
             k = min(left, speed * STEP)
             self.x += dx / left * k; self.y += dy / left * k; gone += k
-            self.add(view, frames[int(gone / CYCLE[gait] * len(frames)) % len(frames)][0], mirror)
+            self.add(view, frames[int(gone / CYCLE[gait] * len(frames)) % len(frames)][0] | change, mirror)
 
     def play(self, frames, view, mirror=False, foe=()):
         total, t = sum(f[1] for f in frames), 0.0
@@ -41,18 +41,16 @@ class Film:
 
 
 def mill():
-    f = Film(96, 282)
-    f.play([(cuerpo.rest(SIDE), 0.3)], SIDE)
-    f.go("walk", SIDE, (286, 290), 62)
-    f.play([(cuerpo.rest(SIDE), 0.35)], SIDE)
-    hit = [(0.39, 0.48, 2), (0.48, 0.75, 1)]
-    f.play(cuerpo.strike(SIDE), SIDE, foe=hit)
-    f.play([(cuerpo.rest(SIDE), 0.5)], SIDE)
-    f.play(cuerpo.strike(SIDE), SIDE, foe=hit)
+    f = Film(70, 276)
     f.play([(cuerpo.rest(SIDE), 0.6)], SIDE)
-    f.go("walk", SIDE, (96, 282), 62, True)
-    f.play(cuerpo.strike(FRONT), FRONT); f.play([(cuerpo.rest(FRONT), 0.4)], FRONT)
-    f.play(cuerpo.strike(BACK), BACK); f.play([(cuerpo.rest(BACK), 0.4)], BACK)
+    f.go("charge", SIDE, (306, 289), 240)
+    f.play([(cuerpo.rest(SIDE), 0.24)], SIDE)
+    for heavy, hit, wait in ((False, 0.25, 0.6), (True, 0.37, 0.7)):
+        f.play(cuerpo.strike(SIDE, heavy), SIDE, foe=[(hit, hit + 0.08, 2), (hit + 0.08, hit + 0.34, 1)])
+        f.play([(cuerpo.rest(SIDE), wait)], SIDE)
+    f.go("charge", SIDE, (110, 282), 240, True)
+    for view in (FRONT, BACK):
+        f.play([(cuerpo.rest(view), 0.4)], view); f.play(cuerpo.strike(view), view); f.play([(cuerpo.rest(view), 0.4)], view)
     return f.shots
 
 
@@ -63,12 +61,13 @@ def house():
     f.go("run", BACK, (352, 262), 170)
     f.play([(cuerpo.rest(BACK) | sheathed | dict(W=(104, 84)), 0.9)], BACK)
     f.play([(cuerpo.rest(FRONT) | sheathed | dict(W=(116, 84)), 0.7)], FRONT)
+    f.go("walk", FRONT, (330, 300), 38, weapon=None)
     f.go("run", FRONT, (300, 322), 170)
     f.go("run", SIDE, (-30, 330), 200, True)
     return f.shots
 
 
-FIGURE, TEMP = {}, tempfile.gettempdir()
+FIGURE, LIT, TEMP = {}, {}, tempfile.gettempdir()
 
 
 def ground(name):
@@ -108,7 +107,12 @@ def shoot(job):
         jobs.append((288, lambda: put(boss, 354 + (0, 3, 5)[foe], 288, (round(20 * sc), round(50 * sc)), (0, 0, 0.75)[foe])))
     for _, work in sorted(jobs, key=lambda j: j[0]):
         work()
-    return lamina.light(rgb, glow, 1.5, lamina.MILL if name == "molino" else lamina.DUSK)
+    if name not in LIT:  # la luz no cambia de una imagen a otra: se saca una vez
+        LIT[name] = lamina.light_maps(glow.shape, 1.5, lamina.MILL if name == "molino" else lamina.DUSK)
+    gain, add = LIT[name]
+    out = rgb * gain + add
+    out[glow] = rgb[glow]
+    return np.clip(out, 0, 255).astype(np.uint8)
 
 
 def film(pool, name, shots, dest):
